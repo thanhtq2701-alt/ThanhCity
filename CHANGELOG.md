@@ -1,0 +1,32 @@
+# Nhật ký thay đổi
+
+Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số phiên bản theo `version` trong `package.json`.
+
+## [Chưa phát hành]
+
+### Thay đổi
+
+- Sắp xếp lại thư mục trước khi đưa lên GitHub lần đầu; trang chạy y như cũ (`dist/index.html` build ra giống hệt từng byte, cùng mã SHA-256).
+  - `build.mjs`, `check_layout.mjs` chuyển vào `tools/`; `npm run build`, `npm run check` dùng như cũ.
+  - `fonts/` chuyển thành `assets/fonts/`; `fixtures/` chuyển thành `tests/fixtures/`.
+  - README rút gọn; nội dung chi tiết chuyển nguyên văn sang `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/NEWS.md`, `docs/DEPLOY.md`.
+
+### Thêm
+
+- `.github/workflows/build.yml`: CI chạy `npm ci`, `npm run build`, `npm run check` khi đẩy hoặc mở pull request vào `main` (không chạy Playwright).
+- `.nvmrc`: Node 26 (LTS, tự lấy bản vá mới nhất). Trường `engines` trong `package.json`: `>=22 <27`.
+- `.gitattributes`: chuẩn hoá xuống dòng LF, đánh dấu `*.woff2`, `*.png` là file nhị phân.
+- `.gitignore`: thêm `dist/` (Render tự build) và `src/*.gen.js` (file tự sinh khi build).
+- `CHANGELOG.md`, `CLAUDE.md`.
+
+## [1.2.0] - 2026-11-30
+
+Tóm tắt những gì bản 1.2 có, theo README lúc đó. Lịch sử các bản trước 1.2 không được ghi lại.
+
+- **Thành phố:** 29 công trình bấm được (phố kiểu châu Âu, làng quê và đồng lúa Việt Nam, biển đảo), chưa gắn sản phẩm nào. Gắn sản phẩm bằng trường `product` trong `src/lots.js`, chỉ nhận liên kết `http://` hoặc `https://`.
+- **Trực tiếp:** giờ thật Việt Nam (UTC+7); mặt trời mọc, lặn theo ngày và nơi xem; thời tiết thật từ Open-Meteo (cập nhật 10 phút một lần, dự báo 4 ngày), cảnh 3D đổi theo mây, mưa, sương, giông, gió. Tám nơi xem, mặc định Hà Nội. Mất mạng thì không bịa số liệu, giữ số liệu gần nhất kèm giờ lấy.
+- **Mô phỏng:** thanh thời gian 00:00 tới 24:00, năm kiểu thời tiết (phím 1 tới 5), phím L về trực tiếp.
+- **Bản tin hôm nay:** đọc từ `news/today.json` (tối đa 12 tin, camera bay tới công trình được gắn). Build kiểm tra file thật kỹ và dừng lại nếu sai. **Bay qua tất cả** 29 công trình.
+- **Giao diện:** kiểu bản tin truyền hình; bản đồ nhỏ; bảng thời tiết; thu gọn cho màn hình hẹp và điện thoại; phím tắt; tham số `?q=`, `?nointro`, `?reduce`, `?sim`, `#<mã>`.
+- **Kỹ thuật:** một file HTML khoảng 1 MB (Three.js 0.170, phông, biểu tượng nhúng sẵn), cần WebGL 2 (không có thì hiện danh sách dạng chữ); ba mức chất lượng và tự hạ mức khi máy chậm; gộp khối để giảm số lần vẽ từ khoảng 1.500 xuống khoảng 500; tôn trọng "giảm chuyển động".
+- **Kiểm thử:** hai kịch bản Playwright (`test_full.py`, `test_shots.py`) dùng số liệu thời tiết giả.

@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-30",
+  "sample": true,
+  "items": [
+    {
+      "title": "Đây là bản tin mẫu",
+      "detail": "Sửa file news/today.json để thay bằng những việc bạn làm được hôm nay. Xong thì đổi \"sample\" thành false.",
+      "place": "quang-truong",
+      "tag": "Hướng dẫn"
+    },
+    {
+      "title": "Mỗi tin có thể gắn với một công trình",
+      "detail": "Ghi mã công trình vào trường place, ví dụ \"khu-lam-viec\". Khi phát bản tin, camera sẽ bay tới công trình đó.",
+      "place": "khu-lam-viec",
+      "tag": "Hướng dẫn"
+    },
+    {
+      "title": "Đẩy lên GitHub là xong",
+      "detail": "Render tự build lại trang. Nếu file viết sai, lệnh build sẽ báo rõ dòng nào sai và không đưa bản lỗi lên.",
+      "place": "ga-tau",
+      "tag": "Hướng dẫn"
+    }
+  ]
+}

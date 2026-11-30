@@ -1,0 +1,137 @@
+# Kiến trúc và chi tiết kỹ thuật
+
+Tài liệu này gom phần kỹ thuật trước đây nằm trong README: các file trong `src/` làm gì, luồng build, cách gắn sản phẩm, cách sửa thành phố, kỹ thuật, kiểm thử và giới hạn hiện tại. Phần dành cho người xem (màn hình, trực tiếp và mô phỏng, điều khiển, 29 công trình) nằm ở [FEATURES.md](FEATURES.md).
+
+Tài liệu liên quan: [FEATURES.md](FEATURES.md) (tính năng cho người xem), [NEWS.md](NEWS.md) (bản tin hằng ngày), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
+
+---
+
+## 1. Cấu trúc thư mục
+
+```
+.github/workflows/build.yml  CI trên GitHub: npm ci, build, check (không chạy Playwright)
+assets/fonts/          phông Be Vietnam Pro (woff2) và giấy phép OFL đi kèm
+docs/                  tài liệu (file này, FEATURES.md, NEWS.md, DEPLOY.md)
+licenses/              toàn văn giấy phép của thư viện, phông, biểu tượng bên thứ ba
+news/today.json        bản tin hằng ngày
+src/
+  main.js              điều phối: trực tiếp và mô phỏng, chọn công trình, bản tin, phím tắt, chất lượng
+  world.js             địa hình, núi, đồng lúa, sông, biển, đảo, cây, 29 công trình, gộp khối để vẽ nhanh
+  lots.js              danh sách công trình, nhóm, biểu tượng, góc máy, thứ tự bay qua
+  layout.js            đường, sông, bờ biển, đường ray
+  live.js              thời tiết thật từ Open-Meteo, danh sách nơi xem
+  sun.js               giờ mặt trời mọc, lặn theo nơi và ngày
+  sky.js               bầu trời, mặt trời, mặt trăng, sao, ánh sáng theo giờ
+  weather.js           mây, mưa, chớp, sương
+  rig.js               camera: kéo, xoay, thu phóng mượt, bay giữa các góc máy
+  post.js              hậu kỳ: bóng tối góc khuất, quầng sáng, khử răng cưa, 3 mức chất lượng
+  ui.js, ui.css        giao diện kiểu bản tin
+  index.template.html  khung trang
+  icons.gen.js         tự sinh khi build (không đưa vào git)
+  news.gen.js          tự sinh khi build, từ news/today.json (không đưa vào git)
+tests/
+  test_full.py         kiểm thử chức năng toàn diện (Playwright, Python)
+  test_shots.py        chụp 8 khung cảnh
+  fixtures/            số liệu thời tiết GIẢ, chỉ dùng cho kiểm thử
+tools/
+  build.mjs            kiểm tra bản tin, đóng gói mọi thứ thành một file HTML
+  check_layout.mjs     kiểm tra công trình có đè lên đường, sông, biển không
+dist/index.html        kết quả build (không đưa vào git, Render tự build)
+```
+
+Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm run ...`. Lệnh `import` trong đó dùng đường dẫn tương đối tới file (`../src/...`), còn mọi đường dẫn đọc/ghi file (`news/today.json`, `src/...`, `assets/fonts/...`, `node_modules/...`, `dist/`) tính từ thư mục gốc.
+
+## 2. Luồng build
+
+`npm run build` chạy `tools/build.mjs`, lần lượt:
+
+1. **Bản tin:** đọc `news/today.json`, kiểm tra kỹ (quy tắc ở [NEWS.md](NEWS.md)). Sai ở đâu thì dừng build và báo đúng chỗ đó. Đúng thì ghi ra `src/news.gen.js`.
+2. **Biểu tượng:** lấy từ gói `lucide-static` (giấy phép ISC), chỉ những biểu tượng giao diện dùng và những biểu tượng khai báo trong `src/lots.js`. Bỏ `width`, `height`, `class` ở thẻ `<svg>` gốc rồi ghi ra `src/icons.gen.js`.
+3. **Mã:** esbuild đóng gói `src/main.js` (kèm Three.js và hai file `.gen.js`) thành một khối IIFE đã thu gọn, đích ES2020, bỏ chú thích giấy phép trong mã (toàn văn giấy phép nằm ở `licenses/`).
+4. **Phông chữ:** nhúng thẳng vào CSS dạng base64: Be Vietnam Pro từ `assets/fonts/`, Barlow Condensed từ gói `@fontsource/barlow-condensed`; mỗi phông có bản chữ Việt và bản Latin.
+5. **Ghép trang:** thay ba chỗ `/*FONTS*/`, `/*CSS*/` (nội dung `src/ui.css`), `/*JS*/` trong `src/index.template.html`, ghi ra `dist/index.html`.
+
+Không bao giờ sửa tay `dist/` hay `src/*.gen.js`: lần build sau sẽ ghi đè.
+
+`npm run check` chạy `tools/check_layout.mjs`: kiểm tra mỗi công trình có đè lên đường, sông, đường ray, biển hay công trình khác không, rồi in số chỗ có vấn đề.
+
+## 3. Cách gắn một sản phẩm
+
+Trong `src/lots.js`, thêm `product` vào công trình muốn gắn (ví dụ chỉ để minh họa cú pháp):
+
+```js
+{ id: 'quang-truong', name: 'Quảng trường', ...,
+  product: { name: 'CoChill', url: 'https://cochill.vn/' } },
+```
+
+Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở CoChill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Trống", bộ đếm "đã gắn sản phẩm" tăng lên. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
+
+Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nhưng giao diện hiện chỉ dùng `name` và `url`.
+
+## 4. Cách sửa thành phố
+
+- **Tên, mô tả, biểu tượng, góc máy:** `src/lots.js`. Biểu tượng lấy tên từ bộ Lucide (lucide.dev). Góc máy riêng đặt trong `shot` (`az` góc xoay, `polar` góc nghiêng, `dist` khoảng cách).
+- **Thứ tự bay qua:** mảng `TOUR` trong `src/lots.js`, đủ 29 mã, mỗi mã một lần.
+- **Dời công trình:** sửa `at` rồi chạy `npm run check`. Lệnh này hiện báo 5 chỗ chạm nhau, cả 5 là cố ý (4 con đường chạm mép quảng trường, đường lên lâu đài). Vùng xem được tự co giãn theo vị trí các công trình.
+- **Thêm công trình:** thêm một dòng trong `src/lots.js` và viết hàm hình dáng `B.<tên>` trong `src/world.js`.
+- **Đường, sông, bờ biển:** `src/layout.js`. **Núi, đồng lúa:** `hBase`, `mountainK`, `fieldMask` trong `src/world.js`.
+- **Danh sách nơi xem thời tiết:** `LOCATIONS` trong `src/live.js`.
+- **Màu trời theo giờ:** bảng `KEYS` đầu `src/sky.js`. **Năm kiểu thời tiết mô phỏng:** `PRESETS` trong `src/weather.js`.
+
+## 5. Kỹ thuật
+
+- **Một file HTML khoảng 1 MB**, gồm cả Three.js 0.170, phông chữ và biểu tượng. Mở trực tiếp được, không cần server. Lần gọi mạng duy nhất là xin số liệu thời tiết từ Open-Meteo. Không dùng cookie, không theo dõi người dùng.
+- **Cần WebGL 2.** Máy không có WebGL 2 sẽ thấy danh sách 29 công trình dạng chữ.
+- **Đồng lúa liền mạch:** màu lúa non, lúa xanh, lúa chín vẽ thẳng lên mặt đất bằng các vạt màu mềm, không chia ô. Cây lúa ở cánh đồng số 19 mọc tự nhiên, không theo hàng lối, và lấy đúng màu mặt đất chỗ nó mọc nên không lộ đường ranh.
+- **Đảo đá vôi:** dáng lấy theo Piaynemo, Wayag (Raja Ampat) và Hạ Long, Lan Hạ. Có bốn dáng (vòm thấp, tổ ong, tháp, trụ đá nhỏ); đảo lớn ghép thêm một hai khối phụ nên có nhiều đỉnh. Chân đảo bị sóng khoét lõm vào, vách có rãnh dọc và gờ ngang, rừng phủ phần lớn đảo, đá lộ thành mảng trên vách dốc. Vòm cây và vệt nước chảy trên đá được vẽ trong shader theo toạ độ thế giới, ở xa thì tắt dần để không nhiễu hạt. Quanh chân đảo có vùng nước nông xanh ngọc mờ dần ra ngoài.
+- **Đảo cát:** bãi biển thoai thoải, đồi cỏ ở giữa, viền bờ uốn lượn; dừa, ô, nhà đặt đúng độ cao mặt đất.
+- **Làng chài:** lấy theo Cửa Vạn, Vung Viêng. Nhà bè đặt trên phao thùng phuy, vách ván sơn màu nhạt, mái tôn hai dốc, cửa sổ có cánh chớp và sáng đèn ban đêm; cầu ván nối các nhà, lồng bè nuôi cá, thuyền thúng và thuyền gỗ chèo một mái. Nhà đứng yên nên được gộp còn vài lần vẽ, chỉ thuyền chuyển động.
+- **Bầu trời:** shader tự viết, vẽ vào cubemap làm nền và làm ánh phản chiếu cho kính, mặt nước.
+- **Ánh sáng:** một nguồn sáng có bóng đổ (mặt trời ban ngày, mặt trăng ban đêm). Vùng bóng đổ rộng hẹp theo khoảng cách camera, đổi theo bậc để bóng không nhấp nháy.
+- **Vẽ nhanh:** các khối đứng yên của mỗi công trình được gộp lại theo vật liệu (khối nào có hoạt ảnh thì tự phát hiện và giữ riêng); toàn bộ mây vẽ trong một lần. Số lần vẽ mỗi khung hình giảm từ khoảng 1.500 xuống khoảng 500.
+- **Ba mức chất lượng:**
+
+  | Mức | Độ phân giải tối đa | Bóng đổ | Góc khuất | Quầng sáng | Khử răng cưa | Mưa |
+  |---|---|---|---|---|---|---|
+  | Cao | 2x | 4096 | Có | Có | 4x | 100% |
+  | Vừa | 1,5x | 2048 | Không | Có | 4x | 70% |
+  | Thấp | 1x | 1024 | Không | Không | Không | 45% |
+
+  Mặc định là **Tự động**: chọn mức theo card đồ họa, và nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp thì tự hạ một mức (chỉ hạ, không tự nâng).
+- **Tôn trọng "giảm chuyển động" của hệ điều hành:** bỏ đoạn bay mở đầu, tắt chớp, cây, mây, vòng quay, thuyền đứng yên, mưa rơi chậm.
+
+### Tham số trên đường dẫn
+
+| Tham số | Tác dụng |
+|---|---|
+| `?q=high`, `?q=medium`, `?q=low` | Ép mức chất lượng, tắt tự hạ |
+| `?nointro` | Bỏ đoạn mở đầu |
+| `?reduce` | Giả lập "giảm chuyển động" |
+| `?sim` | Mở ở chế độ mô phỏng thay vì trực tiếp |
+| `#<mã>` | Mở thẳng một công trình, ví dụ `#benh-vien` |
+
+## 6. Kiểm thử
+
+Thư mục `tests/` có hai kịch bản Playwright (Python). Thời tiết trong kiểm thử là số liệu GIẢ từ `tests/fixtures/openmeteo_hanoi.json`, không gọi mạng thật. Bộ này không chạy trong CI trên GitHub (quá nặng); chạy trên máy trước khi đẩy những thay đổi lớn.
+
+- `test_full.py`: mở đầu; danh sách và cả 29 thẻ; mỗi mép vùng xem có công trình cách đúng 5 đơn vị; biểu tượng vẽ đủ hình; mọi phím tắt; chuyển trực tiếp và mô phỏng; giờ thật Việt Nam; bảng thời tiết, đổi nơi xem và gọi đúng toạ độ; mất mạng khi đã có và khi chưa có số liệu; thu phóng bằng con lăn trôi qua nhiều bước, không nhảy một lần; camera không ra ngoài vùng có công trình; bấm vào toà nhà trong cảnh 3D; bản tin đủ các phần, đúng tiêu đề, camera tới đúng công trình; bay qua đủ 29 điểm; tạm dừng khi người xem thao tác; đường dẫn `#benh-vien`; `?reduce`; nút mở sản phẩm và chặn liên kết không an toàn; các khung giao diện không đè nhau ở 7 cỡ màn hình (1440, 1180, 900, 700 và 390, 375, 360); máy không có WebGL; không có lỗi trong console.
+- `test_shots.py`: chụp 8 khung cảnh (ngày, nhiều mây, mưa, giông, sương, hoàng hôn, bình minh, đêm).
+
+Cách chạy: `pip install playwright && playwright install chromium`, build trước, rồi `python tests/test_full.py` (hoặc từng phần: `A` giao diện, `B` bản tin, `C` cỡ màn hình, `D` đường dẫn và mất mạng, `M` điện thoại, `N` không WebGL). Ảnh chụp nằm trong `tests/out/`.
+
+**Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật.
+
+## 7. Giới hạn hiện tại
+
+- **Chưa thử trên máy có card đồ họa thật, Safari, Firefox hay điện thoại thật.** Giao diện điện thoại mới được thử bằng giả lập màn hình trong Chrome.
+- **Chưa thử với dữ liệu Open-Meteo thật** từ môi trường làm việc này, vì ở đây không gọi được ra ngoài. Cách đọc số liệu đã được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng. Khi chạy trên máy hoặc Render, hãy mở bảng thời tiết xem số liệu có khớp với một trang dự báo khác không.
+- Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
+- Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.
+- Chưa gắn sản phẩm nào. Bản tin hiện là bản mẫu.
+
+## 8. Bước tiếp theo
+
+1. Mở bản này trên laptop và điện thoại thật, ghi lại chỗ nào giật hoặc khó bấm.
+2. Đưa lên Render và kiểm tra thời tiết thật có khớp với một trang dự báo khác.
+3. Viết bản tin thật đầu tiên trong `news/today.json`.
+4. Chốt danh sách công trình, rồi gắn sản phẩm dần bằng trường `product`.

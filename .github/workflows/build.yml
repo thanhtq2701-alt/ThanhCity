@@ -1,0 +1,30 @@
+# Kiểm tra mỗi lần đẩy lên main hoặc mở pull request vào main:
+# cài đúng gói theo package-lock.json, build (kèm kiểm tra news/today.json), kiểm tra bố cục công trình.
+# Không chạy bộ kiểm thử Playwright ở đây (quá nặng); chạy trên máy theo hướng dẫn trong docs/ARCHITECTURE.md.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm run check

@@ -1,0 +1,315 @@
+// Phần giao diện phủ trên bản đồ: nhãn nổi, dải tên công trình, danh sách, bản đồ thu nhỏ, đồng hồ, thanh thời gian, cài đặt.
+import { icon } from './icons.gen.js';
+import { CATS } from './lots.js';
+import { PRESETS, ORDER } from './weather.js';
+import { skyGradientStops } from './sky.js';
+import { describe, compass, WEEKDAY } from './live.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// chỉ cho phép liên kết http(s), tránh lỡ tay gắn javascript: hay data: vào lots.js
+const PANELS = ['places', 'settings', 'wxpanel'];
+// ô dự báo một ngày (chữ đặt bằng textContent, không ghép HTML từ dữ liệu)
+function dayCell(d, i) {
+  const c = document.createElement('div'), w = describe(d.code); c.className = 'wx-day'; c.title = w.label;
+  const top = document.createElement('div'); top.textContent = i === 0 ? 'Hôm nay' : `${WEEKDAY[d.wd]} ${d.d}/${d.m}`; c.appendChild(top);
+  const ic = document.createElement('span'); ic.innerHTML = icon(w.icon); c.appendChild(ic.firstChild);
+  const t = document.createElement('b'); t.textContent = `${Math.round(d.max)}° / ${Math.round(d.min)}°`; c.appendChild(t);
+  if (d.pop !== null && d.pop !== undefined) { const r = document.createElement('div'); r.textContent = `Mưa ${Math.round(d.pop)}%`; c.appendChild(r); }
+  return c;
+}
+function chip(ic, lead, strong) { const c = document.createElement('span'); c.className = 'lt-chip'; c.innerHTML = icon(ic); c.appendChild(document.createTextNode(lead)); const b = document.createElement('b'); b.textContent = strong; c.appendChild(b); return c; }
+export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '#');
+export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
+// màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
+const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
+
+export class UI {
+  constructor() {
+    this.h = {}; // các hàm xử lý do main.js gắn vào
+    for (const el of document.querySelectorAll('[data-icon]')) { el.innerHTML = icon(el.dataset.icon); el.classList.add('icw'); }
+    this._buildTimeline(); this._buildWeather(); this._wire();
+    this._clock = { hh: '', mm: '', wx: '', phase: '', wind: '' };
+  }
+  on(name, fn) { this.h[name] = fn; }
+  _call(name, ...a) { if (this.h[name]) this.h[name](...a); }
+
+  // ---------- đang tải, mở đầu ----------
+  loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text) $('#load-text').textContent = text; }
+  doneLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 700); }
+  intro(on) { $('#intro').hidden = !on; document.body.classList.toggle('intro', on); document.body.classList.remove('booting'); }
+
+  // ---------- khung, nút ----------
+  _wire() {
+    $('#btn-places').addEventListener('click', () => this.togglePanel('places'));
+    $('#btn-settings').addEventListener('click', () => this.togglePanel('settings'));
+    $('#btn-tour').addEventListener('click', () => this._call('tour'));
+    $('#btn-home').addEventListener('click', () => this._call('home'));
+    $('#lt-prev').addEventListener('click', () => this._call('prev'));
+    $('#lt-next').addEventListener('click', () => this._call('next'));
+    $('#lt-closer').addEventListener('click', () => this._call('closer'));
+    $('#lt-close').addEventListener('click', () => this._call('close'));
+    $('#tr-prev').addEventListener('click', () => this._call('tourPrev'));
+    $('#tr-next').addEventListener('click', () => this._call('tourNext'));
+    $('#tr-play').addEventListener('click', () => this._call('tourPause'));
+    $('#tr-stop').addEventListener('click', () => this._call('tourStop'));
+    $('#intro-skip').addEventListener('click', () => this._call('skipIntro'));
+    $('#tl-play').addEventListener('click', () => this._call('timePlay'));
+    $('#tl-live').addEventListener('click', () => this._call('live'));
+    $('#tl-clock').addEventListener('click', () => this._call('live'));
+    $('#btn-loc').addEventListener('click', () => this.togglePanel('wxpanel'));
+    $('#btn-wx').addEventListener('click', () => this.togglePanel('wxpanel'));
+    $('#btn-flyall').addEventListener('click', () => { this.togglePanel('places', false); this._call('flyAll'); });
+    const range = $('#tl-range'), track = range.parentElement;
+    range.addEventListener('input', () => this._call('timeScrub', Number(range.value) / 60));
+    range.addEventListener('pointerdown', () => track.classList.add('active'));
+    range.addEventListener('focus', () => track.classList.add('active'));
+    range.addEventListener('blur', () => track.classList.remove('active'));
+    window.addEventListener('pointerup', () => { if (document.activeElement !== range) track.classList.remove('active'); });
+    for (const b of document.querySelectorAll('#q-seg button')) b.addEventListener('click', () => this._call('quality', b.dataset.q));
+    $('#opt-labels').addEventListener('change', (e) => this._call('labels', e.target.checked));
+    $('#opt-flash').addEventListener('change', (e) => this._call('flashes', e.target.checked));
+    document.addEventListener('pointerdown', (e) => {   // bấm ra ngoài thì đóng bảng nổi
+      for (const id of PANELS) { const p = $('#' + id); if (!p.hidden && !p.contains(e.target) && !this._btns(id).some((b) => b.contains(e.target))) this.togglePanel(id, false); }
+    });
+  }
+  _btns(id) { return id === 'places' ? [$('#btn-places')] : id === 'settings' ? [$('#btn-settings')] : [$('#btn-loc'), $('#btn-wx')]; }
+  togglePanel(id, force) {
+    const p = $('#' + id), open = force ?? p.hidden;
+    if (open) for (const o of PANELS) if (o !== id && !$('#' + o).hidden) this.togglePanel(o, false);
+    if (open && id === 'wxpanel') {   // bảng thời tiết mở ngay dưới đồng hồ (điện thoại: dưới cột nút)
+      const c = $('#clock'), anchor = c.getClientRects().length ? c : $('#btn-wx'); p.style.top = Math.round(anchor.getBoundingClientRect().bottom + 8) + 'px';
+    }
+    p.hidden = !open; for (const b of this._btns(id)) b.setAttribute('aria-expanded', String(open));
+    if (open) { const first = p.querySelector('button[aria-checked="true"], button.sel, button, input'); if (first) first.focus({ preventScroll: true }); }
+  }
+  closePanels() { for (const id of PANELS) this.togglePanel(id, false); }
+  anyPanelOpen() { return PANELS.some((id) => !$('#' + id).hidden); }
+  setStats(total, linked) { $('#stat-total').textContent = total; $('#stat-linked').textContent = linked; $('#places-count').textContent = `${total} công trình`; }
+
+  // ---------- danh sách công trình ----------
+  buildPlaces(pickables, container = $('#places-body')) {
+    container.innerHTML = '';
+    for (const [k, c] of Object.entries(CATS)) {
+      const items = pickables.filter((p) => p.lot.cat === k); if (!items.length) continue;
+      const g = document.createElement('div'); g.className = 'pgroup'; g.style.setProperty('--c', c.color);
+      g.innerHTML = `<h4><i></i>${esc(c.name)}</h4>`;
+      for (const p of items) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${p.lot.product ? ' on' : ''}">${p.lot.product ? esc(p.lot.product.name) : 'Trống'}</span>`;
+        b.addEventListener('click', () => { this._call('pick', p.lot.id); this.togglePanel('places', false); });
+        g.appendChild(b);
+      }
+      container.appendChild(g);
+    }
+  }
+  markListSelected(id) { for (const b of document.querySelectorAll('.pitem')) b.classList.toggle('sel', b.dataset.id === id); }
+
+  // ---------- nhãn nổi ----------
+  buildMarkers(pickables) {
+    const layer = $('#markers');
+    for (const p of pickables) {
+      const el = document.createElement('div'); el.className = 'mk'; el.style.setProperty('--c', CATS[p.lot.cat].color);
+      el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}"><span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(p.lot.name)}</span></span>`;
+      const head = el.querySelector('.mk-head');
+      head.addEventListener('click', () => this._call('pick', p.lot.id));
+      head.addEventListener('pointerenter', () => this._call('hover', p)); head.addEventListener('pointerleave', () => this._call('hover', null));
+      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '' };
+    }
+  }
+  // v: Vector3 tạm để chiếu điểm 3D lên màn hình
+  updateMarkers(pickables, camera, w, h, sel, hov, labelsOn, v) {
+    for (const p of pickables) { v.copy(p.top).project(camera); p._mk.x = (v.x * 0.5 + 0.5) * w; p._mk.y = (-v.y * 0.5 + 0.5) * h; p._mk.z = v.z; p._mk.d = camera.position.distanceTo(p.top); }
+    // nhãn gần camera được ưu tiên; nhãn xa hơn nếu đè lên thì chỉ còn biểu tượng
+    const order = pickables.slice().sort((a, b) => (b === sel || b === hov) - (a === sel || a === hov) || a._mk.d - b._mk.d), placed = [];
+    for (const p of order) {
+      const { x, y, z, d } = p._mk, focus = p === sel || p === hov;
+      // nhãn thường bị cắt ở mép màn hình thì ẩn đi (hoặc chỉ còn biểu tượng) cho gọn; nhãn đang chọn vẫn giữ
+      const off = z > 1 || y > h + 20 || (!labelsOn && !focus) || (focus ? x < -90 || x > w + 90 || y < -40 : y < 64 || x < 21 || x > w - 21);
+      let compact = d > 235 && !focus;
+      if (!off) {
+        let half = compact ? 17 : 22 + p.lot.name.length * 3.7;
+        if (!focus && !compact && (x - half < 4 || x + half > w - 4)) { compact = true; half = 17; }
+        const r = { x0: x - half, x1: x + half, y0: y - 58, y1: y - 22 };
+        if (!focus && placed.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) { compact = true; r.x0 = x - 17; r.x1 = x + 17; }
+        placed.push(r);
+      }
+      const cls = 'mk' + (off ? ' off' : '') + (compact ? ' compact' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
+      if (p._mk.cls !== cls) { p.el.className = cls; p._mk.cls = cls; }
+      if (!off) { p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String(100000 - Math.round(d * 10)); }
+    }
+  }
+
+  // ---------- bản đồ thu nhỏ ----------
+  // cfg: { bounds, shoreZ, river, roads, track, lots: [{ id, x, z, color }] }
+  initMinimap(cfg) {
+    this.mm = cfg; const cv = $('#mm'), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, Hh = cv.clientHeight;
+    if (!W || !Hh) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+    const b = cfg.bounds, s = Math.min(W / (b.x1 - b.x0), Hh / (b.z1 - b.z0)), ox = (W - (b.x1 - b.x0) * s) / 2, oy = (Hh - (b.z1 - b.z0) * s) / 2;
+    this.mmT = { dpr, s, ox, oy, W, Hh, to: (x, z) => [ox + (x - b.x0) * s, oy + (z - b.z0) * s], from: (px, py) => [b.x0 + (px - ox) / s, b.z0 + (py - oy) / s] };
+    const base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const g = base.getContext('2d'); g.scale(dpr, dpr);
+    const to = this.mmT.to;
+    g.fillStyle = '#123B58'; g.fillRect(0, 0, W, Hh);
+    g.beginPath(); let [px, py] = to(b.x0 - 5, b.z0 - 5); g.moveTo(px, py); [px, py] = to(b.x1 + 5, b.z0 - 5); g.lineTo(px, py);
+    for (let x = b.x1 + 5; x >= b.x0 - 5; x -= 1.5) { [px, py] = to(x, cfg.shoreZ(x)); g.lineTo(px, py); }
+    g.closePath(); g.fillStyle = '#28432F'; g.fill();
+    // chân núi phía bắc: tối dần về phía mép bản đồ
+    const [, my] = to(0, cfg.mountainZ ?? -46), [, ty] = to(0, b.z0 - 5); if (my > ty) { const mg = g.createLinearGradient(0, ty, 0, my); mg.addColorStop(0, 'rgba(18, 28, 22, 0.85)'); mg.addColorStop(1, 'rgba(18, 28, 22, 0)'); g.fillStyle = mg; g.fillRect(0, ty, W, my - ty); }
+    // đảo: vòng cát, giữa xanh
+    for (const il of cfg.islands || []) { const [a, c] = to(il.x, il.z), r = Math.max(1.2, il.r * s); g.beginPath(); g.arc(a, c, r, 0, Math.PI * 2); g.fillStyle = '#C9B98A'; g.fill(); g.beginPath(); g.arc(a, c, r * 0.68, 0, Math.PI * 2); g.fillStyle = '#4C7A3E'; g.fill(); }
+    const line = (pts, width, color, dash) => { g.beginPath(); pts.forEach(([x, z], i) => { const [a, c] = to(x, z); if (i) g.lineTo(a, c); else g.moveTo(a, c); }); g.lineWidth = width; g.strokeStyle = color; g.setLineDash(dash || []); g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); g.setLineDash([]); };
+    line(cfg.river, Math.max(2, 3.6 * s), '#3C8FC4');
+    for (const r of cfg.roads) line(r.pts, r.kind === 'street' ? 1.2 : 1.8, r.kind === 'street' ? 'rgba(214, 204, 184, 0.55)' : 'rgba(232, 222, 198, 0.8)');
+    line(cfg.track, 1.4, 'rgba(160, 150, 136, 0.8)', [3, 2]);
+    this.mmBase = base;
+    if (!this._mmWired) {
+      this._mmWired = true;
+      cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(), [x, z] = this.mmT.from(e.clientX - r.left, e.clientY - r.top); this._call('mapPick', x, z); });
+    }
+  }
+  // view: các điểm trên mặt đất của 4 góc màn hình (vùng đang nhìn thấy)
+  drawMinimap(view, target, selId) {
+    if (!this.mmBase) return;
+    const cv = $('#mm'), g = cv.getContext('2d'), { dpr, to, W, Hh } = this.mmT;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.mmBase, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.save(); g.beginPath(); g.rect(0, 0, W, Hh); g.clip();
+    g.beginPath(); view.forEach(([x, z], i) => { const [a, c] = to(x, z); if (i) g.lineTo(a, c); else g.moveTo(a, c); }); g.closePath();
+    g.fillStyle = 'rgba(255, 255, 255, 0.12)'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255, 255, 255, 0.75)'; g.stroke();
+    for (const l of this.mm.lots) {
+      const [a, c] = to(l.x, l.z), sel = l.id === selId;
+      g.beginPath(); g.arc(a, c, sel ? 5.2 : 3.4, 0, Math.PI * 2); g.fillStyle = l.color; g.fill(); g.lineWidth = sel ? 2 : 1; g.strokeStyle = '#fff'; g.stroke();
+    }
+    const [tx, tz] = to(target.x, target.z); g.strokeStyle = '#FFC65A'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx - 5, tz); g.lineTo(tx + 5, tz); g.moveTo(tx, tz - 5); g.lineTo(tx, tz + 5); g.stroke();
+    g.restore();
+  }
+
+  // ---------- dải tên công trình ----------
+  showPlace(p, { index, total, tour = false, tourLabel = '' }) {
+    const L = $('#lower'), c = p ? CATS[p.lot.cat] : null, color = c ? c.color : '#3DD6C6';
+    L.style.setProperty('--c', color); L.style.setProperty('--ct', tint(color));
+    $('#lt-cat').innerHTML = p ? `${icon(p.lot.icon)}<span>${esc(c.name)}</span>` : `${icon('radio')}<span>${esc(tourLabel || 'Bản tin')}</span>`;
+    $('#lt-idx').textContent = total ? `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}` : '';
+    $('#lt-name').textContent = p ? p.lot.name : (tour.title || '');
+    $('#lt-desc').textContent = p ? p.lot.desc : (tour.desc || '');
+    const slot = $('#lt-slot'), prod = p && p.lot.product;
+    slot.hidden = !p; slot.className = prod ? 'slot has' : 'slot';
+    if (prod) slot.innerHTML = `<a href="${esc(safeUrl(prod.url))}" target="_blank" rel="noopener">${icon('square-play')}Mở ${esc(prod.name)}</a>`;
+    else slot.innerHTML = `${icon('info')}<span><b>Chưa gắn sản phẩm.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
+    const touring = !!tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
+    L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
+    document.body.classList.add('has-lower');
+  }
+  hidePlace() { $('#lower').hidden = true; document.body.classList.remove('has-lower'); }
+  // thẻ của bản tin: nhãn, tiêu đề, mô tả, và một trong: dự báo các ngày tới, công trình liên quan, ghi chú nội dung mẫu
+  showCard(c) {
+    const L = $('#lower'), color = c.color || '#3DD6C6';
+    L.style.setProperty('--c', color); L.style.setProperty('--ct', tint(color));
+    const cat = $('#lt-cat'); cat.innerHTML = icon(c.icon || 'newspaper'); const lab = document.createElement('span'); lab.textContent = c.label || 'Bản tin'; cat.appendChild(lab);
+    $('#lt-idx').textContent = c.idx || ''; $('#lt-name').textContent = c.title || ''; $('#lt-desc').textContent = c.desc || '';
+    const slot = $('#lt-slot'); slot.className = 'lt-extra'; slot.textContent = '';
+    if (c.days && c.days.length) { const row = document.createElement('div'); row.className = 'lt-days'; c.days.forEach((d, i) => row.appendChild(dayCell(d, i))); slot.appendChild(row); }
+    if (c.place) slot.appendChild(chip('map-pin', 'Tại ', c.place));
+    if (c.sample) slot.appendChild(chip('info', 'Nội dung mẫu, sửa trong ', 'news/today.json'));
+    slot.hidden = !slot.childNodes.length;
+    const touring = !!c.tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
+    L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
+    document.body.classList.add('has-lower');
+  }
+  tourProgress(f) { $('#lt-prog').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+  tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }
+  tourButton(live) { const b = $('#btn-tour'); b.classList.toggle('live', live); b.innerHTML = `${icon(live ? 'radio' : 'play')}<span>${live ? 'Đang phát bản tin' : 'Phát bản tin'}</span>`; document.body.classList.toggle('touring', live); }
+
+  // ---------- đồng hồ, thời tiết ----------
+  // d: { hour, label, icon, temp (số hoặc null), phase, wind, night, loc }
+  setClock(d) {
+    const [hh, mm] = hhmm(d.hour), c = this._clock, wx = d.label + '|' + d.icon, tp = typeof d.temp === 'number' ? `${Math.round(d.temp)}°` : '';
+    if (c.hh !== hh || c.mm !== mm) { $('#clock-hh').textContent = hh; $('#clock-mm').textContent = mm; $('#tl-clock-time').textContent = `${hh}:${mm}`; c.hh = hh; c.mm = mm; }
+    if (c.wx !== wx) { $('#wx-label').textContent = d.label; $('#wx-icon').innerHTML = icon(d.icon); $('#tl-clock-icon').innerHTML = icon(d.icon); c.wx = wx; }
+    if (c.temp !== tp) { const e = $('#wx-temp'); e.textContent = tp; e.hidden = !tp; c.temp = tp; }
+    if (c.phase !== d.phase) { $('#phase').textContent = d.phase; c.phase = d.phase; }
+    if (c.wind !== d.wind) { $('#wind-label').textContent = d.wind; c.wind = d.wind; }
+    if (c.loc !== d.loc) { $('#loc-name').textContent = d.loc; c.loc = d.loc; }
+    if (c.night !== d.night) { this._chipsNight(d.night); c.night = d.night; }
+  }
+  setLive(on) {
+    document.body.classList.toggle('live', on);
+    $('#tl-live').setAttribute('aria-pressed', String(on)); $('#tl-live-text').textContent = on ? 'Trực tiếp' : 'Về trực tiếp';
+    $('#tl-live').title = on ? 'Đang xem giờ và thời tiết thật' : 'Về giờ và thời tiết thật (L)';
+    $('#mode-text').textContent = on ? 'Trực tiếp' : 'Mô phỏng'; $('#tl-clock').setAttribute('aria-label', on ? 'Đang trực tiếp' : 'Về trực tiếp');
+  }
+  setSunTimes(rise, set) {
+    for (const [sel, h, txt] of [['.tl-sun.rise', rise, 'Mặt trời mọc'], ['.tl-sun.set', set, 'Mặt trời lặn']]) {
+      const e = document.querySelector(sel); if (!e) continue; const [hh, mm] = hhmm(h); e.style.left = (h / 24 * 100).toFixed(2) + '%'; e.title = `${txt} ${hh}:${mm}`;
+    }
+  }
+  setSkyBand(stops) { $('#tl-band').style.background = `linear-gradient(90deg, ${stops.map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(', ')})`; }
+  // ---------- bảng thời tiết và địa điểm ----------
+  buildLocations(locs, cur) {
+    const list = $('#loc-list'); list.textContent = '';
+    for (const l of locs) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.loc = l.id; b.textContent = l.name; b.addEventListener('click', () => this._call('loc', l.id)); list.appendChild(b); }
+    this.markLocation(cur);
+  }
+  markLocation(id) { for (const b of document.querySelectorAll('#loc-list button')) { const on = b.dataset.loc === id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } }
+  renderWeather({ wx, status, loc }) {
+    this.markLocation(loc.id);
+    const st = $('#wx-status'), msg = { loading: `Đang lấy thời tiết ở ${loc.name}…`, ok: `Trực tiếp ở ${loc.name}, số liệu lúc ${wx ? wx.time.slice(11, 16) : ''}`,
+      stale: `Chưa cập nhật được. Đang hiện số liệu lúc ${wx ? wx.time.slice(11, 16) : ''}.`, error: 'Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.' }[status] || '';
+    st.classList.toggle('err', status === 'error' || status === 'stale'); st.innerHTML = icon(status === 'error' || status === 'stale' ? 'circle-alert' : 'radio'); const sp = document.createElement('span'); sp.textContent = msg; st.appendChild(sp);
+    const now = $('#wx-now'), days = $('#wx-days'); now.textContent = ''; days.textContent = '';
+    if (!wx) return;
+    const d = describe(wx.code), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    now.appendChild(el('div', 'big', `${Math.round(wx.temp)}°`));
+    const cond = el('div', 'cond'); cond.innerHTML = icon(d.icon); cond.appendChild(el('span', '', d.label)); now.appendChild(cond);
+    now.appendChild(el('div', 'feel', wx.feels !== null ? `Cảm giác như ${Math.round(wx.feels)}°` : ''));
+    const facts = el('div', 'wx-facts');
+    for (const [k, v] of [['Độ ẩm', wx.humidity !== null ? `${Math.round(wx.humidity)}%` : 'Không rõ'], ['Gió', `${Math.round(wx.windKmh)} km/h ${compass(wx.windDir)}`], ['Mưa', `${wx.precip.toFixed(1)} mm`]]) { const f = el('div', '', k); f.appendChild(el('b', '', v)); facts.appendChild(f); }
+    now.appendChild(facts);
+    wx.days.forEach((dd, i) => days.appendChild(dayCell(dd, i)));
+  }
+  _chipsNight(isNight) {   // ban đêm: chip "Nắng" thành "Trời quang", biểu tượng mặt trời thành mặt trăng
+    for (const b of document.querySelectorAll('#wx-seg button')) {
+      const k = b.dataset.w, P = PRESETS[k], label = isNight ? P.night : P.label;
+      b.innerHTML = `${icon(isNight ? P.iconNight : P.icon)}<span class="lbl">${label}</span>`; b.setAttribute('aria-label', label); b.title = `${label} (${ORDER.indexOf(k) + 1})`;
+    }
+  }
+  _buildTimeline() {
+    const stops = skyGradientStops().map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(', ');
+    $('#tl-band').style.background = `linear-gradient(90deg, ${stops})`;
+    let html = '';
+    for (let hr = 0; hr <= 24; hr += 1) { const pct = (hr / 24 * 100).toFixed(3); html += `<i style="left:${pct}%"></i>`; if (hr % 3 === 0) html += `<span style="left:${pct}%">${String(hr).padStart(2, '0')}</span>`; }
+    $('#tl-ticks').innerHTML = html;
+  }
+  setTimeline(hour, playing) {
+    const r = $('#tl-range'), m = Math.round(hour * 60 / 5) * 5 % 1440;
+    if (document.activeElement !== r || playing) r.value = String(m);
+    const [hh, mm] = hhmm(hour); const txt = `${hh}:${mm}`;
+    r.setAttribute('aria-valuetext', txt); const b = $('#tl-bubble'); if (b.textContent !== txt) b.textContent = txt;
+    b.parentElement.style.setProperty('--p', (m / 1435).toFixed(4));
+  }
+  setPlaying(on) { const b = $('#tl-play'); b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? 'Dừng thời gian' : 'Chạy thời gian'); }
+  _buildWeather() {
+    const seg = $('#wx-seg');
+    for (const [i, k] of ORDER.entries()) {
+      const P = PRESETS[k], b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.w = k; b.title = `${P.label} (${i + 1})`;
+      b.setAttribute('aria-label', P.label); b.innerHTML = `${icon(P.icon)}<span class="lbl">${P.label}</span>`;
+      b.addEventListener('click', () => this._call('weather', k)); seg.appendChild(b);
+    }
+    seg.addEventListener('keydown', (e) => {   // mũi tên trái phải đổi lựa chọn như một nhóm radio
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); e.stopPropagation();
+      const on = seg.querySelector('[aria-checked="true"]'), cur = on ? ORDER.indexOf(on.dataset.w) : (e.key === 'ArrowRight' ? -1 : 0), nx = ORDER[(cur + (e.key === 'ArrowRight' ? 1 : ORDER.length - 1)) % ORDER.length];
+      this._call('weather', nx); seg.querySelector(`[data-w="${nx}"]`).focus();
+    });
+  }
+  // k = null: đang trực tiếp, không chọn kiểu mô phỏng nào
+  setWeather(k) { document.querySelectorAll('#wx-seg button').forEach((b, i) => { const on = b.dataset.w === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (!k && i === 0) ? 0 : -1; }); }
+  setQuality(mode, active, label) {
+    for (const b of document.querySelectorAll('#q-seg button')) b.setAttribute('aria-checked', String(b.dataset.q === mode));
+    $('#q-note').textContent = mode === 'auto' ? `Đang dùng mức ${label.toLowerCase()}. Tự hạ khi máy chạy không mượt.` : `Đang dùng mức ${label.toLowerCase()}.`;
+  }
+  setFlashOption(enabled, forcedOff) { const i = $('#opt-flash'); i.checked = enabled; i.disabled = forcedOff; $('#flash-note').hidden = !forcedOff; }
+
+  // ---------- thông báo, gợi ý ----------
+  toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, ms); }
+  hint(on) { $('#hint').hidden = !on; }
+}

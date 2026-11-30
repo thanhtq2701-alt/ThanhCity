@@ -1,0 +1,101 @@
+# Tính năng
+
+Phần dành cho người xem, chuyển nguyên văn từ ARCHITECTURE.md: các thành phần trên màn hình, chế độ trực tiếp và mô phỏng, cách điều khiển, danh sách 29 công trình.
+
+Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham số trên đường dẫn), [NEWS.md](NEWS.md) (bản tin hằng ngày), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
+
+---
+
+## 1. Màn hình
+
+| Vị trí | Thành phần | Dùng để làm gì |
+|---|---|---|
+| Góc trên trái | Logo **Thanh's City** | Số công trình và số chỗ đã gắn sản phẩm |
+| Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
+| Dưới logo | **Phát bản tin** | Bản tin hôm nay: thời tiết thật, rồi từng việc trong `news/today.json` |
+| Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
+| Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
+| Cạnh đồng hồ | Nhà, Cài đặt | Về toàn cảnh; chỉnh chất lượng, nhãn, chớp sáng |
+| Góc dưới trái | Thẻ thông tin | Nhóm, số thứ tự, tên, mô tả, chỗ gắn sản phẩm, nút trước/sau/lại gần/đóng |
+| Góc dưới phải | Bản đồ nhỏ | Vùng camera đang nhìn, các đảo. Bấm vào bản đồ để bay tới chỗ đó |
+| Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
+| Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |
+
+Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ; dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
+
+## 2. Trực tiếp và mô phỏng
+
+**Trực tiếp** (mặc định khi mở trang):
+
+- Giờ là giờ thật ở Việt Nam (UTC+7), không phụ thuộc đồng hồ máy người xem đặt ở múi giờ nào.
+- Mặt trời mọc, lặn theo đúng ngày và nơi đang xem (tính theo công thức thiên văn, sai số vài phút). Mùa đông mặt trời thấp hơn nên bóng dài hơn.
+- Thời tiết lấy từ [Open-Meteo](https://open-meteo.com/): nhiệt độ, cảm giác như, độ ẩm, gió và hướng gió, lượng mưa, mây, dự báo 4 ngày. Cập nhật 10 phút một lần và mỗi khi quay lại trang sau một lúc. Cảnh 3D đổi theo số liệu: độ phủ mây, mưa to hay nhỏ, sương mù, giông có chớp, cây và tua-bin điện gió quay theo sức gió và hướng gió thật.
+- Nơi xem mặc định là Hà Nội. Đổi được sang Hải Dương, Hải Phòng, Hạ Long, Huế, Đà Nẵng, TP. Hồ Chí Minh, Cần Thơ. Trình duyệt nhớ lựa chọn này.
+
+**Mô phỏng:** kéo thanh thời gian, bấm chạy thời gian, bấm một nút thời tiết hoặc phím 1 tới 5 thì trang chuyển sang mô phỏng để người xem thử các giờ và kiểu thời tiết. Nhãn trên đồng hồ đổi thành **Mô phỏng** và không hiện nhiệt độ, vì lúc đó không còn là số liệu thật. Bấm **Trực tiếp** hoặc phím L để quay lại.
+
+**Khi không lấy được thời tiết** (mất mạng, hoặc đang xem bản trên claude.ai, nơi trang bị chặn gọi ra ngoài): giờ vẫn chạy theo giờ thật, đồng hồ ghi "Chưa có thời tiết thật", trang không tự bịa số liệu. Nếu trước đó đã lấy được số liệu thì giữ số liệu gần nhất và ghi rõ là số liệu lúc mấy giờ.
+
+Điều khoản sử dụng Open-Meteo (phi thương mại, ghi nguồn CC BY 4.0) xem ở [DEPLOY.md](DEPLOY.md#4-giới-hạn-của-open-meteo).
+
+## 3. Điều khiển
+
+**Chuột:** kéo chuột trái để di chuyển, kéo chuột phải để xoay và nghiêng, cuộn để phóng to thu nhỏ về phía con trỏ (thu phóng trôi mượt, không nhảy từng nấc). Bấm vào một công trình hoặc nhãn của nó để chọn, bấm chỗ trống để bỏ chọn.
+
+**Cảm ứng:** một ngón để di chuyển, hai ngón để phóng to và xoay.
+
+**Bàn phím:**
+
+| Phím | Tác dụng |
+|---|---|
+| ← → | Công trình trước, sau (khi đang phát: cảnh trước, sau) |
+| Space | Chạy hoặc dừng thời gian (khi đang phát: tạm dừng, tiếp tục) |
+| 1 tới 5 | Thời tiết mô phỏng: Nắng, Nhiều mây, Mưa, Giông, Sương mù |
+| L | Về trực tiếp |
+| B | Phát hoặc dừng bản tin hôm nay |
+| T | Bay qua tất cả công trình |
+| H | Về toàn cảnh |
+| + − | Phóng to, thu nhỏ |
+| Esc | Bỏ qua mở đầu, đóng bảng, dừng bản tin, bỏ chọn (theo thứ tự đó) |
+
+Khi đang phát mà người xem kéo hoặc cuộn bản đồ, bản tin tự tạm dừng và báo cách tiếp tục.
+
+## 4. Hai mươi chín công trình
+
+Cột **Mã** dùng cho đường dẫn trực tiếp (ví dụ `.../#benh-vien`) và cho trường `place` trong bản tin.
+
+| # | Công trình | Mã | Nhóm | Vị trí |
+|---|---|---|---|---|
+| 1 | Quảng trường | `quang-truong` | Văn hóa và giải trí | Trung tâm, bờ đông sông |
+| 2 | Tòa thị chính | `toa-thi-chinh` | Hành chính | Phía bắc quảng trường |
+| 3 | Trung tâm thương mại | `tttm` | Kinh tế | Phía đông quảng trường |
+| 4 | Chợ trung tâm | `cho` | Kinh tế | Phía nam quảng trường, gần biển |
+| 5 | Khu làm việc | `khu-lam-viec` | Kinh tế | Đông bắc trung tâm |
+| 6 | Bệnh viện | `benh-vien` | Y tế | Phía đông, trên đại lộ |
+| 7 | Trường học | `truong-hoc` | Giáo dục | Đông bắc |
+| 8 | Trường đại học | `dai-hoc` | Giáo dục | Bờ tây sông |
+| 9 | Thư viện | `thu-vien` | Giáo dục | Tây nam, gần biển |
+| 10 | Bảo tàng | `bao-tang` | Văn hóa và giải trí | Tây bắc, dưới chân đồi lâu đài |
+| 11 | Lâu đài trên đồi | `lau-dai` | Văn hóa và giải trí | Góc tây bắc thành phố |
+| 12 | Cầu tàu vui chơi | `khu-vui-choi` | Văn hóa và giải trí | Tây nam, vươn ra biển |
+| 13 | Sân thể thao | `san-the-thao` | Văn hóa và giải trí | Đông nam |
+| 14 | Công viên và hồ | `cong-vien` | Thiên nhiên | Phía tây |
+| 15 | Bãi biển | `bai-bien` | Thiên nhiên | Góc tây nam |
+| 16 | Đồi nho | `doi-nho` | Thiên nhiên | Góc đông bắc |
+| 17 | Bến cảng và hải đăng | `ben-cang` | Hạ tầng | Đông nam, trên biển |
+| 18 | Nhà ga | `ga-tau` | Hạ tầng | Phía bắc, sát đường ray |
+| 19 | Cánh đồng lúa | `dong-lua` | Làng quê | Đồng lúa phía bắc: chòi canh, người làm đồng, trâu, bù nhìn |
+| 20 | Làng quê | `lang-que` | Làng quê | Dưới chân núi phía tây bắc: nhà ngói, nhà ống, ao làng, lũy tre, cổng làng |
+| 21 | Đình làng | `dinh-lang` | Làng quê | Cạnh làng: đình mái cong, sân gạch, cây đa, giếng, cờ hội |
+| 22 | Chùa | `chua` | Làng quê | Dưới chân núi phía đông bắc: tháp bảy tầng, gác chuông, hồ sen |
+| 23 | Nhà máy | `nha-may` | Kinh tế | Phía đông, cạnh đường ray: xưởng mái răng cưa, ống khói, bãi container |
+| 24 | Cánh đồng điện gió | `dien-gio` | Hạ tầng | Ngoài khơi phía đông: 7 tua-bin quay theo gió thật |
+| 25 | Công viên giải trí | `cong-vien-giai-tri` | Văn hóa và giải trí | Phía tây: tàu lượn, tháp rơi tự do, đu quay dây văng |
+| 26 | Đài ngắm cảnh | `dai-ngam-canh` | Văn hóa và giải trí | Gò đất sát biển phía tây |
+| 27 | Vịnh đảo đá | `vinh-da` | Biển đảo | Ngoài khơi phía đông nam: cụm đảo đá vôi, lạch nước xanh ngọc, thuyền buồm nâu, kayak |
+| 28 | Làng chài | `lang-chai` | Biển đảo | Ngoài khơi phía tây nam: nhà bè dưới chân núi đá, cầu ván, lồng cá, thuyền thúng, thuyền gỗ |
+| 29 | Đảo nghỉ dưỡng | `dao-nghi-duong` | Biển đảo | Phía nam: bãi cát, hàng dừa, nhà gỗ trên mặt nước, cầu tàu |
+
+Thứ tự khi bấm ← → và khi bay qua tất cả nằm trong mảng `TOUR` ở `src/lots.js`.
+
+Chỉ để làm cảnh, không bấm được: núi, sông, biển, đồng lúa ngoài cánh đồng số 19, rừng thưa trên sườn núi, các đảo đá và đảo xanh ở xa, thuyền buồm, đường, cầu, đèn đường, đường ray.

@@ -1,0 +1,389 @@
+// Thanh's City: điều phối thế giới 3D, bầu trời, thời tiết, camera, hậu kỳ và giao diện.
+import * as THREE from 'three';
+import { buildWorld, night, ambient, H, lotPos, WIND, islands } from './world.js';
+import { SkySystem, skyGradientStops, dayPhase } from './sky.js';
+import { Weather, ORDER, PRESETS, windLabel } from './weather.js';
+import { solarTimes, skyHour, nowAt } from './sun.js';
+import { LOCATIONS, DEFAULT_LOC, TZ, SOURCE, fetchWeather, describe, compass, windWord, WEEKDAY, sceneParams } from './live.js';
+import { NEWS } from './news.gen.js';
+import { Rig } from './rig.js';
+import { Post, QUALITY } from './post.js';
+import { UI, safeUrl } from './ui.js';
+import { icon } from './icons.gen.js';
+import { LOTS, CATS, TOUR } from './lots.js';
+import { ROADS, RIVER, TRACK, shoreZ } from './layout.js';
+
+const params = new URLSearchParams(location.search);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('reduce');
+// vùng xem được: bao quanh mọi công trình, cách công trình ngoài cùng 5 đơn vị; bên ngoài chỉ còn núi và biển làm nền
+const BOUNDS = (() => { const b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
+  for (const l of LOTS) { const [x, z] = lotPos(l), hw = l.fp[0] / 2, hd = l.fp[1] / 2; b.x0 = Math.min(b.x0, x - hw); b.x1 = Math.max(b.x1, x + hw); b.z0 = Math.min(b.z0, z - hd); b.z1 = Math.max(b.z1, z + hd); }
+  return { x0: b.x0 - 5, x1: b.x1 + 5, z0: b.z0 - 5, z1: b.z1 + 5 }; })();
+const HOME = { target: new THREE.Vector3(14, 1, 4), dist: 300, polar: 1.0, az: 0.2 };
+const INTRO = { target: new THREE.Vector3(6, 1, -2), dist: 640, polar: 0.42, az: 0.95 };
+const HOURS_PER_SEC = 24 / 40;                  // chạy hết một ngày trong 40 giây
+// lưu vài lựa chọn nhỏ của người xem (nơi xem thời tiết, số liệu gần nhất); trình duyệt chặn thì bỏ qua
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } } };
+const findLoc = (id) => LOCATIONS.find((l) => l.id === id);
+// mode 'live': giờ và thời tiết thật; 'sim': người xem tự chỉnh giờ, thời tiết (state.hour là giờ hiển thị)
+const state = { hour: 15.5, playing: false, preset: 'clear', labels: true, quality: 'auto', tier: 'high', selected: null, hovered: null,
+  mode: params.has('sim') ? 'sim' : 'live', loc: findLoc(store.get('tc.loc')) || findLoc(DEFAULT_LOC), wx: null, wxStatus: 'loading' };
+const WEEK_LONG = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'];
+const pad2 = (n) => String(n).padStart(2, '0');
+const nightIcon = (ic, night) => (!night ? ic : ic === 'sun' ? 'moon' : ic === 'cloud-sun' ? 'cloud-moon' : ic);
+const ui = new UI();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
+
+// ---------- không có WebGL: vẫn xem được danh sách ----------
+function noGL() {
+  document.body.classList.remove('booting'); document.getElementById('loading').hidden = true;
+  const box = document.getElementById('nogl'); box.hidden = false;
+  box.querySelector('#nogl-list').innerHTML = Object.entries(CATS).map(([k, c]) => {
+    const items = LOTS.filter((l) => l.cat === k && l.click !== false); if (!items.length) return '';
+    return `<div class="pgroup" style="--c:${c.color}"><h4><i></i>${esc(c.name)}</h4>` + items.map((l) =>
+      `<div class="pitem" style="--c:${c.color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(l.name)}</b><br><small>${esc(l.desc)}</small></span>` +
+      (l.product ? `<a class="pstate on" href="${esc(safeUrl(l.product.url))}" target="_blank" rel="noopener">${esc(l.product.name)}</a>` : '<span class="pstate">Trống</span>') + '</div>').join('') + '</div>';
+  }).join('');
+}
+
+async function start() {
+  const canvas = document.getElementById('scene');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { noGL(); return; }
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.5, 7000);
+
+  ui.loading(0.03, 'Dựng bầu trời');
+  try { await Promise.race([document.fonts.load('700 64px "Be Vietnam Pro"'), new Promise((r) => setTimeout(r, 1500))]); } catch { /* vẫn dùng phông dự phòng */ }
+  const sky = new SkySystem(renderer, scene);
+  const { pickables } = await buildWorld(scene, (p, t) => ui.loading(p, t));
+  const byId = new Map(pickables.map((p) => [p.lot.id, p]));
+  const weather = new Weather(scene, { reduceMotion });
+  const rig = new Rig(camera, canvas, { heightAt: H, bounds: BOUNDS, reduceMotion });
+  const post = new Post(renderer, scene, camera);
+  const groundY = (p) => Math.max(p.center.y, H(p.center.x, p.center.z), 0);
+
+  // ---------- vòng sáng đánh dấu công trình ----------
+  const ringGeo = new THREE.RingGeometry(0.86, 1, 72);
+  const makeRing = () => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 5; m.userData.noAO = true; m.visible = false; scene.add(m); return m; };
+  const hoverRing = makeRing(), selRing = makeRing();
+  const placeRing = (ring, p) => { if (!p) { ring.visible = false; return; } ring.visible = true; const r = Math.min(p.radius, 10) + 1.6; ring.scale.set(r, r, 1);
+    ring.position.set(p.center.x, groundY(p) + 0.35, p.center.z); ring.material.color.set(CATS[p.lot.cat].color); };
+
+  // ---------- góc quay ----------
+  const placeShot = (p) => { const s = p.lot.shot || {}, big = Math.max(p.lot.fp[0], p.lot.fp[1]);
+    return { target: new THREE.Vector3(p.center.x, groundY(p) + Math.min(p.height * 0.3, 5), p.center.z), dist: s.dist ?? THREE.MathUtils.clamp(big * 2.5 + 14, 34, 66), polar: s.polar ?? 1.04, az: s.az ?? 0.42 }; };
+
+  // ---------- giao diện ----------
+  ui.buildPlaces(pickables); ui.buildMarkers(pickables);
+  ui.setStats(pickables.length, pickables.filter((p) => p.lot.product).length);
+  const mmCfg = { bounds: BOUNDS, shoreZ, river: RIVER, roads: ROADS, track: TRACK, islands, mountainZ: -128, lots: pickables.map((p) => ({ id: p.lot.id, x: p.center.x, z: p.center.z, color: CATS[p.lot.cat].color })) };
+  ui.initMinimap(mmCfg);
+  ui.setWeather(state.mode === 'live' ? null : state.preset); weather.set(state.preset, true); ui.setLive(state.mode === 'live');
+  ui.buildLocations(LOCATIONS, state.loc.id);
+  ui.setFlashOption(!reduceMotion, reduceMotion); ui.setPlaying(false);
+
+  // ---------- chất lượng hình ảnh ----------
+  // tên card đồ họa (nếu trình duyệt cho biết) để chọn mức khởi đầu; bộ đo khung hình vẫn tự hạ tiếp nếu cần
+  const gpuName = (() => { try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch { return ''; } })();
+  const autoTier = () => { const touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 700, cores = navigator.hardwareConcurrency || 4;
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName) || touch || small) return 'low';
+    if (/intel/i.test(gpuName) && !/\barc\b/i.test(gpuName)) return 'medium';
+    return cores <= 4 ? 'medium' : 'high'; };
+  const applyQuality = (tier) => { state.tier = tier; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
+  const qp = params.get('q'); if (['high', 'medium', 'low'].includes(qp)) state.quality = qp;
+  applyQuality(state.quality === 'auto' ? autoTier() : state.quality);
+
+  // ---------- chọn công trình ----------
+  const setHash = (id) => { try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch { /* khung xem không cho đổi địa chỉ */ } };
+  const tourIndex = (p) => TOUR.indexOf(p.lot.id) + 1;
+  function select(id, { fly = true } = {}) {
+    const p = byId.get(id); if (!p) return;
+    if (tour.on) stopTour(false);
+    state.selected = p; placeRing(selRing, p); ui.markListSelected(id);
+    ui.showPlace(p, { index: tourIndex(p), total: TOUR.length }); setHash(id); ui.hint(false);
+    if (fly) rig.flyTo(placeShot(p));
+  }
+  function clearSelection(goHome = false) {
+    state.selected = null; placeRing(selRing, null); ui.hidePlace(); ui.markListSelected(null); setHash(null);
+    if (goHome) rig.flyTo(HOME);
+  }
+  const step = (d) => { const cur = state.selected ? TOUR.indexOf(state.selected.lot.id) : -1; const i = cur < 0 ? (d > 0 ? 0 : TOUR.length - 1) : (cur + d + TOUR.length) % TOUR.length; select(TOUR[i]); };
+
+  // ---------- thời tiết thật ----------
+  let fetchToken = 0, lastFetch = 0, errShown = false;
+  try { const c = JSON.parse(store.get('tc.wx') || 'null'); if (c && c.loc && c.loc.id === state.loc.id && Date.now() - c.fetchedAt < 3600e3 && typeof c.temp === 'number') { state.wx = c; state.wxStatus = 'stale'; } } catch { /* bỏ qua */ }
+  function applyLive(instant = false) {
+    if (state.mode !== 'live') return;
+    if (state.wx) { weather.setParams(sceneParams(state.wx, PRESETS), instant); weather.setWindFrom(state.wx.windDir); }
+    else weather.set('clear', instant);
+  }
+  function renderWx() { ui.renderWeather({ wx: state.wx, status: state.wxStatus, loc: state.loc, source: SOURCE }); }
+  async function refreshWeather() {
+    const loc = state.loc, token = ++fetchToken; lastFetch = Date.now();
+    if (!state.wx || state.wx.loc.id !== loc.id) { state.wx = null; state.wxStatus = 'loading'; }
+    renderWx();
+    try {
+      const wx = await fetchWeather(loc); if (token !== fetchToken) return;
+      state.wx = wx; state.wxStatus = 'ok'; store.set('tc.wx', JSON.stringify(wx)); applyLive();
+    } catch (e) {
+      if (token !== fetchToken) return;
+      state.wxStatus = state.wx ? 'stale' : 'error';
+      if (!errShown) { errShown = true; ui.toast(state.wx ? 'Không cập nhật được thời tiết, đang hiện số liệu gần nhất.' : 'Không lấy được thời tiết thật lúc này. Giờ vẫn chạy theo thời gian thực.', 6500); }
+      applyLive();
+    }
+    renderWx();
+  }
+  setInterval(() => { if (!document.hidden) refreshWeather(); }, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastFetch > 10 * 60 * 1000) refreshWeather(); });
+  // giờ đang hiển thị: trực tiếp thì là giờ thật ở Việt Nam, mô phỏng thì là giờ người xem chọn
+  const clockHour = () => (state.mode === 'live' ? nowAt(TZ).hour : state.hour);
+  function goLive(note = true) {
+    if (state.mode === 'live') return;
+    state.mode = 'live'; state.playing = false; ui.setPlaying(false); ui.setLive(true); ui.setWeather(null); applyLive();
+    if (note) ui.toast(state.wx ? `Trực tiếp: giờ và thời tiết thật ở ${state.loc.name}` : 'Trực tiếp: giờ thật ở Việt Nam');
+    if (state.wxStatus === 'error' && Date.now() - lastFetch > 30000) refreshWeather();
+  }
+  function toSim() {
+    if (state.mode !== 'live') return;
+    state.hour = clockHour(); state.mode = 'sim'; ui.setLive(false);
+    if (state.wx) { state.preset = describe(state.wx.code).base; weather.set(state.preset); }
+    ui.setWeather(state.preset);
+  }
+  // mặt trời mọc, lặn hôm nay ở nơi đang xem; đổi ngày hay đổi nơi thì tính lại
+  let sun = { key: '' };
+  function sunToday() {
+    const n = nowAt(TZ), key = `${state.loc.id}|${n.y}-${n.m}-${n.d}`;
+    if (sun.key !== key) {
+      const s0 = solarTimes(state.loc.lat, state.loc.lon, n.y, n.m, n.d, TZ); sun = { key, rise: s0.sunrise, set: s0.sunset };
+      sky.setSunPath(s0.noonElev); ui.setSunTimes(s0.sunrise, s0.sunset); ui.setSkyBand(skyGradientStops(48, (h) => skyHour(h, s0.sunrise, s0.sunset)));
+    }
+    return sun;
+  }
+
+  // ---------- bản tin hôm nay và chuyến bay qua tất cả công trình ----------
+  const todayKey = () => { const n = nowAt(TZ); return `${n.y}-${pad2(n.m)}-${pad2(n.d)}`; };
+  const newsDate = (() => { const [y, m, d] = NEWS.date.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; })();
+  const AERIAL = [{ target: new THREE.Vector3(-10, 2, -96), dist: 150, polar: 0.92, az: 0.35 }, { target: new THREE.Vector3(30, 1, 50), dist: 170, polar: 1.0, az: -0.25 }, { target: new THREE.Vector3(-80, 2, 0), dist: 150, polar: 0.95, az: 0.7 }];
+  const WX_SHOT = { target: new THREE.Vector3(10, 2, -40), dist: 250, polar: 0.82, az: 0.12 };
+  const tour = { on: false, kind: 'news', i: 0, steps: [], paused: false, t: 0, phase: 'fly', hold: 6 };
+  function newsSteps() {
+    const st = [{ kind: 'open' }]; if (state.wx) st.push({ kind: 'weather' });
+    NEWS.items.forEach((it, i) => st.push({ kind: 'item', i })); st.push({ kind: 'close' }); return st;
+  }
+  function startTour(kind = 'news') {
+    ui.closePanels(); ui.hint(false);
+    if (kind === 'news') goLive(false);
+    tour.on = true; tour.kind = kind;
+    tour.steps = kind === 'news' ? newsSteps() : [{ kind: 'cityOpen' }, ...TOUR.map((id) => ({ kind: 'place', id })), { kind: 'cityClose' }];
+    ui.tourButton(kind === 'news'); goStep(0);
+  }
+  function card(c) { state.selected = null; placeRing(selRing, null); ui.markListSelected(null); setHash(null); ui.showCard({ ...c, tour: true }); }
+  function goStep(i) {
+    tour.i = i; tour.t = 0; tour.phase = 'fly'; tour.paused = false; rig.orbit = 0; ui.tourProgress(0); ui.tourPaused(false);
+    const st = tour.steps[i], hold = () => { tour.phase = 'hold'; }, nItems = NEWS.items.length;
+    if (st.kind === 'open') {
+      const isToday = NEWS.date === todayKey(), dateText = `${WEEK_LONG[newsDate.wd]}, ${pad2(newsDate.d)}/${pad2(newsDate.m)}/${newsDate.y}`;
+      card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: `Bản tin ${dateText}`,
+        desc: !nItems ? 'Hôm nay chưa có tin nào. Thêm tin vào file news/today.json.' : NEWS.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
+          : isToday ? `${nItems} việc Thanh làm được hôm nay, cùng thời tiết ở ${state.loc.name}.` : `Chưa có bản tin hôm nay. Đây là bản tin gần nhất, ${nItems} việc.`,
+        sample: NEWS.sample });
+      tour.hold = 4.5; rig.flyTo(HOME, { onDone: hold });
+    } else if (st.kind === 'weather') {
+      const w = state.wx, d = describe(w.code), at = w.time.slice(11, 16);
+      card({ label: 'Thời tiết', icon: d.icon, color: '#2F9FD8', title: `${state.loc.name}: ${Math.round(w.temp)}°C, ${d.label.toLowerCase()}`,
+        desc: `Số liệu lúc ${at}. ${w.feels !== null ? `Cảm giác như ${Math.round(w.feels)}°C, ` : ''}${w.humidity !== null ? `độ ẩm ${Math.round(w.humidity)}%, ` : ''}gió ${compass(w.windDir).toLowerCase()} ${Math.round(w.windKmh)} km/h.`,
+        days: w.days });
+      tour.hold = 7; rig.flyTo(WX_SHOT, { onDone: hold });
+    } else if (st.kind === 'item') {
+      const it = NEWS.items[st.i], p = it.place ? byId.get(it.place) : null;
+      ui.showCard({ label: it.tag || 'Hôm nay', icon: p ? p.lot.icon : 'newspaper', color: p ? CATS[p.lot.cat].color : '#E2443A', idx: `${pad2(st.i + 1)} / ${pad2(nItems)}`,
+        title: it.title, desc: it.detail, place: p ? p.lot.name : null, sample: NEWS.sample, tour: true });
+      state.selected = p; placeRing(selRing, p); ui.markListSelected(p ? p.lot.id : null);
+      tour.hold = 7; rig.flyTo(p ? placeShot(p) : AERIAL[st.i % AERIAL.length], { onDone: hold });
+    } else if (st.kind === 'close') {
+      card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: 'Hết bản tin', desc: 'Bấm vào bất kỳ công trình nào để xem kỹ hơn.' });
+      tour.hold = 3.5; rig.flyTo(HOME, { onDone: hold });
+    } else if (st.kind === 'cityOpen' || st.kind === 'cityClose') {
+      card(st.kind === 'cityOpen' ? { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Bay qua Thanh’s City', desc: `Một vòng qua ${TOUR.length} công trình: thành phố, làng quê dưới chân núi và các đảo ngoài biển.` }
+        : { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Hết chuyến bay', desc: 'Bấm vào bất kỳ công trình nào để xem lại.' });
+      tour.hold = st.kind === 'cityOpen' ? 4.5 : 3.5; rig.flyTo(HOME, { onDone: hold });
+    } else {
+      const p = byId.get(st.id); state.selected = p; placeRing(selRing, p); ui.markListSelected(st.id); setHash(st.id);
+      ui.showPlace(p, { index: i, total: TOUR.length, tour: true }); tour.hold = 6.5; rig.flyTo(placeShot(p), { onDone: hold });
+    }
+  }
+  function stopTour(finished) {
+    if (!tour.on) return; tour.on = false; rig.orbit = 0; ui.tourButton(false);
+    const sel = state.selected && tour.steps[tour.i] && tour.steps[tour.i].kind === 'place' ? state.selected : null;
+    if (finished || !sel) { clearSelection(false); if (finished) ui.toast(tour.kind === 'news' ? 'Đã hết bản tin' : 'Đã bay qua tất cả công trình'); }
+    else ui.showPlace(sel, { index: tourIndex(sel), total: TOUR.length });
+  }
+  function pauseTour(p = !tour.paused) { if (!tour.on) return; tour.paused = p; rig.orbit = !p && tour.phase === 'hold' ? 0.035 : 0; ui.tourPaused(p); }
+  function updateTour(dt) {
+    if (!tour.on || tour.paused || tour.phase !== 'hold') return;
+    tour.t += dt; rig.orbit = 0.035; ui.tourProgress(tour.t / tour.hold);
+    if (tour.t >= tour.hold) { if (tour.i + 1 < tour.steps.length) goStep(tour.i + 1); else stopTour(true); }
+  }
+
+  // ---------- nối các nút ----------
+  ui.on('pick', (id) => select(id));
+  ui.on('hover', (p) => setHover(p));
+  ui.on('prev', () => step(-1)); ui.on('next', () => step(1));
+  ui.on('closer', () => { if (!state.selected) return; const s = placeShot(state.selected); s.dist *= 0.58; s.polar -= 0.06; rig.flyTo(s); });
+  ui.on('close', () => clearSelection(false));
+  ui.on('home', () => { if (tour.on) stopTour(false); clearSelection(true); });
+  ui.on('tour', () => (tour.on && tour.kind === 'news' ? stopTour(false) : startTour('news')));
+  ui.on('flyAll', () => startTour('city'));
+  ui.on('live', () => goLive());
+  ui.on('loc', (id) => { const l = findLoc(id); if (!l) return; if (l !== state.loc) { state.loc = l; store.set('tc.loc', id); state.wx = null; refreshWeather(); } goLive(false); ui.toast(`Đang xem thời tiết ở ${l.name}`); });
+  ui.on('tourPrev', () => tour.on && goStep(Math.max(0, tour.i - 1)));
+  ui.on('tourNext', () => { if (!tour.on) return; if (tour.i + 1 < tour.steps.length) goStep(tour.i + 1); else stopTour(true); });
+  ui.on('tourPause', () => pauseTour());
+  ui.on('tourStop', () => stopTour(false));
+  ui.on('timePlay', () => { toSim(); state.playing = !state.playing; ui.setPlaying(state.playing); });
+  ui.on('timeScrub', (h) => { toSim(); state.hour = h; state.playing = false; ui.setPlaying(false); });
+  ui.on('weather', (k) => { toSim(); state.preset = k; weather.set(k); ui.setWeather(k); });
+  ui.on('quality', (m) => { state.quality = m; applyQuality(m === 'auto' ? autoTier() : m); });
+  ui.on('labels', (on) => { state.labels = on; });
+  ui.on('flashes', (on) => { weather.flashesEnabled = on && !reduceMotion; });
+  ui.on('mapPick', (x, z) => {
+    if (tour.on) pauseTour(true);
+    const s = rig.shot(); s.target = new THREE.Vector3(THREE.MathUtils.clamp(x, BOUNDS.x0, BOUNDS.x1), 1, THREE.MathUtils.clamp(z, BOUNDS.z0, BOUNDS.z1)); s.target.y = Math.max(0, H(s.target.x, s.target.z));
+    rig.flyTo(s);
+  });
+  rig.onUserInput = () => {
+    hideHint();
+    if (introActive) { skipIntro(); return; }
+    if (tour.on && !tour.paused) { pauseTour(true); ui.toast('Đã tạm dừng bản tin. Bấm nút phát để tiếp tục.'); }
+  };
+
+  // ---------- chuột: rê, bấm ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hits = pickables.map((p) => p.hit);
+  const pickAt = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(hits, false)[0]; return h ? byId.get(h.object.userData.lot.id) : null; };
+  function setHover(p) { if (state.hovered === p) return; state.hovered = p; placeRing(hoverRing, p && p !== state.selected ? p : null); canvas.style.cursor = p ? 'pointer' : ''; }
+  let down = null, moveQueued = null;
+  canvas.addEventListener('pointermove', (e) => { if (e.buttons) return; moveQueued = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerleave', () => { moveQueued = null; setHover(null); });
+  canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY, e.button]; ui.closePanels(); });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || down[2] !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const p = pickAt(e.clientX, e.clientY); if (p) select(p.lot.id); else if (state.selected && !tour.on) clearSelection(false);
+  });
+
+  // ---------- bàn phím ----------
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target && e.target.tagName, onRange = e.target && e.target.id === 'tl-range', onButton = tag === 'BUTTON' || tag === 'A' || tag === 'INPUT';
+    hideHint();
+    if (e.key === 'Escape') { if (introActive) return skipIntro(); if (ui.anyPanelOpen()) return ui.closePanels(); if (tour.on) return stopTour(false); if (state.selected) return clearSelection(true); return; }
+    if (introActive) return;
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !onRange && !(e.target && e.target.closest && e.target.closest('#wx-seg, #q-seg'))) {
+      e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1;
+      if (tour.on) { if (d > 0) { if (tour.i + 1 < tour.steps.length) goStep(tour.i + 1); else stopTour(true); } else goStep(Math.max(0, tour.i - 1)); } else step(d);
+      return;
+    }
+    if (e.key === ' ' && !onButton) { e.preventDefault(); if (tour.on) pauseTour(); else { toSim(); state.playing = !state.playing; ui.setPlaying(state.playing); } return; }
+    if (onButton && e.key === ' ') return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= '5') { const w = ORDER[Number(k) - 1]; toSim(); state.preset = w; weather.set(w); ui.setWeather(w); return; }
+    if (k === 'l') { goLive(); return; }
+    if (k === 't') { tour.on && tour.kind === 'city' ? stopTour(false) : startTour('city'); return; }
+    if (k === 'h') { if (tour.on) stopTour(false); clearSelection(true); return; }
+    if (k === 'b') { tour.on && tour.kind === 'news' ? stopTour(false) : startTour('news'); return; }
+    if (k === '+' || k === '=') { const s = rig.shot(); s.dist = Math.max(18, s.dist * 0.7); rig.flyTo(s, { duration: 0.6 }); return; }
+    if (k === '-' || k === '_') { const s = rig.shot(); s.dist = Math.min(540, s.dist * 1.4); rig.flyTo(s, { duration: 0.6 }); }
+  });
+
+  // ---------- đổi cỡ cửa sổ ----------
+  const onResize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); post.resize(innerWidth, innerHeight); ui.initMinimap(mmCfg); };
+  window.addEventListener('resize', onResize);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toast('Card đồ họa vừa bị ngắt. Hãy tải lại trang.', 15000); });
+
+  // ---------- mở đầu ----------
+  let introActive = false, introTimer = 0, hintTimer = 0;
+  function hideHint() { clearTimeout(hintTimer); ui.hint(false); }
+  function afterIntro() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (byId.has(id)) select(id); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
+  }
+  function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
+  function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(HOME); endIntro(); }
+  ui.on('skipIntro', skipIntro);
+  window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); });
+
+  // ---------- chuẩn bị khung hình đầu ----------
+  rig.apply(reduceMotion || params.has('nointro') ? HOME : INTRO);
+  const s0 = sunToday(); applyLive(true);
+  const w0 = weather.update(0, 0, camera, rig.target, H, 0);
+  sky.update(skyHour(clockHour(), s0.rise, s0.set), w0, rig.target, performance.now());
+  renderWx(); refreshWeather();
+  ui.loading(0.96, 'Chuẩn bị hình ảnh');
+  try { await renderer.compileAsync(scene, camera); } catch { /* bỏ qua: sẽ biên dịch ở khung đầu */ }
+  ui.loading(1, 'Sẵn sàng'); ui.doneLoading();
+  if (reduceMotion || params.has('nointro')) { ui.intro(false); afterIntro(); }
+  else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(HOME, { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
+
+  // dữ liệu hiển thị trên đồng hồ
+  function clockData(ch, sh, w, night) {
+    const base = { hour: ch, phase: dayPhase(sh), night, loc: state.loc.name };
+    if (state.mode === 'live') {
+      if (state.wx) { const d = describe(state.wx.code); return { ...base, label: d.label, icon: nightIcon(d.icon, night), temp: state.wx.temp, wind: windWord(state.wx.windKmh) }; }
+      return { ...base, label: state.wxStatus === 'loading' ? 'Đang lấy thời tiết' : 'Chưa có thời tiết thật', icon: state.wxStatus === 'loading' ? 'cloud' : 'circle-alert', temp: null, wind: windLabel(w.wind) };
+    }
+    const P = PRESETS[state.preset]; return { ...base, label: night ? P.night : P.label, icon: night ? P.iconNight : P.icon, temp: null, wind: windLabel(w.wind) };
+  }
+  // ---------- vòng lặp ----------
+  const clock = new THREE.Clock(), v = new THREE.Vector3(), fps = { acc: 0, n: 0, low: 0, since: 0 };
+  let t = 0, mmAcc = 1, timeScale = 1;   // timeScale chỉ dùng cho kiểm thử tự động
+  function viewPolygon() {
+    const out = [];
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ndc.set(x, y); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction; const tt = d.y < -1e-4 ? Math.min((1 - o.y) / d.y, 900) : 900; out.push([o.x + d.x * tt, o.z + d.z * tt]); }
+    return out;
+  }
+  function monitor(dt) {
+    if (state.quality !== 'auto' || state.tier === 'low' || introActive || document.hidden) { fps.acc = 0; fps.n = 0; return; }
+    fps.since += dt; fps.acc += dt; fps.n++;
+    if (fps.acc < 2) return;
+    const f = fps.n / fps.acc; fps.acc = 0; fps.n = 0;
+    if (fps.since > 6 && f < 34) { if (++fps.low >= 2) { applyQuality(state.tier === 'high' ? 'medium' : 'low'); fps.low = 0; fps.since = 0; ui.toast('Đã giảm chất lượng hình ảnh để chạy mượt hơn'); } } else fps.low = 0;
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.05) * timeScale; t += dt;
+    if (moveQueued) { setHover(pickAt(moveQueued[0], moveQueued[1])); moveQueued = null; }
+    if (state.playing) state.hour = (state.hour + dt * HOURS_PER_SEC) % 24;
+    rig.update(dt); updateTour(dt);
+    const sn = sunToday(), ch = clockHour(), sh = skyHour(ch, sn.rise, sn.set);
+    sky.setShadowExtent(camera.position.distanceTo(rig.target) * 0.62);
+    const w = weather.update(dt, t, camera, rig.target, H, sky.out.nightFactor, sky.out.sunElev);
+    WIND.yaw = Math.atan2(-weather.windDir.x, -weather.windDir.y);
+    const look = sky.update(sh, w, rig.target, performance.now());
+    for (const m of night.windows) m.emissiveIntensity = look.windows;
+    for (const m of night.lamps) m.emissiveIntensity = look.lamps;
+    for (const m of night.glow) m.emissiveIntensity = look.glow;
+    renderer.toneMappingExposure = look.exposure;
+    const at = reduceMotion ? 0 : t, adt = reduceMotion ? 0 : dt; for (const f of ambient) f(at, adt);
+    const pulse = reduceMotion ? 0.7 : 0.55 + 0.3 * Math.sin(t * 3.2);
+    selRing.material.opacity = pulse; hoverRing.material.opacity = 0.6;
+    post.render(dt, look);
+    ui.updateMarkers(pickables, camera, innerWidth, innerHeight, state.selected, state.hovered, state.labels, v);
+    ui.setClock(clockData(ch, sh, w, look.nightFactor > 0.5)); ui.setTimeline(ch, state.playing);
+    mmAcc += dt; if (mmAcc > 0.08) { mmAcc = 0; ui.drawMinimap(viewPolygon(), rig.target, state.selected && state.selected.lot.id); }
+    monitor(dt);
+  }
+  frame();
+  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, pickables, placeShot, byId, ui,
+    setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
+    setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
+    goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
+    view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(HOME); } } };
+}
+
+if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); document.getElementById('load-text').textContent = 'Có lỗi khi dựng thành phố. Hãy tải lại trang.'; });

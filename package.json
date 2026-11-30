@@ -1,0 +1,20 @@
+{
+  "name": "thanhs-city",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Thanh's City: thành phố 3D thu nhỏ trên web, giao diện kiểu bản tin thời tiết.",
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/check_layout.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.84.0",
+    "three": "^0.170.0"
+  }
+}

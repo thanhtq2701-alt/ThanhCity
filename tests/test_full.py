@@ -1,0 +1,300 @@
+# Kiểm thử chức năng toàn diện cho Thanh's City (headless Chrome + SwiftShader).
+# Thời tiết thật được giả lập bằng tests/fixtures/openmeteo_hanoi.json (số liệu GIẢ, chỉ để kiểm thử), không gọi mạng thật.
+import sys, time, json, datetime, functools
+from playwright.sync_api import sync_playwright
+import os
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'tests' / 'out'; OUT.mkdir(parents=True, exist_ok=True)
+CHROME = os.environ.get('CHROME') or None   # để trống: dùng Chromium của Playwright
+URL = (ROOT / 'dist' / 'index.html').as_uri()
+print = functools.partial(print, flush=True)
+FIX = open(ROOT / 'tests' / 'fixtures' / 'openmeteo_hanoi.json', encoding='utf-8').read()
+ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+NEWS = json.load(open(ROOT / 'news' / 'today.json', encoding='utf-8'))
+R = []
+def check(name, ok, info=''):
+    R.append((name, bool(ok), info)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''))
+IGNORE = ('GPU stall', 'parallel_shader', 'Failed to load resource')
+def errs_of(logs): return [l for l in logs if (l.startswith('error') or l.startswith('PAGEERROR')) and not any(k in l for k in IGNORE)]
+def wait_still(pg, ms=120000): pg.wait_for_function('!__city.rig.flying && !__city.rig.zoom', timeout=ms)
+OVERLAP_JS = """async () => {
+  // chờ các hiệu ứng trượt vào chạy xong rồi mới đo (bỏ qua hiệu ứng lặp vô hạn)
+  await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
+  const ids = ['brand', 'btn-places', 'btn-tour', 'clock', 'btn-home', 'btn-settings', 'btn-wx', 'timeline', 'minimap', 'lower'];
+  const vis = (e) => e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const R = ids.map((id) => [id, document.getElementById(id)]).filter(([, e]) => vis(e)).map(([id, e]) => [id, e.getBoundingClientRect()]);
+  const bad = [];
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const [a, ra] = R[i], [b, rb] = R[j];
+    if (ra.left < rb.right - 1 && ra.right > rb.left + 1 && ra.top < rb.bottom - 1 && ra.bottom > rb.top + 1) bad.push(a + ' x ' + b);
+  }
+  for (const [id, r] of R) if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(id + ' ra ngoài màn hình');
+  return bad; }"""
+def newpage(b, url, weather='ok', **kw):
+    ctx = b.new_context(**kw); pg = ctx.new_page(); logs = []; calls = []
+    pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
+    state = {'mode': weather}
+    def handle(route):
+        calls.append(route.request.url)
+        if state['mode'] == 'ok': route.fulfill(status=200, body=FIX, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'})
+        else: route.abort()
+    pg.route('https://api.open-meteo.com/**', handle)
+    pg.goto(url); pg.wait_for_function('window.__city !== undefined', timeout=180000)
+    return pg, logs, calls, state
+def vn_hour():
+    t = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7); return t.hour + t.minute / 60 + t.second / 3600
+part = sys.argv[1] if len(sys.argv) > 1 else 'all'
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, args=ARGS)
+    if part in ('all', 'A'):
+        # ---------- A: mở đầu, danh sách, 29 thẻ, phím tắt, giờ, thời tiết, cài đặt, bản đồ nhỏ, thu phóng ----------
+        pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 1280, 'height': 800})
+        check('A1 intro hiện sau khi tải', pg.evaluate("!document.getElementById('intro').hidden && document.body.classList.contains('intro')"))
+        pg.evaluate("(() => { const i = document.getElementById('intro'); if (!i.hidden) document.getElementById('intro-skip').click(); })()")   # nút đang chạy hiệu ứng nên bấm bằng mã
+        pg.wait_for_timeout(400)
+        check('A2 bỏ qua intro', pg.evaluate("document.getElementById('intro').hidden && !document.body.classList.contains('intro')"))
+        check('A3 lớp tải đã ẩn', pg.wait_for_function("document.getElementById('loading').hidden", timeout=5000) is not None)
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000)
+        check('A3b trực tiếp: giờ thật Việt Nam + thời tiết từ dữ liệu', pg.evaluate("__city.state.mode") == 'live' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
+              and pg.inner_text('#wx-temp') == '23°' and pg.inner_text('#wx-label') == 'Nhiều mây' and 'latitude=21.0285' in calls[0], f"{pg.inner_text('#wx-temp')} {pg.inner_text('#wx-label')}")
+        check('A3c ghi nguồn Open-Meteo kèm liên kết', pg.evaluate("document.querySelector('#wxpanel .credit a').href.startsWith('https://open-meteo.com')"))
+        wait_still(pg)
+        pg.click('#btn-places'); pg.wait_for_timeout(200)
+        n = pg.evaluate("document.querySelectorAll('#places .pitem').length")
+        check('A4 danh sách có 29 điểm', n == 29, str(n))
+        check('A5 aria-expanded=true', pg.get_attribute('#btn-places', 'aria-expanded') == 'true')
+        ic = pg.evaluate("""() => { const all = [...document.querySelectorAll('svg.ic')];
+          const badRect = all.filter(s => [...s.querySelectorAll('rect')].some(r => !r.getAttribute('width') || !r.getAttribute('height'))).length;
+          const shown = all.filter(s => s.getClientRects().length), empty = shown.filter(s => { const b = s.getBBox(); return !(b.width > 1 && b.height > 1); }).length;
+          return [all.length, shown.length, badRect, empty]; }""")
+        check('A5b mọi biểu tượng vẽ đủ hình', ic[2] == 0 and ic[3] == 0, f'tổng {ic[0]}, đang hiện {ic[1]}, rect lỗi {ic[2]}, rỗng {ic[3]}')
+        pg.click('#places .pitem[data-id="benh-vien"]'); pg.wait_for_timeout(300)
+        check('A6 chọn từ danh sách → thẻ Bệnh viện', pg.inner_text('#lt-name') == 'Bệnh viện' and pg.evaluate("!document.getElementById('lower').hidden"))
+        check('A7 danh sách tự đóng + hash', pg.evaluate("document.getElementById('places').hidden && location.hash === '#benh-vien'"))
+        wait_still(pg); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / 'f_select.png'))
+        bad = pg.evaluate("""() => { const out = []; const ids = [...document.querySelectorAll('#places .pitem')].map(b => b.dataset.id);
+          for (const id of ids) { __city.select(id, {fly:false}); const p = __city.byId.get(id);
+            const name = document.getElementById('lt-name').textContent, idx = document.getElementById('lt-idx').textContent;
+            if (name !== p.lot.name) out.push(id + ': tên ' + name); if (!/^\\d\\d \\/ 29$/.test(idx)) out.push(id + ': idx ' + idx);
+            if (!(p.radius > 0 && p.height > 0)) out.push(id + ': hộp');
+            const B = __city.BOUNDS; if (p.center.x < B.x0 || p.center.x > B.x1 || p.center.z < B.z0 || p.center.z > B.z1) out.push(id + ': ngoài vùng xem'); }
+          return out; }""")
+        check('A8 cả 29 thẻ đúng tên, số thứ tự, nằm trong vùng xem', not bad, '; '.join(bad))
+        edge = pg.evaluate("""() => { const B = __city.BOUNDS, P = __city.pickables; const d = (f) => Math.min(...P.map(f));
+          return [d(p => Math.abs(p.center.x - p.lot.fp[0] / 2 - B.x0)), d(p => Math.abs(B.x1 - p.center.x - p.lot.fp[0] / 2)), d(p => Math.abs(p.center.z - p.lot.fp[1] / 2 - B.z0)), d(p => Math.abs(B.z1 - p.center.z - p.lot.fp[1] / 2))].map(v => +v.toFixed(2)); }""")
+        check('A8b mỗi mép vùng xem đều có công trình cách đúng 5 đơn vị', all(abs(e - 5) < 0.6 for e in edge), str(edge))
+        pg.evaluate("__city.select('quang-truong', {fly:false})"); pg.evaluate("document.activeElement && document.activeElement.blur()")
+        pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(150)
+        check('A9 → sang điểm kế tiếp', pg.evaluate("__city.state.selected && __city.state.selected.lot.id") == 'toa-thi-chinh')
+        pg.keyboard.press('ArrowLeft'); pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(150)
+        check('A10 ← vòng về điểm cuối', pg.evaluate("__city.state.selected.lot.id") == 'nha-may')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        check('A11 Esc bỏ chọn', pg.evaluate("__city.state.selected === null && document.getElementById('lower').hidden && location.hash === ''"))
+        for i, k in enumerate(['clear', 'cloudy', 'rain', 'storm', 'fog']):
+            pg.keyboard.press(str(i + 1)); pg.wait_for_timeout(80)
+            ok = pg.evaluate(f"__city.state.mode === 'sim' && __city.state.preset === '{k}' && document.querySelector('#wx-seg [data-w=\"{k}\"]').getAttribute('aria-checked') === 'true'")
+            check(f'A12.{i+1} phím {i+1} → mô phỏng {k}', ok)
+        check('A12b chuyển sang mô phỏng: nhãn đồng hồ và nút Về trực tiếp', pg.inner_text('#mode-text') == 'Mô phỏng' and pg.inner_text('#tl-live-text') == 'Về trực tiếp' and pg.get_attribute('#tl-live', 'aria-pressed') == 'false')
+        pg.keyboard.press('1')
+        pg.keyboard.press(' '); pg.wait_for_timeout(100)
+        check('A13 Space chạy thời gian', pg.evaluate("__city.state.playing"))
+        h0 = pg.evaluate("__city.state.hour"); pg.wait_for_timeout(1500); h1 = pg.evaluate("__city.state.hour")
+        check('A14 giờ tăng khi chạy', (h1 - h0) % 24 > 0.01, f'{h0:.3f}→{h1:.3f}')
+        pg.keyboard.press(' '); check('A15 Space dừng', not pg.evaluate("__city.state.playing"))
+        d0 = pg.evaluate("__city.rig.shot().dist"); pg.keyboard.press('='); wait_still(pg); d1 = pg.evaluate("__city.rig.shot().dist")
+        pg.keyboard.press('-'); wait_still(pg); d2 = pg.evaluate("__city.rig.shot().dist")
+        check('A16 +/- phóng to thu nhỏ', d1 < d0 and d2 > d1, f'{d0:.0f}→{d1:.0f}→{d2:.0f}')
+        pg.evaluate("__city.select('cho')"); pg.keyboard.press('h'); wait_still(pg)
+        dh = pg.evaluate("[__city.rig.shot().dist, __city.HOME.dist]")
+        check('A17 H về toàn cảnh', abs(dh[0] - dh[1]) < 1 and pg.evaluate("__city.state.selected === null"), str(dh))
+        pg.evaluate("""() => { const r = document.getElementById('tl-range'); r.value = '1260'; r.dispatchEvent(new Event('input', {bubbles:true})); }""")
+        pg.wait_for_timeout(200)
+        check('A18 kéo thanh thời gian → 21:00 (mô phỏng)', abs(pg.evaluate("__city.state.hour") - 21) < 0.01 and pg.inner_text('#clock-hh') == '21' and pg.evaluate("__city.state.mode") == 'sim')
+        pg.wait_for_timeout(1200)
+        check('A19 ban đêm: chip đổi thành Trời quang', 'Trời quang' in pg.inner_text('#wx-seg [data-w="clear"]') and pg.inner_text('#wx-label') == 'Trời quang')
+        pg.click('#tl-live'); pg.wait_for_timeout(300)
+        check('A20 nút Trực tiếp: về giờ thật và thời tiết thật', pg.evaluate("__city.state.mode") == 'live' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
+              and pg.inner_text('#wx-label') == 'Nhiều mây' and pg.evaluate("[...document.querySelectorAll('#wx-seg button')].every(b => b.getAttribute('aria-checked') === 'false')"))
+        pg.evaluate("__city.setHour(15.5)")
+        for k, lbl in [('rain', 'Mưa'), ('storm', 'Giông'), ('fog', 'Sương mù'), ('cloudy', 'Nhiều mây'), ('clear', 'Nắng')]:
+            pg.click(f'#wx-seg [data-w="{k}"]'); pg.wait_for_timeout(150)
+            check(f'A21 bấm chip {k}', pg.evaluate(f"__city.state.preset === '{k}' && __city.state.mode === 'sim'") and pg.inner_text('#wx-label') == lbl, pg.inner_text('#wx-label'))
+        pg.keyboard.press('l'); pg.wait_for_timeout(200)
+        check('A21b phím L về trực tiếp', pg.evaluate("__city.state.mode") == 'live')
+        # bảng thời tiết và đổi địa điểm
+        pg.click('#btn-loc'); pg.wait_for_timeout(300)
+        wp = pg.evaluate("[!document.getElementById('wxpanel').hidden, document.querySelectorAll('#loc-list button').length, document.querySelector('#loc-list [aria-checked=\"true\"]').textContent, document.querySelector('#wx-now .big').textContent, document.querySelectorAll('#wx-days .wx-day').length]")
+        check('A22 bảng thời tiết: 8 nơi, Hà Nội được chọn, nhiệt độ, 4 ngày dự báo', wp == [True, 8, 'Hà Nội', '23°', 4], str(wp))
+        ncalls = len(calls); pg.click('#loc-list button[data-loc="hue"]'); pg.wait_for_function("__city.state.wxStatus === 'ok' && __city.state.loc.id === 'hue'", timeout=30000)
+        check('A23 đổi sang Huế: gọi đúng toạ độ, đồng hồ ghi Huế', len(calls) > ncalls and 'latitude=16.4637' in calls[-1] and pg.inner_text('#loc-name') == 'Huế', calls[-1][:90])
+        pg.click('#loc-list button[data-loc="ha-noi"]'); pg.wait_for_function("__city.state.loc.id === 'ha-noi' && __city.state.wxStatus === 'ok'", timeout=30000)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        check('A24 Esc đóng bảng thời tiết', pg.evaluate("document.getElementById('wxpanel').hidden"))
+        # cài đặt + chất lượng
+        pg.click('#btn-settings'); pg.wait_for_timeout(200)
+        check('A25 mở cài đặt', pg.evaluate("!document.getElementById('settings').hidden && document.getElementById('places').hidden"))
+        for q in ['medium', 'high', 'low', 'auto']:
+            pg.click(f'#q-seg [data-q="{q}"]'); pg.wait_for_timeout(1200)
+            st = pg.evaluate("[__city.state.quality, __city.state.tier]")
+            check(f'A26 chất lượng {q}', st[0] == q and (q == 'auto' or st[1] == q) and not errs_of(logs), str(st))
+        pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A27 tắt nhãn', pg.evaluate("__city.state.labels === false"))
+        pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A28 bật lại nhãn', pg.evaluate("__city.state.labels === true"))
+        pg.click('#opt-flash'); check('A29 tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false")); pg.click('#opt-flash')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        check('A30 Esc đóng cài đặt', pg.evaluate("document.getElementById('settings').hidden"))
+        # bản đồ nhỏ
+        box = pg.locator('#mm').bounding_box(); tgt0 = pg.evaluate("[__city.rig.target.x, __city.rig.target.z]")
+        pg.mouse.click(box['x'] + box['width'] * 0.25, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(100)
+        fl = pg.evaluate("__city.rig.flying"); wait_still(pg); tgt1 = pg.evaluate("[__city.rig.target.x, __city.rig.target.z]")
+        check('A31 bấm bản đồ nhỏ → bay tới', fl and abs(tgt1[0] - tgt0[0]) > 10, f'{tgt0}→{tgt1}')
+        # thu phóng bằng con lăn: mượt, không nhảy cóc
+        pg.evaluate("__city.view(null)"); pg.wait_for_timeout(500)
+        free = pg.evaluate("""() => { for (let y = 0.35; y < 0.65; y += 0.05) for (let x = 0.35; x < 0.65; x += 0.05) { const e = document.elementFromPoint(x * innerWidth, y * innerHeight); if (e && e.id === 'scene') return [x * innerWidth, y * innerHeight]; } return null; }""")
+        pg.mouse.move(free[0], free[1]); dA = pg.evaluate("__city.rig.shot().dist")
+        pg.mouse.wheel(0, -240)
+        samples = []
+        for _ in range(40):
+            samples.append(pg.evaluate("__city.rig.shot().dist"))
+            if not pg.evaluate("!!__city.rig.zoom"): break
+            pg.wait_for_timeout(60)
+        dB = pg.evaluate("__city.rig.shot().dist"); jumps = [abs(samples[i + 1] - samples[i]) for i in range(len(samples) - 1)]; total = abs(dA - dB)
+        check('A32 con lăn: thu phóng mượt nhiều bước, không nhảy một lần', total > 40 and len(samples) >= 4 and max(jumps + [0]) < 0.6 * total, f'{dA:.0f}→{dB:.0f}, {len(samples)} mẫu, bước lớn nhất {max(jumps + [0]):.0f}')
+        # không đi ra ngoài vùng có công trình
+        pg.evaluate("""() => { const s = __city.rig.shot(); s.target.set(900, 1, -900); __city.rig.apply(s); }"""); pg.wait_for_timeout(400)
+        tg = pg.evaluate("[__city.rig.target.x, __city.rig.target.z, __city.BOUNDS]")
+        check('A33 camera bị giữ trong vùng có công trình', tg[0] <= tg[2]['x1'] + 0.01 and tg[1] >= tg[2]['z0'] - 0.01, f'{tg[0]:.1f},{tg[1]:.1f}')
+        # chuột: bấm vào toà nhà trong cảnh 3D
+        pg.evaluate("__city.view(null)"); pg.wait_for_timeout(600)
+        sp = pg.evaluate("""() => { const p = __city.byId.get('tttm'), v = p.center.clone(); v.y = p.center.y + (p.top.y - p.center.y) * 0.5; v.project(__city.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }""")
+        pg.mouse.move(sp[0], sp[1]); pg.wait_for_timeout(400); pg.mouse.click(sp[0], sp[1]); pg.wait_for_timeout(400)
+        check('A34 bấm vào toà nhà trong cảnh 3D', pg.evaluate("__city.state.selected && __city.state.selected.lot.id") == 'tttm', str(sp))
+        pg.click('#lt-close'); pg.wait_for_timeout(200)
+        check('A35 nút đóng thẻ', pg.evaluate("__city.state.selected === null"))
+        check('A36 không có lỗi console (phần A)', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
+        pg.close()
+    if part in ('all', 'B'):
+        # ---------- B: bản tin hôm nay, rồi bay qua tất cả, ở tốc độ x8 ----------
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 960, 'height': 600})
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000); pg.evaluate("__city.setTimeScale(8)")
+        pg.click('#btn-tour'); pg.wait_for_timeout(300)
+        steps = pg.evaluate("__city.tour.steps.map(s => s.kind)")
+        check('B1 bản tin: mở đầu, thời tiết, đủ tin, kết', steps == ['open', 'weather'] + ['item'] * len(NEWS['items']) + ['close'] and pg.evaluate("__city.tour.on && document.body.classList.contains('touring')"), str(steps))
+        seen, t0 = {}, time.time()
+        while time.time() - t0 < 300:
+            st = pg.evaluate("[__city.tour.on, __city.tour.i, document.getElementById('lt-name').textContent, document.getElementById('lt-slot').textContent, __city.state.selected && __city.state.selected.lot.id]")
+            if not st[0]: break
+            seen.setdefault(st[1], st[2:])
+            if st[1] == 1 and 'wx' not in seen: pg.screenshot(path=str(OUT / 'f_news_weather.png')); seen['wx'] = 1
+            pg.wait_for_timeout(150)
+        check('B2 bản tin chạy hết và tự dừng', not pg.evaluate("__city.tour.on") and 'hết bản tin' in pg.inner_text('#toast').lower(), f'{time.time()-t0:.0f}s')
+        check('B3 thẻ thời tiết dùng số liệu thật đã lấy', seen.get(1, [''])[0].startswith('Hà Nội: 23°C'), str(seen.get(1)))
+        ok_items = all(seen.get(2 + i, [''])[0] == it['title'] for i, it in enumerate(NEWS['items']))
+        places = all((seen.get(2 + i, ['', '', None])[2] == it.get('place')) for i, it in enumerate(NEWS['items']))
+        check('B4 từng tin: đúng tiêu đề, camera tới đúng công trình', ok_items and places, str({k: v for k, v in seen.items() if isinstance(k, int)})[:400])
+        check('B4b tin có ghi chú nội dung mẫu', 'news/today.json' in seen.get(2, ['', ''])[1] if NEWS.get('sample') else True)
+        # tạm dừng khi người xem thao tác
+        pg.evaluate("__city.setTimeScale(1)"); pg.click('#btn-tour'); pg.wait_for_timeout(300)
+        free = pg.evaluate("""() => { for (let y = 0.3; y < 0.7; y += 0.05) for (let x = 0.55; x < 0.95; x += 0.05) { const e = document.elementFromPoint(x * innerWidth, y * innerHeight); if (e && e.id === 'scene') return [x * innerWidth, y * innerHeight]; } return null; }""")
+        pg.mouse.move(free[0], free[1]); pg.mouse.wheel(0, -200); pg.wait_for_timeout(400)
+        check('B5 cuộn chuột khi đang phát → tạm dừng', pg.evaluate("__city.tour.on && __city.tour.paused"))
+        pg.click('#tr-play'); check('B6 tiếp tục', not pg.evaluate("__city.tour.paused"))
+        pg.click('#tr-next'); pg.wait_for_timeout(150); check('B7 nút kế tiếp', pg.evaluate("__city.tour.i") == 1)
+        pg.click('#tr-stop'); pg.wait_for_timeout(150); check('B8 nút dừng', not pg.evaluate("__city.tour.on"))
+        # bay qua tất cả công trình từ danh sách
+        pg.evaluate("__city.setTimeScale(8)"); pg.click('#btn-places'); pg.wait_for_timeout(200); pg.click('#btn-flyall'); pg.wait_for_timeout(300)
+        check('B9 nút Bay qua tất cả', pg.evaluate("__city.tour.on && __city.tour.kind === 'city' && __city.tour.steps.length === 31"))
+        seen, t0, shot_mid = set(), time.time(), False
+        while time.time() - t0 < 480:
+            st = pg.evaluate("[__city.tour.on, __city.state.selected && __city.state.selected.lot.id]")
+            if st[1]: seen.add(st[1])
+            if len(seen) >= 14 and not shot_mid: pg.screenshot(path=str(OUT / 'f_tour_mid.png')); shot_mid = True
+            if not st[0]: break
+            pg.wait_for_timeout(200)
+        check('B10 bay qua đủ 29 điểm rồi tự dừng', len(seen) == 29 and not pg.evaluate("__city.tour.on") and 'tất cả công trình' in pg.inner_text('#toast'), f'{len(seen)} điểm, {time.time()-t0:.0f}s')
+        check('B11 không có lỗi console', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
+        pg.close()
+    if part in ('all', 'C'):
+        # ---------- C: đổi cỡ cửa sổ ----------
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1440, 'height': 900}); pg.wait_for_timeout(800)
+        check('C0 nút thời tiết phụ chỉ có trên điện thoại', pg.evaluate("getComputedStyle(document.getElementById('btn-wx')).display === 'none'"))
+        for (w, h) in [(1440, 900), (1180, 760), (900, 700), (700, 600)]:
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(1200)
+            ov = pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight")
+            cv = pg.evaluate("[document.getElementById('scene').clientWidth, innerWidth]")
+            check(f'C1 cỡ {w}x{h}: không tràn, canvas phủ kín', ov and cv[0] == cv[1], str(cv))
+            pg.evaluate("__city.view('benh-vien')"); pg.wait_for_timeout(900); pg.screenshot(path=str(OUT / f'f_{w}.png'))
+            bad = pg.evaluate(OVERLAP_JS); check(f'C2 cỡ {w}x{h}: các khung giao diện không đè nhau', not bad, str(bad))
+            pg.evaluate("__city.view(null)")
+        pg.set_viewport_size({'width': 1180, 'height': 760}); pg.wait_for_timeout(600); pg.click('#btn-loc'); pg.wait_for_timeout(300)
+        r = pg.evaluate("(() => { const p = document.getElementById('wxpanel').getBoundingClientRect(), c = document.getElementById('clock').getBoundingClientRect(); return [p.top >= c.bottom, p.bottom <= innerHeight, p.right <= innerWidth]; })()")
+        check('C3 bảng thời tiết mở ngay dưới đồng hồ, nằm gọn trong màn hình', all(r), str(r)); pg.keyboard.press('Escape')
+        check('C4 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+    if part in ('all', 'D'):
+        # ---------- D: liên kết sâu, giảm chuyển động, sản phẩm, mất mạng ----------
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce#benh-vien', viewport={'width': 1440, 'height': 900}); pg.wait_for_timeout(1500)
+        check('D1 ?reduce bỏ intro bay', pg.evaluate("document.getElementById('intro').hidden"))
+        pg.wait_for_function("__city.state.selected && __city.state.selected.lot.id === 'benh-vien'", timeout=60000)
+        check('D2 #benh-vien mở đúng thẻ', pg.inner_text('#lt-name') == 'Bệnh viện')
+        check('D3 giảm chuyển động: tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false && document.getElementById('opt-flash').disabled"))
+        pg.evaluate("__city.byId.get('quang-truong').lot.product = { name: 'Thử', url: 'https://example.com/' }; __city.select('quang-truong', {fly:false})")
+        a = pg.evaluate("[document.querySelector('#lt-slot a') && document.querySelector('#lt-slot a').getAttribute('href'), document.getElementById('lt-slot').textContent]")
+        check('D5 thẻ có sản phẩm hiện nút Mở', a[0] == 'https://example.com/' and 'Mở Thử' in a[1], str(a))
+        pg.evaluate("__city.byId.get('quang-truong').lot.product = { name: 'X', url: 'javascript:alert(1)' }; __city.select('quang-truong', {fly:false})")
+        check('D6 chặn liên kết javascript:', pg.evaluate("document.querySelector('#lt-slot a').getAttribute('href')") == '#')
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000)
+        wst['mode'] = 'abort'; pg.evaluate("__city.refreshWeather()"); pg.wait_for_function("__city.state.wxStatus === 'stale'", timeout=30000)
+        check('D7 mất mạng khi đã có số liệu: giữ số liệu gần nhất và báo rõ', pg.inner_text('#wx-temp') == '23°' and 'Chưa cập nhật được' in pg.inner_text('#wx-status'))
+        check('D4 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', weather='abort', viewport={'width': 1280, 'height': 800})
+        pg.wait_for_function("__city.state.wxStatus === 'error'", timeout=30000); pg.wait_for_timeout(300)
+        check('D8 không lấy được thời tiết: vẫn chạy giờ thật, báo rõ, không bịa số liệu',
+              pg.evaluate("__city.state.mode") == 'live' and pg.inner_text('#wx-label') == 'Chưa có thời tiết thật' and pg.inner_text('#wx-temp') == '' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
+              and 'thời tiết thật' in pg.inner_text('#toast'), pg.inner_text('#wx-label'))
+        pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(300)
+        check('D9 bản tin khi không có số liệu: bỏ qua phần thời tiết', pg.evaluate("__city.tour.steps.map(s => s.kind).includes('weather')") is False)
+        pg.evaluate("__city.stopTour(false)")
+        check('D10 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+    if part in ('all', 'M'):
+        # ---------- M: điện thoại 390x844 ----------
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg.wait_for_timeout(2500); pg.screenshot(path=str(OUT / 'f_m_home.png'))
+        check('M1 điện thoại: không tràn ngang', pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        offs = pg.evaluate("""() => [...document.querySelectorAll('button, input')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className, r.left, r.right, r.top, r.bottom]; }).filter(a => a[1] < -1 || a[2] > innerWidth + 1 || a[3] < -1 || a[4] > innerHeight + 1)""")
+        check('M2 mọi nút nằm trong màn hình', not offs, str(offs)[:400])
+        small = pg.evaluate("""() => [...document.querySelectorAll('button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className || e.textContent.trim().slice(0, 12), Math.round(r.width), Math.round(r.height)]; }).filter(a => a[1] < 32 || a[2] < 32)""")
+        check('M3 vùng chạm >= 32px', not small, str(small)[:400])
+        pg.tap('#btn-wx'); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / 'f_m_weather.png'))
+        r = pg.evaluate("(() => { const p = document.getElementById('wxpanel'); const b = p.getBoundingClientRect(); return [!p.hidden, b.left >= 0, b.right <= innerWidth + 1, b.top >= 0]; })()")
+        check('M4 nút thời tiết trên điện thoại mở bảng thời tiết gọn trong màn hình', all(r), str(r)); pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.tap('#btn-wx'); pg.wait_for_timeout(200)
+        pg.tap('#btn-places'); pg.wait_for_timeout(300); pg.tap('#places .pitem[data-id="tttm"]'); pg.wait_for_timeout(500); pg.wait_for_function('!__city.rig.flying', timeout=90000); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 'f_m_select.png'))
+        check('M5 chọn trên điện thoại', pg.inner_text('#lt-name') == 'Trung tâm thương mại')
+        bad = pg.evaluate(OVERLAP_JS); check('M6 390: khung giao diện không đè nhau (có thẻ)', not bad, str(bad))
+        pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'f_m_tour.png'))
+        bad = pg.evaluate(OVERLAP_JS); check('M7 390: không đè nhau khi phát bản tin', not bad, str(bad)); pg.evaluate("__city.stopTour(false)")
+        pg.tap('#wx-seg [data-w="rain"]'); pg.wait_for_timeout(200); pg.tap('#tl-clock'); pg.wait_for_timeout(200)
+        check('M8 bấm đồng hồ ở thanh thời gian để về trực tiếp', pg.evaluate("__city.state.mode") == 'live' and pg.evaluate("/^\\d\\d:\\d\\d$/.test(document.getElementById('tl-clock-time').textContent)"))
+        for (w, h) in [(360, 740), (375, 667)]:
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(900)
+            pg.evaluate("__city.view('ga-tau')"); pg.wait_for_timeout(500)
+            bad = pg.evaluate(OVERLAP_JS); check(f'M9 {w}x{h}: không đè nhau, không tràn', not bad and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), str(bad))
+            pg.screenshot(path=str(OUT / f'f_m_{w}.png'))
+        check('M10 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+    b.close()
+    if part in ('all', 'N'):
+        # ---------- N: máy không có WebGL ----------
+        b2 = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--disable-3d-apis', '--disable-gpu'])
+        pg = b2.new_page(viewport={'width': 1280, 'height': 800}); logs = []
+        pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
+        pg.goto(URL); pg.wait_for_timeout(2500)
+        n = pg.evaluate("[document.getElementById('nogl').hidden, document.querySelectorAll('#nogl-list .pitem').length]")
+        check('N1 không WebGL → hiện danh sách 29 công trình', n == [False, 29], str(n))
+        pg.screenshot(path=str(OUT / 'f_nogl.png')); check('N2 không lỗi', not logs, str(logs)[:300]); b2.close()
+fails = [r for r in R if not r[1]]
+print(f'\n== {len(R) - len(fails)}/{len(R)} PASS ==')
+for f in fails: print('FAIL', f[0], f[2])

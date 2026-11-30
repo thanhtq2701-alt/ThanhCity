@@ -1,0 +1,6 @@
+# Chuẩn hoá xuống dòng: lưu LF trong repo và khi checkout trên mọi máy
+* text=auto eol=lf
+
+# File nhị phân: không đổi xuống dòng, không so sánh dạng chữ
+*.woff2 binary
+*.png binary

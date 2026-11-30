@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!--
+  Thanh's City. Thành phần bên thứ ba được đóng gói trong file này:
+  - three.js 0.170.0: Copyright (c) 2010-2024 three.js authors. MIT License.
+  - Biểu tượng Lucide (lucide-static): Copyright (c) Lucide Icons and Contributors. ISC License.
+  - Phông Be Vietnam Pro: Copyright 2021 The Be Vietnam Pro Project Authors. SIL Open Font License 1.1.
+  - Phông Barlow Condensed: Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.
+  Toàn văn các giấy phép nằm trong thư mục licenses/ của mã nguồn.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanh's City</title>
+<meta name="description" content="Thanh's City: thành phố 3D thu nhỏ, mỗi công trình sau này sẽ gắn với một sản phẩm của Thanh.">
+<meta name="theme-color" content="#0B1628">
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body class="booting">
+<canvas id="scene" aria-label="Bản đồ 3D của Thanh's City. Dùng nút Các điểm để duyệt bằng bàn phím."></canvas>
+<div id="markers" aria-hidden="true"></div>
+
+<header class="brand ui" id="brand">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 48 48"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36CFC0"/><stop offset="1" stop-color="#2A66D9"/></linearGradient></defs>
+      <rect width="48" height="48" rx="12" fill="url(#lg)"/><circle cx="31.5" cy="16.5" r="6" fill="#FFC65A"/>
+      <path d="M10 36V26h6v10M18 36V19.5h7V36M27 36V24h6v12M35 36v-7h4.5v7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M8 36h32" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </div>
+  <div class="brand-text">
+    <h1>THANH'S CITY</h1>
+    <p><span id="stat-total">18</span> công trình<span class="dot" aria-hidden="true"></span><span id="stat-linked">0</span> đã gắn sản phẩm</p>
+  </div>
+</header>
+
+<nav class="actions ui" id="actions" aria-label="Điều hướng">
+  <button id="btn-places" class="pill" type="button" aria-expanded="false" aria-controls="places"><span data-icon="list"></span><span>Các điểm</span></button>
+  <button id="btn-tour" class="pill onair" type="button" title="Phát bản tin hôm nay (B)"><span data-icon="play"></span><span>Phát bản tin</span></button>
+</nav>
+<section id="places" class="panel places" hidden aria-label="Danh sách công trình">
+  <div class="places-head"><span id="places-count">29 công trình</span><button id="btn-flyall" class="pill small" type="button"><span data-icon="plane"></span><span>Bay qua tất cả</span></button></div>
+  <div id="places-body"></div>
+</section>
+
+<aside class="clock ui" id="clock">
+  <div class="clock-top">
+    <span class="mode-tag" id="mode-tag"><i aria-hidden="true"></i><span id="mode-text">Trực tiếp</span></span>
+    <div class="clock-time" aria-label="Giờ"><span id="clock-hh">15</span><span class="colon">:</span><span id="clock-mm">30</span></div>
+  </div>
+  <div class="clock-meta"><span id="wx-icon" class="wx-icon"></span><span id="wx-temp" class="wx-temp" hidden></span><span id="wx-label">Nắng</span></div>
+  <div class="clock-sub"><span id="phase">Buổi chiều</span><span class="dot" aria-hidden="true"></span><span data-icon="wind"></span><span id="wind-label">Gió nhẹ</span></div>
+  <button id="btn-loc" class="clock-loc" type="button" aria-expanded="false" aria-controls="wxpanel" title="Thời tiết và địa điểm"><span data-icon="map-pin"></span><span id="loc-name">Hà Nội</span><span data-icon="chevron-down"></span></button>
+</aside>
+<section id="wxpanel" class="panel wxpanel" hidden aria-label="Thời tiết và địa điểm">
+  <p class="wx-status" id="wx-status" role="status"></p>
+  <div class="wx-now" id="wx-now"></div>
+  <div class="wx-days" id="wx-days"></div>
+  <h3>Địa điểm</h3>
+  <div class="loc-list" id="loc-list" role="radiogroup" aria-label="Địa điểm"></div>
+  <p class="credit">Dữ liệu thời tiết: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0). Giờ theo múi giờ Việt Nam.</p>
+</section>
+<div class="tools ui" id="tools">
+  <button id="btn-home" class="icon-btn" type="button" aria-label="Về toàn cảnh" title="Về toàn cảnh (H)"><span data-icon="house"></span></button>
+  <button id="btn-settings" class="icon-btn" type="button" aria-label="Cài đặt" aria-expanded="false" aria-controls="settings" title="Cài đặt"><span data-icon="settings"></span></button>
+  <button id="btn-wx" class="icon-btn" type="button" aria-label="Thời tiết và địa điểm" aria-expanded="false" aria-controls="wxpanel" title="Thời tiết"><span data-icon="cloud-sun"></span></button>
+</div>
+<section id="settings" class="panel settings" hidden aria-label="Cài đặt">
+  <h3>Chất lượng hình ảnh</h3>
+  <div class="seg" id="q-seg" role="radiogroup" aria-label="Chất lượng hình ảnh">
+    <button type="button" role="radio" data-q="auto">Tự động</button><button type="button" role="radio" data-q="high">Cao</button>
+    <button type="button" role="radio" data-q="medium">Vừa</button><button type="button" role="radio" data-q="low">Thấp</button>
+  </div>
+  <p class="note" id="q-note"></p>
+  <label class="switch"><input type="checkbox" id="opt-labels" checked><span>Hiện nhãn công trình</span></label>
+  <label class="switch"><input type="checkbox" id="opt-flash" checked><span>Hiệu ứng chớp khi có giông</span></label>
+  <p class="note" id="flash-note" hidden>Máy đang bật chế độ giảm chuyển động nên chớp được tắt.</p>
+  <h3>Phím tắt</h3>
+  <dl class="keys">
+    <div><dt>← →</dt><dd>Công trình trước, sau</dd></div><div><dt>Space</dt><dd>Chạy, dừng thời gian hoặc bản tin</dd></div>
+    <div><dt>1 – 5</dt><dd>Thời tiết mô phỏng</dd></div><div><dt>L</dt><dd>Về trực tiếp</dd></div>
+    <div><dt>B</dt><dd>Phát bản tin hôm nay</dd></div><div><dt>T</dt><dd>Bay qua tất cả công trình</dd></div>
+    <div><dt>H</dt><dd>Về toàn cảnh</dd></div><div><dt>+ −</dt><dd>Phóng to, thu nhỏ</dd></div><div><dt>Esc</dt><dd>Đóng, thoát</dd></div>
+  </dl>
+  <p class="credit">Three.js (MIT), biểu tượng Lucide (ISC), phông Be Vietnam Pro và Barlow Condensed (SIL OFL 1.1). Thời tiết: Open-Meteo.com (CC BY 4.0).</p>
+</section>
+
+<section id="lower" class="lower" hidden aria-live="polite">
+  <div class="lt-head"><span class="lt-cat" id="lt-cat"></span><span class="lt-idx" id="lt-idx"></span></div>
+  <h2 id="lt-name"></h2>
+  <p id="lt-desc"></p>
+  <div class="lt-foot">
+    <div id="lt-slot" class="slot"></div>
+    <div class="lt-nav" id="lt-nav">
+      <button type="button" class="icon-btn sm" id="lt-prev" aria-label="Công trình trước"><span data-icon="chevron-left"></span></button>
+      <button type="button" class="icon-btn sm" id="lt-closer" aria-label="Lại gần" title="Lại gần"><span data-icon="zoom-in"></span></button>
+      <button type="button" class="icon-btn sm" id="lt-next" aria-label="Công trình sau"><span data-icon="chevron-right"></span></button>
+      <button type="button" class="icon-btn sm" id="lt-close" aria-label="Đóng"><span data-icon="x"></span></button>
+    </div>
+    <div class="lt-nav" id="lt-tour" hidden>
+      <button type="button" class="icon-btn sm" id="tr-prev" aria-label="Phần trước"><span data-icon="skip-back"></span></button>
+      <button type="button" class="icon-btn sm" id="tr-play" aria-label="Tạm dừng"><span data-icon="pause"></span></button>
+      <button type="button" class="icon-btn sm" id="tr-next" aria-label="Phần sau"><span data-icon="skip-forward"></span></button>
+      <button type="button" class="icon-btn sm" id="tr-stop" aria-label="Thoát bản tin"><span data-icon="x"></span></button>
+    </div>
+  </div>
+  <div class="lt-progress" aria-hidden="true"><i id="lt-prog"></i></div>
+</section>
+
+<section class="minimap ui" id="minimap" aria-label="Bản đồ thu nhỏ. Bấm để bay tới chỗ đó.">
+  <canvas id="mm"></canvas><span class="mm-label">Bản đồ</span>
+</section>
+
+<footer class="timeline ui" id="timeline">
+  <button id="tl-play" class="icon-btn" type="button" aria-label="Chạy thời gian"><span data-icon="play"></span></button>
+  <button id="tl-clock" class="tl-clock" type="button" aria-label="Về trực tiếp"><i class="rec" aria-hidden="true"></i><span id="tl-clock-time">15:30</span><span id="tl-clock-icon" class="wx-icon" aria-hidden="true"></span></button>
+  <div class="tl-track">
+    <div class="tl-band" id="tl-band"><span class="tl-sun rise" data-icon="sunrise" title="Bình minh"></span><span class="tl-sun set" data-icon="sunset" title="Hoàng hôn"></span></div>
+    <input type="range" id="tl-range" min="0" max="1435" step="5" value="930" aria-label="Giờ trong ngày">
+    <div class="tl-ticks" id="tl-ticks" aria-hidden="true"></div>
+    <output class="tl-bubble" id="tl-bubble" for="tl-range">15:30</output>
+  </div>
+  <button id="tl-live" class="pill small live-btn" type="button" aria-pressed="true" title="Về trực tiếp (L)"><i class="rec" aria-hidden="true"></i><span id="tl-live-text">Trực tiếp</span></button>
+  <div class="wx-seg" id="wx-seg" role="radiogroup" aria-label="Thời tiết"></div>
+</footer>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="hint" class="hint" hidden>
+  <span><span data-icon="locate-fixed"></span>Kéo để di chuyển</span><span>Chuột phải để xoay</span><span>Cuộn để phóng to</span><span>Bấm vào công trình để xem</span>
+</div>
+
+<div id="intro" class="intro" hidden aria-hidden="true">
+  <div class="intro-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h2>THANH'S CITY</h2>
+  <p id="intro-sub">Một thành phố, đồng lúa và biển đảo</p>
+  <button type="button" id="intro-skip" class="pill small">Bỏ qua</button>
+</div>
+
+<div id="loading" class="loading">
+  <div class="logo big" aria-hidden="true">
+    <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#1E5FB8"/><circle cx="31.5" cy="16.5" r="6" fill="#FFC65A"/>
+      <path d="M10 36V26h6v10M18 36V19.5h7V36M27 36V24h6v12M35 36v-7h4.5v7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 36h32" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </div>
+  <p class="load-title">THANH'S CITY</p>
+  <div class="load-bar"><i id="load-bar"></i></div>
+  <p id="load-text">Đang chuẩn bị</p>
+</div>
+
+<div id="nogl" class="nogl" hidden>
+  <h2>Trình duyệt này không chạy được bản đồ 3D</h2>
+  <p>Thanh's City cần WebGL. Bạn vẫn xem được danh sách công trình bên dưới.</p>
+  <div id="nogl-list"></div>
+</div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>

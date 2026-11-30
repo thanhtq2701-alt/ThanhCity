@@ -1,0 +1,10 @@
+node_modules/
+tests/out/
+__pycache__/
+.DS_Store
+
+# Kết quả build: Render tự build lại từ mã nguồn
+dist/
+
+# File tự sinh khi build (tools/build.mjs), không sửa tay
+src/*.gen.js

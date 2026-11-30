@@ -1,0 +1,73 @@
+// Đóng gói thành một file HTML tự chứa (mở trực tiếp bằng trình duyệt, không cần server, không cần mạng).
+// Cách dùng (chạy từ thư mục gốc của dự án): npm run build   ->  dist/index.html
+// Mọi đường dẫn đọc/ghi file bên dưới tính từ thư mục gốc (nơi npm chạy), không phải từ tools/.
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { LOTS } from '../src/lots.js';
+
+// 0) bản tin hằng ngày: kiểm tra news/today.json thật kỹ; sai ở đâu thì dừng build và báo đúng chỗ đó
+function loadNews(path = 'news/today.json') {
+  let raw; try { raw = readFileSync(path, 'utf8'); } catch { throw new Error(`Không tìm thấy ${path}.`); }
+  let j; try { j = JSON.parse(raw); } catch (e) { throw new Error(`${path} không phải JSON hợp lệ: ${e.message}`); }
+  const fail = (m) => { throw new Error(`${path}: ${m}`); };
+  if (!j || typeof j !== 'object' || Array.isArray(j)) fail('phải là một đối tượng { "date": ..., "items": [...] }');
+  for (const k of Object.keys(j)) if (!['date', 'sample', 'items'].includes(k)) fail(`trường "${k}" không có trong mẫu (chỉ dùng date, sample, items)`);
+  if (typeof j.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(j.date)) fail('"date" phải có dạng "YYYY-MM-DD", ví dụ "2026-11-30"');
+  const [y, m, d] = j.date.split('-').map(Number), dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) fail(`"date" không phải ngày có thật: ${j.date}`);
+  if (j.sample !== undefined && typeof j.sample !== 'boolean') fail('"sample" chỉ được là true hoặc false');
+  if (!Array.isArray(j.items)) fail('"items" phải là một danh sách');
+  if (j.items.length > 12) fail(`tối đa 12 tin một ngày (đang có ${j.items.length})`);
+  const ids = new Set(LOTS.map((l) => l.id));
+  j.items.forEach((it, i) => {
+    const at = `tin số ${i + 1}`;
+    if (!it || typeof it !== 'object' || Array.isArray(it)) fail(`${at} phải là một đối tượng`);
+    for (const k of Object.keys(it)) if (!['title', 'detail', 'place', 'tag'].includes(k)) fail(`${at}: trường "${k}" không có trong mẫu (chỉ dùng title, detail, place, tag)`);
+    if (typeof it.title !== 'string' || !it.title.trim()) fail(`${at}: thiếu "title"`);
+    if (it.title.length > 90) fail(`${at}: "title" dài quá 90 ký tự`);
+    if (it.detail !== undefined && (typeof it.detail !== 'string' || it.detail.length > 240)) fail(`${at}: "detail" phải là chữ, tối đa 240 ký tự`);
+    if (it.tag !== undefined && (typeof it.tag !== 'string' || it.tag.length > 24)) fail(`${at}: "tag" phải là chữ, tối đa 24 ký tự`);
+    if (it.place !== undefined && !ids.has(it.place)) fail(`${at}: không có công trình mã "${it.place}". Các mã hợp lệ: ${[...ids].join(', ')}`);
+  });
+  return { date: j.date, sample: !!j.sample, items: j.items.map((it) => ({ title: it.title.trim(), detail: (it.detail || '').trim(), place: it.place || null, tag: (it.tag || '').trim() })) };
+}
+const NEWS = loadNews();
+writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n`);
+
+// 1) biểu tượng (bộ Lucide, giấy phép ISC): chỉ lấy những cái được dùng
+const UI_ICONS = ['sun', 'moon', 'cloud-sun', 'cloud', 'cloud-rain', 'cloud-lightning', 'cloud-fog', 'wind', 'list', 'play', 'pause', 'skip-back', 'skip-forward', 'x',
+  'settings', 'locate-fixed', 'zoom-in', 'zoom-out', 'house', 'map', 'keyboard', 'sunrise', 'sunset', 'clock', 'chevron-left', 'chevron-right', 'info', 'radio', 'square-play', 'eye', 'eye-off',
+  'chevron-down', 'map-pin', 'newspaper', 'thermometer', 'droplets', 'navigation', 'circle-alert', 'cloud-drizzle', 'cloud-snow', 'cloud-hail', 'calendar', 'plane', 'cloud-moon'];
+const names = [...new Set([...UI_ICONS, ...LOTS.map((l) => l.icon)])];
+const icons = {};
+for (const n of names) {
+  let svg = readFileSync(`node_modules/lucide-static/icons/${n}.svg`, 'utf8');
+  // chỉ bỏ width/height/class ở thẻ <svg> gốc; các hình bên trong (ví dụ <rect width height>) phải giữ nguyên
+  svg = svg.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\s(width|height|class)="[^"]*"/g, '').replace(/\s+/g, ' ').replace(/\s>$/, '>'))
+    .replace(/>\s+</g, '><').trim();
+  if (/<svg\b[^>]*\s(width|height)=/.test(svg)) throw new Error('icon size ' + n);
+  if (!svg.startsWith('<svg')) throw new Error('icon ' + n);
+  icons[n] = svg;
+}
+writeFileSync('src/icons.gen.js', `// Tự sinh bởi tools/build.mjs từ lucide-static (ISC). Đừng sửa tay.\nexport const ICONS = ${JSON.stringify(icons)};\n` +
+  `export const icon = (n, cls = '') => (ICONS[n] || ICONS.info).replace('<svg', '<svg class="ic ' + cls + '" aria-hidden="true" focusable="false"');\n`);
+
+// 2) mã
+const res = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
+const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+
+// 3) phông chữ nhúng (SIL OFL 1.1)
+const VI = 'U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB';
+let fonts = '';
+const face = (family, file, w, sub) => `@font-face{font-family:"${family}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(file).toString('base64')}) format("woff2")${sub === 'vietnamese' ? `;unicode-range:${VI}` : ''}}\n`;
+for (const w of [400, 600, 700]) for (const sub of ['vietnamese', 'latin']) fonts += face('Be Vietnam Pro', `assets/fonts/be-vietnam-pro-${sub}-${w}-normal.woff2`, w, sub);
+for (const w of [500, 600, 700]) for (const sub of ['vietnamese', 'latin']) fonts += face('Barlow Condensed', `node_modules/@fontsource/barlow-condensed/files/barlow-condensed-${sub}-${w}-normal.woff2`, w, sub);
+
+const html = readFileSync('src/index.template.html', 'utf8')
+  .replace('/*FONTS*/', () => fonts)
+  .replace('/*CSS*/', () => readFileSync('src/ui.css', 'utf8'))
+  .replace('/*JS*/', () => js);
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/index.html', html);
+console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' KB');
