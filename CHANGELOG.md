@@ -4,22 +4,32 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ## [Chưa phát hành]
 
-### Thay đổi
-
-- Sắp xếp lại thư mục trước khi đưa lên GitHub lần đầu; trang chạy y như cũ (`dist/index.html` build ra giống hệt từng byte, cùng mã SHA-256).
-  - `build.mjs`, `check_layout.mjs` chuyển vào `tools/`; `npm run build`, `npm run check` dùng như cũ.
-  - `fonts/` chuyển thành `assets/fonts/`; `fixtures/` chuyển thành `tests/fixtures/`.
-  - README rút gọn; nội dung chi tiết chuyển nguyên văn sang `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/NEWS.md`, `docs/DEPLOY.md`.
-- `README.md` viết lại bằng tiếng Anh cho người đọc bên ngoài (ảnh chụp, tính năng, công nghệ, cấu trúc, lộ trình, ghi công). Bản tiếng Việt chuyển sang `README.vi.md`, giữ nguyên nội dung, thêm ảnh và liên kết qua lại giữa hai bản.
+## [1.3.0] - 2026-12-01
 
 ### Thêm
 
+- Gắn 5 sản phẩm đầu tiên bằng trường `product` trong `src/lots.js`:
+  - Quảng trường: CoChill (https://cochill.vn/)
+  - Trường học: Khoa học 12 (https://science-phenomenons.onrender.com/)
+  - Khu làm việc: Quote Sim (https://quote-sim.onrender.com/)
+  - Cầu tàu vui chơi: Dual Face (https://dualface.onrender.com/)
+  - Công viên giải trí: The Oval (https://fleet-council.onrender.com/)
+- README, README.vi.md, docs/ARCHITECTURE.md cập nhật theo: 5 trong 29 công trình đã gắn sản phẩm; thời tiết thật trên Render đã được kiểm.
 - `.github/workflows/build.yml`: CI chạy `npm ci`, `npm run build`, `npm run check` khi đẩy hoặc mở pull request vào `main` (không chạy Playwright).
 - `.nvmrc`: Node 26 (LTS, tự lấy bản vá mới nhất). Trường `engines` trong `package.json`: `>=22 <27`.
 - `.gitattributes`: chuẩn hoá xuống dòng LF, đánh dấu `*.woff2`, `*.png`, `*.jpg` là file nhị phân.
 - `.gitignore`: thêm `dist/` (Render tự build) và `src/*.gen.js` (file tự sinh khi build).
 - `CHANGELOG.md`, `CLAUDE.md`.
 - `docs/images/`: 5 ảnh chụp dùng trong README (toàn cảnh, giao diện, vịnh đảo đá, khu trung tâm, làng chài).
+
+### Thay đổi
+
+- Sắp xếp lại thư mục trước khi đưa lên GitHub lần đầu; trang chạy y như cũ (`dist/index.html` build ra giống hệt từng byte, cùng mã SHA-256).
+  - `build.mjs`, `check_layout.mjs` chuyển vào `tools/`; `npm run build`, `npm run check` dùng như cũ.
+  - `fonts/` chuyển thành `assets/fonts/`; `fixtures/` chuyển thành `tests/fixtures/`.
+  - README rút gọn; nội dung chi tiết chuyển nguyên văn sang `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/NEWS.md`, `docs/DEPLOY.md`.
+- `tests/test_full.py`: đợi tới khi chữ trên màn hình đổi thật thay vì đợi cố định; nới giới hạn thời gian cho máy vẽ bằng CPU. Thêm chế độ tuỳ chọn `GPU=1` để chạy test bằng card đồ hoạ thật (mặc định vẫn là SwiftShader).
+- `README.md` viết lại bằng tiếng Anh cho người đọc bên ngoài (ảnh chụp, tính năng, công nghệ, cấu trúc, lộ trình, ghi công). Bản tiếng Việt chuyển sang `README.vi.md`, giữ nguyên nội dung, thêm ảnh và liên kết qua lại giữa hai bản.
 
 ## [1.2.0] - 2026-11-30
 

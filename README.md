@@ -12,7 +12,7 @@ A living 3D city where every building is a product I build.
 
 ## What is this
 
-Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building is a slot reserved for one real product, and the city grows as I add products to it. It currently has 29 clickable buildings. None of them has a product attached yet; the five products I have already built will be added next, one building at a time.
+Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building is a slot reserved for one real product, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open a product I have built: CoChill, Khoa học 12, Quote Sim, Dual Face and The Oval. The other 24 are still empty.
 
 ## Highlights
 
@@ -82,7 +82,7 @@ Then open `dist/index.html` in a browser. No server is needed.
 
 ## Roadmap
 
-- Attach the five existing products to their buildings.
+- Attach new products to the 24 empty buildings.
 - Publish real daily news in `news/today.json`.
 - Test on more browsers and devices, including Safari, Firefox and machines with a dedicated GPU.
 - Add new buildings as new products are built.
