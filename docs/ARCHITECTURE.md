@@ -119,18 +119,19 @@ Thư mục `tests/` có hai kịch bản Playwright (Python). Thời tiết tron
 
 Cách chạy: `pip install playwright && playwright install chromium`, build trước, rồi `python tests/test_full.py` (hoặc từng phần: `A` giao diện, `B` bản tin, `C` cỡ màn hình, `D` đường dẫn và mất mạng, `M` điện thoại, `N` không WebGL). Ảnh chụp nằm trong `tests/out/`.
 
-**Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật.
+Mặc định test vẽ bằng CPU (SwiftShader), rất chậm trên laptop và có thể hỏng vì quá thời gian chờ. Trên Windows có card đồ hoạ, chạy bằng card thật cho nhanh: `$env:GPU = '1'; python tests/test_full.py` (PowerShell).
+
+**Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật. Ngày 01/12/2026 chạy thêm trên Windows bằng card đồ hoạ thật (Intel Iris Xe, Direct3D 11, chế độ `GPU=1`): đạt đủ 99/99 bài, hết dưới 2 phút. Đây là test tự động, chưa phải đo tốc độ khi người xem mở trang.
 
 ## 7. Giới hạn hiện tại
 
-- **Chưa thử trên máy có card đồ họa thật, Safari hay Firefox.** Đã mở thử trên điện thoại thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
-- **Chưa thử với dữ liệu Open-Meteo thật** từ môi trường làm việc này, vì ở đây không gọi được ra ngoài. Cách đọc số liệu đã được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng. Khi chạy trên máy hoặc Render, hãy mở bảng thời tiết xem số liệu có khớp với một trang dự báo khác không.
+- **Chưa thử trên Safari hay Firefox, chưa đo tốc độ (fps) trên máy có card đồ họa thật.** Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
+- **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
 - Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.
-- Chưa gắn sản phẩm nào. Bản tin hiện là bản mẫu.
+- Mới gắn sản phẩm cho 5 trong 29 công trình (Quảng trường, Trường học, Khu làm việc, Cầu tàu vui chơi, Công viên giải trí). Bản tin hiện là bản mẫu.
 
 ## 8. Bước tiếp theo
 
-1. Đưa lên Render và kiểm tra thời tiết thật có khớp với một trang dự báo khác.
-2. Viết bản tin thật đầu tiên trong `news/today.json`.
-3. Chốt danh sách công trình, rồi gắn sản phẩm dần bằng trường `product`.
+1. Viết bản tin thật đầu tiên trong `news/today.json`.
+2. Chốt danh sách công trình, rồi gắn sản phẩm dần cho 24 công trình còn trống bằng trường `product`.

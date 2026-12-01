@@ -10,14 +10,21 @@ CHROME = os.environ.get('CHROME') or None   # để trống: dùng Chromium củ
 URL = (ROOT / 'dist' / 'index.html').as_uri()
 print = functools.partial(print, flush=True)
 FIX = open(ROOT / 'tests' / 'fixtures' / 'openmeteo_hanoi.json', encoding='utf-8').read()
-ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+# GPU=1: vẽ bằng card đồ hoạ thật của máy (nhanh hơn nhiều).
+# Mặc định vẫn vẽ bằng CPU (SwiftShader) như cũ, để máy nào cũng cho cùng kết quả.
+ARGS = ['--no-sandbox', '--ignore-gpu-blocklist'] + (['--use-angle=d3d11'] if os.environ.get('GPU') else ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 NEWS = json.load(open(ROOT / 'news' / 'today.json', encoding='utf-8'))
 R = []
 def check(name, ok, info=''):
     R.append((name, bool(ok), info)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''))
 IGNORE = ('GPU stall', 'parallel_shader', 'Failed to load resource')
 def errs_of(logs): return [l for l in logs if (l.startswith('error') or l.startswith('PAGEERROR')) and not any(k in l for k in IGNORE)]
-def wait_still(pg, ms=120000): pg.wait_for_function('!__city.rig.flying && !__city.rig.zoom', timeout=ms)
+def wait_still(pg, ms=300000): pg.wait_for_function('!__city.rig.flying && !__city.rig.zoom', timeout=ms)
+# Đợi tới khi điều kiện đúng (tối đa ms). Hết giờ thì thôi, để câu check phía sau tự báo FAIL.
+# Lý do: đồng hồ, nhãn thời tiết chỉ cập nhật khi vẽ xong một khung hình; máy vẽ bằng CPU có thể mất vài giây mỗi khung.
+def settle(pg, js, ms=10000):
+    try: pg.wait_for_function(js, timeout=ms, polling=100)
+    except Exception: pass
 OVERLAP_JS = """async () => {
   // chờ các hiệu ứng trượt vào chạy xong rồi mới đo (bỏ qua hiệu ứng lặp vô hạn)
   await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
@@ -55,7 +62,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(400)
         check('A2 bỏ qua intro', pg.evaluate("document.getElementById('intro').hidden && !document.body.classList.contains('intro')"))
         check('A3 lớp tải đã ẩn', pg.wait_for_function("document.getElementById('loading').hidden", timeout=5000) is not None)
-        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000)
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000)
         check('A3b trực tiếp: giờ thật Việt Nam + thời tiết từ dữ liệu', pg.evaluate("__city.state.mode") == 'live' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
               and pg.inner_text('#wx-temp') == '23°' and pg.inner_text('#wx-label') == 'Nhiều mây' and 'latitude=21.0285' in calls[0], f"{pg.inner_text('#wx-temp')} {pg.inner_text('#wx-label')}")
         check('A3c ghi nguồn Open-Meteo kèm liên kết', pg.evaluate("document.querySelector('#wxpanel .credit a').href.startsWith('https://open-meteo.com')"))
@@ -109,16 +116,16 @@ with sync_playwright() as p:
         dh = pg.evaluate("[__city.rig.shot().dist, __city.HOME.dist]")
         check('A17 H về toàn cảnh', abs(dh[0] - dh[1]) < 1 and pg.evaluate("__city.state.selected === null"), str(dh))
         pg.evaluate("""() => { const r = document.getElementById('tl-range'); r.value = '1260'; r.dispatchEvent(new Event('input', {bubbles:true})); }""")
-        pg.wait_for_timeout(200)
+        settle(pg, "document.getElementById('clock-hh').textContent === '21'")
         check('A18 kéo thanh thời gian → 21:00 (mô phỏng)', abs(pg.evaluate("__city.state.hour") - 21) < 0.01 and pg.inner_text('#clock-hh') == '21' and pg.evaluate("__city.state.mode") == 'sim')
-        pg.wait_for_timeout(1200)
+        settle(pg, "document.getElementById('wx-label').textContent === 'Trời quang'")
         check('A19 ban đêm: chip đổi thành Trời quang', 'Trời quang' in pg.inner_text('#wx-seg [data-w="clear"]') and pg.inner_text('#wx-label') == 'Trời quang')
-        pg.click('#tl-live'); pg.wait_for_timeout(300)
+        pg.click('#tl-live'); settle(pg, "__city.state.mode === 'live' && document.getElementById('wx-label').textContent === 'Nhiều mây'")
         check('A20 nút Trực tiếp: về giờ thật và thời tiết thật', pg.evaluate("__city.state.mode") == 'live' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
               and pg.inner_text('#wx-label') == 'Nhiều mây' and pg.evaluate("[...document.querySelectorAll('#wx-seg button')].every(b => b.getAttribute('aria-checked') === 'false')"))
         pg.evaluate("__city.setHour(15.5)")
         for k, lbl in [('rain', 'Mưa'), ('storm', 'Giông'), ('fog', 'Sương mù'), ('cloudy', 'Nhiều mây'), ('clear', 'Nắng')]:
-            pg.click(f'#wx-seg [data-w="{k}"]'); pg.wait_for_timeout(150)
+            pg.click(f'#wx-seg [data-w="{k}"]'); settle(pg, f"document.getElementById('wx-label').textContent === '{lbl}'")
             check(f'A21 bấm chip {k}', pg.evaluate(f"__city.state.preset === '{k}' && __city.state.mode === 'sim'") and pg.inner_text('#wx-label') == lbl, pg.inner_text('#wx-label'))
         pg.keyboard.press('l'); pg.wait_for_timeout(200)
         check('A21b phím L về trực tiếp', pg.evaluate("__city.state.mode") == 'live')
@@ -126,9 +133,10 @@ with sync_playwright() as p:
         pg.click('#btn-loc'); pg.wait_for_timeout(300)
         wp = pg.evaluate("[!document.getElementById('wxpanel').hidden, document.querySelectorAll('#loc-list button').length, document.querySelector('#loc-list [aria-checked=\"true\"]').textContent, document.querySelector('#wx-now .big').textContent, document.querySelectorAll('#wx-days .wx-day').length]")
         check('A22 bảng thời tiết: 8 nơi, Hà Nội được chọn, nhiệt độ, 4 ngày dự báo', wp == [True, 8, 'Hà Nội', '23°', 4], str(wp))
-        ncalls = len(calls); pg.click('#loc-list button[data-loc="hue"]'); pg.wait_for_function("__city.state.wxStatus === 'ok' && __city.state.loc.id === 'hue'", timeout=30000)
+        ncalls = len(calls); pg.click('#loc-list button[data-loc="hue"]'); pg.wait_for_function("__city.state.wxStatus === 'ok' && __city.state.loc.id === 'hue'", timeout=120000)
+        settle(pg, "document.getElementById('loc-name').textContent === 'Huế'")
         check('A23 đổi sang Huế: gọi đúng toạ độ, đồng hồ ghi Huế', len(calls) > ncalls and 'latitude=16.4637' in calls[-1] and pg.inner_text('#loc-name') == 'Huế', calls[-1][:90])
-        pg.click('#loc-list button[data-loc="ha-noi"]'); pg.wait_for_function("__city.state.loc.id === 'ha-noi' && __city.state.wxStatus === 'ok'", timeout=30000)
+        pg.click('#loc-list button[data-loc="ha-noi"]'); pg.wait_for_function("__city.state.loc.id === 'ha-noi' && __city.state.wxStatus === 'ok'", timeout=120000)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
         check('A24 Esc đóng bảng thời tiết', pg.evaluate("document.getElementById('wxpanel').hidden"))
         # cài đặt + chất lượng
@@ -176,7 +184,7 @@ with sync_playwright() as p:
     if part in ('all', 'B'):
         # ---------- B: bản tin hôm nay, rồi bay qua tất cả, ở tốc độ x8 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 960, 'height': 600})
-        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000); pg.evaluate("__city.setTimeScale(8)")
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000); pg.evaluate("__city.setTimeScale(8)")
         pg.click('#btn-tour'); pg.wait_for_timeout(300)
         steps = pg.evaluate("__city.tour.steps.map(s => s.kind)")
         check('B1 bản tin: mở đầu, thời tiết, đủ tin, kết', steps == ['open', 'weather'] + ['item'] * len(NEWS['items']) + ['close'] and pg.evaluate("__city.tour.on && document.body.classList.contains('touring')"), str(steps))
@@ -205,7 +213,7 @@ with sync_playwright() as p:
         pg.evaluate("__city.setTimeScale(8)"); pg.click('#btn-places'); pg.wait_for_timeout(200); pg.click('#btn-flyall'); pg.wait_for_timeout(300)
         check('B9 nút Bay qua tất cả', pg.evaluate("__city.tour.on && __city.tour.kind === 'city' && __city.tour.steps.length === 31"))
         seen, t0, shot_mid = set(), time.time(), False
-        while time.time() - t0 < 480:
+        while time.time() - t0 < 1200:
             st = pg.evaluate("[__city.tour.on, __city.state.selected && __city.state.selected.lot.id]")
             if st[1]: seen.add(st[1])
             if len(seen) >= 14 and not shot_mid: pg.screenshot(path=str(OUT / 'f_tour_mid.png')); shot_mid = True
@@ -243,13 +251,14 @@ with sync_playwright() as p:
         check('D5 thẻ có sản phẩm hiện nút Mở', a[0] == 'https://example.com/' and 'Mở Thử' in a[1], str(a))
         pg.evaluate("__city.byId.get('quang-truong').lot.product = { name: 'X', url: 'javascript:alert(1)' }; __city.select('quang-truong', {fly:false})")
         check('D6 chặn liên kết javascript:', pg.evaluate("document.querySelector('#lt-slot a').getAttribute('href')") == '#')
-        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=30000)
-        wst['mode'] = 'abort'; pg.evaluate("__city.refreshWeather()"); pg.wait_for_function("__city.state.wxStatus === 'stale'", timeout=30000)
+        pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000)
+        wst['mode'] = 'abort'; pg.evaluate("__city.refreshWeather()"); pg.wait_for_function("__city.state.wxStatus === 'stale'", timeout=120000)
+        settle(pg, "document.getElementById('wx-temp').textContent === '23°' && document.getElementById('wx-status').textContent.includes('Chưa cập nhật được')")
         check('D7 mất mạng khi đã có số liệu: giữ số liệu gần nhất và báo rõ', pg.inner_text('#wx-temp') == '23°' and 'Chưa cập nhật được' in pg.inner_text('#wx-status'))
         check('D4 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
         pg.close()
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', weather='abort', viewport={'width': 1280, 'height': 800})
-        pg.wait_for_function("__city.state.wxStatus === 'error'", timeout=30000); pg.wait_for_timeout(300)
+        pg.wait_for_function("__city.state.wxStatus === 'error'", timeout=120000); pg.wait_for_timeout(300)
         check('D8 không lấy được thời tiết: vẫn chạy giờ thật, báo rõ, không bịa số liệu',
               pg.evaluate("__city.state.mode") == 'live' and pg.inner_text('#wx-label') == 'Chưa có thời tiết thật' and pg.inner_text('#wx-temp') == '' and abs(pg.evaluate("__city.clockHour()") - vn_hour()) < 0.05
               and 'thời tiết thật' in pg.inner_text('#toast'), pg.inner_text('#wx-label'))
