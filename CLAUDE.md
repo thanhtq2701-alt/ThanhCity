@@ -13,7 +13,7 @@ Hướng dẫn cho Claude Code khi làm việc với repo này.
 
 Thanh's City là trang web tĩnh: một thành phố 3D thu nhỏ (Three.js) trình bày như màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là chỗ để sau này gắn một sản phẩm của Thanh. esbuild đóng gói mọi thứ (mã, CSS, phông, biểu tượng) thành một file `dist/index.html` mở trực tiếp được. Lần gọi mạng duy nhất là xin thời tiết từ Open-Meteo.
 
-Tài liệu chi tiết: `docs/FEATURES.md` (màn hình, điều khiển, 29 công trình), `docs/ARCHITECTURE.md` (cấu trúc, luồng build, gắn sản phẩm), `docs/NEWS.md` (bản tin), `docs/DEPLOY.md` (Render).
+Tài liệu chi tiết: `docs/FEATURES.md` (màn hình, điều khiển, 29 công trình), `docs/ARCHITECTURE.md` (cấu trúc, luồng build, gắn sản phẩm), `docs/NEWS.md` (bản tin), `docs/DEPLOY.md` (Render), `docs/ROADMAP.md` (lộ trình dài hạn).
 
 ## Cấu trúc thư mục
 
@@ -22,7 +22,7 @@ README.md              giới thiệu bằng tiếng Anh (cho người đọc b�
 README.vi.md           bản tiếng Việt của README
 .github/workflows/build.yml  CI: npm ci, npm run build, npm run check
 assets/fonts/          phông Be Vietnam Pro (nhúng vào HTML khi build)
-docs/                  FEATURES.md, ARCHITECTURE.md, NEWS.md, DEPLOY.md
+docs/                  FEATURES.md, ARCHITECTURE.md, NEWS.md, DEPLOY.md, ROADMAP.md
 docs/images/           ảnh chụp dùng trong README
 licenses/              giấy phép bên thứ ba
 news/today.json        bản tin hằng ngày (Thanh viết)
@@ -54,7 +54,20 @@ CI chỉ chạy build và check, không chạy Playwright.
 ## Quy tắc
 
 - Không bao giờ sửa `dist/` hay `src/*.gen.js` bằng tay. Sửa nguồn (`src/`, `news/today.json`, `tools/build.mjs`) rồi build lại.
-- Quy trình: sửa và thử trên máy (`npm run build`, mở `dist/index.html`) → đẩy lên GitHub → Render tự deploy. Không thử nghiệm trên bản đang chạy. Bản lỗi thì `git revert` rồi đẩy lại.
+- Quy trình: mọi thay đổi đều qua pull request, không đẩy thẳng lên `main`. Tạo nhánh mới → sửa và thử trên máy (`npm run build`, mở `dist/index.html`) → commit → đẩy nhánh lên → mở PR vào `main` trên GitHub → CI xanh → merge → xoá nhánh (trên GitHub và trên máy) → Render tự deploy. Không thử nghiệm trên bản đang chạy. Bản lỗi thì `git revert` trên một nhánh mới rồi cũng đi qua PR.
+- GitHub Free không khoá được `main` của repo private, nên quy tắc "chỉ qua PR" do người làm tự giữ.
+- Tiêu đề commit và PR viết bằng tiếng Anh, ngắn, nói đúng thay đổi đó làm gì (ví dụ `docs: add roadmap`, `feat: …`, `fix: …`), không đặt theo số phiên bản. Không ghi tên Claude trong commit hay PR (không `Co-Authored-By`, không "Generated with Claude Code").
 - Thay đổi chỉ là sắp xếp hoặc tài liệu thì `dist/index.html` phải giống hệt từng byte trước và sau (so SHA-256).
 - Giữ dòng ghi nguồn Open-Meteo trên trang (CC BY 4.0, dịch vụ miễn phí chỉ cho mục đích phi thương mại).
 - Thêm thay đổi đáng kể vào mục "Chưa phát hành" trong `CHANGELOG.md`.
+
+## Việc đang dở
+
+Chi tiết trong `docs/ROADMAP.md`. Tóm tắt:
+
+- Mỗi công trình sẽ chứa 9–10 sản phẩm. Danh sách 290 sản phẩm đề xuất nằm trong Sheet trên claude.ai, Thanh đang chấm "Mức muốn làm" (A–Z) và "Cỡ" (Lớn/Vừa/Nhỏ). Duyệt xong thì xuất CSV vào repo, rồi sửa thẻ công trình để chứa nhiều sản phẩm.
+- Sản phẩm chung cơ chế (tạo giải đấu, sổ thu chi minh bạch, bỏ phiếu, mô phỏng) làm thành một bộ máy dùng chung, đặt vào nhiều công trình.
+- Mục tiêu tới 6/2027: khoảng 20–30 sản phẩm, 2–3 sản phẩm lớn có người dùng thật (CoChill đầu tiên); các chỗ còn lại hiện "chưa xây".
+- Núi còn thô, sửa sau.
+- Nếu trang giật trên máy yếu: đo fps và `renderer.info` ở `q=high/medium/low`, tự hạ chất lượng, giới hạn pixel ratio 1.5. Đề xuất trước, chờ Thanh duyệt rồi mới sửa.
+- Bản tin thật đầu tiên trong `news/today.json`: Thanh viết.
