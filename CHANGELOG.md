@@ -4,6 +4,16 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- `docs/ROADMAP.md`: lộ trình dài hạn (9–10 sản phẩm mỗi công trình, danh sách 290 sản phẩm đang chấm, bộ máy dùng chung, mục tiêu tới 6/2027, việc kỹ thuật để sau).
+- `CLAUDE.md`: mục "Việc đang dở".
+
+### Thay đổi
+
+- Quy trình: mọi thay đổi đều qua pull request, không đẩy thẳng lên `main` (`CLAUDE.md`, `docs/DEPLOY.md`). Quay lại bản cũ cũng bằng `git revert` trên nhánh mới rồi qua pull request.
+- `CLAUDE.md`: quy ước tiêu đề commit và PR (tiếng Anh, nói đúng thay đổi, không đặt theo số phiên bản, không ghi tên Claude).
+
 ## [1.3.0] - 2026-12-01
 
 ### Thêm

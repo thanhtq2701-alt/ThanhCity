@@ -8,11 +8,14 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (luồng build), [NEW
 
 ## 1. Quy trình
 
-Quy trình nên giữ: sửa và thử trên máy (VS Code) → đẩy lên GitHub → chỉ deploy bản đã thử ổn.
+Quy trình nên giữ: sửa và thử trên máy (VS Code) → mở pull request → chỉ deploy bản đã thử ổn. Mọi thay đổi đều qua pull request, không đẩy thẳng lên `main`.
 
-1. **Trên máy:** sửa mã hoặc `news/today.json`, chạy `npm run build`, mở `dist/index.html` bằng trình duyệt để xem. Dời công trình thì chạy thêm `npm run check`.
-2. **GitHub:** đẩy lên nhánh `main` (hoặc mở pull request vào `main`). CI trong `.github/workflows/build.yml` chạy `npm ci`, `npm run build`, `npm run check`; nếu đỏ thì sửa trước khi deploy.
-3. **Render:** tự build và deploy khi `main` có commit mới.
+1. **Trên máy:** tạo nhánh mới (`git switch -c <tên-nhánh>`), sửa mã hoặc `news/today.json`, chạy `npm run build`, mở `dist/index.html` bằng trình duyệt để xem. Dời công trình thì chạy thêm `npm run check`. Xong thì commit.
+2. **GitHub:** đẩy nhánh lên (`git push -u origin <tên-nhánh>`), bấm **Compare & pull request** trên GitHub để mở pull request vào `main`. CI trong `.github/workflows/build.yml` chạy `npm ci`, `npm run build`, `npm run check` trên pull request; nếu đỏ thì sửa trên nhánh rồi đẩy lại.
+3. **Merge:** CI xanh thì merge pull request vào `main`, rồi xoá nhánh trên GitHub. Trên máy: `git switch main`, `git pull`, `git branch -d <tên-nhánh>`.
+4. **Render:** tự build và deploy khi `main` có commit mới.
+
+Repo là private trên GitHub Free nên không bật được chế độ khoá nhánh `main`; quy tắc "chỉ qua pull request" do người làm tự giữ.
 
 Không sửa thử trực tiếp trên bản đang chạy.
 
@@ -28,7 +31,7 @@ Lưu ý: tài liệu Render không có danh sách phiên bản được hỗ tr�
 
 ## 3. Quay lại bản cũ
 
-Nếu bản mới có lỗi: `git revert <commit lỗi>` rồi đẩy lên GitHub, Render build lại bản cũ. Không sửa thử trực tiếp trên bản đang chạy.
+Nếu bản mới có lỗi: tạo nhánh mới từ `main`, chạy `git revert <commit lỗi>` trên nhánh đó, rồi đi qua pull request như mục 1. Merge xong, Render build lại bản cũ. Nếu commit lỗi là commit merge của một pull request, dùng `git revert -m 1 <commit merge>`. Không sửa thử trực tiếp trên bản đang chạy.
 
 ## 4. Giới hạn của Open-Meteo
 
