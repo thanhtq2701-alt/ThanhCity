@@ -1,55 +1,101 @@
+<p align="right"><b>English</b> | <a href="README.vi.md">Tiếng Việt</a></p>
+
 # Thanh's City
 
-Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt, trình bày theo kiểu màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là một "chỗ" để sau này gắn với một sản phẩm thật của Thanh. Khung thành phố được dựng trước, sản phẩm được ghép vào sau, từng chỗ một.
+A living 3D city where every building is a product I build.
 
-**Trạng thái (30/11/2026):** bản 1.2. Có 29 công trình bấm được, **chưa gắn sản phẩm nào**. Giờ và thời tiết chạy theo thời gian thực. Bản tin đọc từ file `news/today.json` (hiện là bản tin mẫu).
+[![Build](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml/badge.svg)](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml)
 
-## Ý tưởng
+[Live demo](https://thanhcity.onrender.com/) · [Features](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Deploy](docs/DEPLOY.md)
 
-Thành phố kiểu châu Âu nằm trong một thung lũng nhìn ra biển. Phía bắc là đồng lúa và làng quê Việt Nam nằm dưới chân núi, không sát phố. Hai bên là núi chạy ra tới biển. Ngoài khơi có quần đảo đá vôi, làng chài và đảo nghỉ dưỡng. Mỗi công trình sau này sẽ dẫn tới một sản phẩm cụ thể, ví dụ CoChill đặt trong một quán cà phê dạy cờ.
+![Thanh's City in the morning: a coastal town in a valley, with rice fields, a village and limestone islands](docs/images/hero.jpg)
 
-Vùng xem được chỉ bao quanh các công trình: mép nào của bản đồ cũng có một công trình cách mép đúng 5 đơn vị. Bên ngoài vùng đó chỉ còn núi và biển làm nền, camera không đi ra đó được.
+## What is this
 
-## Chạy trên máy
+Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building is a slot reserved for one real product, and the city grows as I add products to it. It currently has 29 clickable buildings. None of them has a product attached yet; the five products I have already built will be added next, one building at a time.
 
-Cần Node 26 (ghi trong `.nvmrc`); Node 22 cũng build được.
+## Highlights
+
+- **Real time and real weather.** The clock follows Vietnam time, and weather for the selected city comes from [Open-Meteo](https://open-meteo.com/). Clouds, rain, fog, thunderstorms and wind in the scene follow the live data. Eight Vietnamese cities to choose from.
+- **Real sunrise and sunset.** Sunrise and sunset are calculated for the selected place and date, to within a few minutes, so shadows are longer in winter.
+- **Simulation mode.** Scrub through the 24-hour timeline and switch between five weather types.
+- **Daily news broadcast.** A broadcast built from `news/today.json`: the camera flies to the building each story is about. The file is checked at build time, so a broken entry never reaches the live site.
+- **29 clickable buildings.** Each has an info card and a slot for its product, and can be opened directly by link (for example `#benh-vien`).
+- **Camera tour.** A flight past all 29 buildings, plus smooth pan, rotate and zoom.
+- **Works on phones.** The layout adapts to small screens, with touch controls.
+
+<p align="center">
+  <img src="docs/images/interface.jpg" alt="The full interface: building labels, clock and weather panel, minimap, timeline and weather buttons">
+  <br><sub>The interface is styled like a TV weather broadcast.</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/bay.jpg" alt="Limestone islands in the bay at sunset"><br><sub>Limestone bay at sunset</sub></td>
+    <td align="center" width="33%"><img src="docs/images/city-center.jpg" alt="The city center by day"><br><sub>City center by day</sub></td>
+    <td align="center" width="33%"><img src="docs/images/village-night.jpg" alt="The floating fishing village at night"><br><sub>Fishing village at night</sub></td>
+  </tr>
+</table>
+
+## Tech stack
+
+- **[Three.js](https://threejs.org/) 0.170** for 3D rendering (WebGL 2)
+- **[esbuild](https://esbuild.github.io/) 0.28** bundles everything (code, CSS, fonts, icons) into one self-contained `dist/index.html`
+- **Plain JavaScript** (ES modules), no UI framework
+- **[Playwright](https://playwright.dev/python/)** (Python) for end-to-end tests and screenshots
+- **GitHub Actions** builds and checks every push and pull request to `main`
+- **[Render](https://render.com/)** hosts the static site
+- **Node.js 26** (`.nvmrc`), with `>=22 <27` allowed in `package.json`
+
+Versions are the ones declared in [`package.json`](package.json).
+
+## Project structure
+
+```
+.github/workflows/   CI: install, build, layout check
+assets/fonts/        Be Vietnam Pro font files, embedded at build time
+docs/                Features, architecture, news format, deployment, screenshots
+licenses/            Full license texts for third-party code, fonts and icons
+news/today.json      The daily news broadcast
+src/                 Source code for the page: 3D world, camera, sky, weather, UI
+tests/               Playwright tests and fake weather data used by the tests
+tools/               Build script and layout checker
+```
+
+## Getting started
+
+Requires Node.js 26 (see `.nvmrc`; Node 22 also works).
 
 ```sh
 npm install
 npm run build
 ```
 
-Rồi mở `dist/index.html` bằng trình duyệt (không cần server). Trang cần WebGL 2.
+Then open `dist/index.html` in a browser. No server is needed.
 
-## Các lệnh
-
-| Lệnh | Tác dụng |
+| Command | What it does |
 |---|---|
-| `npm run build` | Kiểm tra `news/today.json`, đóng gói mọi thứ thành `dist/index.html` |
-| `npm run check` | Kiểm tra công trình có đè lên đường, sông, biển không |
-| `python tests/test_full.py` | Kiểm thử chức năng (Playwright, build trước) |
-| `python tests/test_shots.py` | Chụp 8 khung cảnh vào `tests/out/` |
+| `npm run build` | Validates `news/today.json` and builds `dist/index.html` |
+| `npm run check` | Checks that no building overlaps a road, the river or the sea |
+| `python tests/test_full.py` | Runs the end-to-end tests (build first; needs `pip install playwright && playwright install chromium`) |
+| `python tests/test_shots.py` | Captures eight scenes into `tests/out/` |
 
-Cài Playwright cho kiểm thử: `pip install playwright && playwright install chromium`.
+## Roadmap
 
-## Tài liệu
+- Attach the five existing products to their buildings.
+- Publish real daily news in `news/today.json`.
+- Test on more browsers and devices, including Safari, Firefox and machines with a dedicated GPU.
+- Add new buildings as new products are built.
 
-- [docs/FEATURES.md](docs/FEATURES.md): màn hình, chế độ trực tiếp và mô phỏng, điều khiển, 29 công trình và mã của chúng.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cấu trúc thư mục, luồng build, cách gắn sản phẩm, cách sửa thành phố, kỹ thuật, tham số trên đường dẫn, kiểm thử, giới hạn hiện tại.
-- [docs/NEWS.md](docs/NEWS.md): bản tin hằng ngày, định dạng `news/today.json` và các quy tắc kiểm tra khi build.
-- [docs/DEPLOY.md](docs/DEPLOY.md): đưa lên Render, quy trình máy → GitHub → Render, quay lại bản cũ, giới hạn của Open-Meteo.
-- [CHANGELOG.md](CHANGELOG.md): các thay đổi theo phiên bản.
+## Credits
 
-## Bản quyền
+- [three.js](https://github.com/mrdoob/three.js), MIT License
+- [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Barlow Condensed](https://github.com/jpt/barlow) fonts, SIL Open Font License 1.1
+- [Lucide](https://lucide.dev/) icons, ISC License
+- Weather data by [Open-Meteo](https://open-meteo.com/), CC BY 4.0
+
+Full license texts are in [`licenses/`](licenses/).
+
+---
 
 © 2026 Trần Quốc Thanh. All rights reserved.
-
-Các thành phần bên thứ ba giữ giấy phép riêng:
-
-| Thành phần | Giấy phép | File |
-|---|---|---|
-| three.js 0.170 | MIT | `licenses/three.js-MIT.txt` |
-| Biểu tượng Lucide | ISC | `licenses/lucide-ISC.txt` |
-| Phông Be Vietnam Pro | SIL Open Font License 1.1 | `licenses/BeVietnamPro-OFL.txt` |
-| Phông Barlow Condensed | SIL Open Font License 1.1 | `licenses/BarlowCondensed-OFL.txt` |
-| Số liệu thời tiết Open-Meteo | CC BY 4.0 (ghi nguồn trên trang) | |

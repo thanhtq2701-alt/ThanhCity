@@ -4,3 +4,4 @@
 # File nhị phân: không đổi xuống dòng, không so sánh dạng chữ
 *.woff2 binary
 *.png binary
+*.jpg binary

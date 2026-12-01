@@ -123,7 +123,7 @@ Cách chạy: `pip install playwright && playwright install chromium`, build tr�
 
 ## 7. Giới hạn hiện tại
 
-- **Chưa thử trên máy có card đồ họa thật, Safari, Firefox hay điện thoại thật.** Giao diện điện thoại mới được thử bằng giả lập màn hình trong Chrome.
+- **Chưa thử trên máy có card đồ họa thật, Safari hay Firefox.** Đã mở thử trên điện thoại thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
 - **Chưa thử với dữ liệu Open-Meteo thật** từ môi trường làm việc này, vì ở đây không gọi được ra ngoài. Cách đọc số liệu đã được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng. Khi chạy trên máy hoặc Render, hãy mở bảng thời tiết xem số liệu có khớp với một trang dự báo khác không.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
 - Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.
@@ -131,7 +131,6 @@ Cách chạy: `pip install playwright && playwright install chromium`, build tr�
 
 ## 8. Bước tiếp theo
 
-1. Mở bản này trên laptop và điện thoại thật, ghi lại chỗ nào giật hoặc khó bấm.
-2. Đưa lên Render và kiểm tra thời tiết thật có khớp với một trang dự báo khác.
-3. Viết bản tin thật đầu tiên trong `news/today.json`.
-4. Chốt danh sách công trình, rồi gắn sản phẩm dần bằng trường `product`.
+1. Đưa lên Render và kiểm tra thời tiết thật có khớp với một trang dự báo khác.
+2. Viết bản tin thật đầu tiên trong `news/today.json`.
+3. Chốt danh sách công trình, rồi gắn sản phẩm dần bằng trường `product`.

@@ -18,9 +18,12 @@ Tài liệu chi tiết: `docs/FEATURES.md` (màn hình, điều khiển, 29 côn
 ## Cấu trúc thư mục
 
 ```
+README.md              giới thiệu bằng tiếng Anh (cho người đọc bên ngoài)
+README.vi.md           bản tiếng Việt của README
 .github/workflows/build.yml  CI: npm ci, npm run build, npm run check
 assets/fonts/          phông Be Vietnam Pro (nhúng vào HTML khi build)
 docs/                  FEATURES.md, ARCHITECTURE.md, NEWS.md, DEPLOY.md
+docs/images/           ảnh chụp dùng trong README
 licenses/              giấy phép bên thứ ba
 news/today.json        bản tin hằng ngày (Thanh viết)
 src/                   mã trang: main.js, world.js, lots.js, layout.js, live.js, sun.js, sky.js,

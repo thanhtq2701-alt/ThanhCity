@@ -10,14 +10,16 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
   - `build.mjs`, `check_layout.mjs` chuyển vào `tools/`; `npm run build`, `npm run check` dùng như cũ.
   - `fonts/` chuyển thành `assets/fonts/`; `fixtures/` chuyển thành `tests/fixtures/`.
   - README rút gọn; nội dung chi tiết chuyển nguyên văn sang `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/NEWS.md`, `docs/DEPLOY.md`.
+- `README.md` viết lại bằng tiếng Anh cho người đọc bên ngoài (ảnh chụp, tính năng, công nghệ, cấu trúc, lộ trình, ghi công). Bản tiếng Việt chuyển sang `README.vi.md`, giữ nguyên nội dung, thêm ảnh và liên kết qua lại giữa hai bản.
 
 ### Thêm
 
 - `.github/workflows/build.yml`: CI chạy `npm ci`, `npm run build`, `npm run check` khi đẩy hoặc mở pull request vào `main` (không chạy Playwright).
 - `.nvmrc`: Node 26 (LTS, tự lấy bản vá mới nhất). Trường `engines` trong `package.json`: `>=22 <27`.
-- `.gitattributes`: chuẩn hoá xuống dòng LF, đánh dấu `*.woff2`, `*.png` là file nhị phân.
+- `.gitattributes`: chuẩn hoá xuống dòng LF, đánh dấu `*.woff2`, `*.png`, `*.jpg` là file nhị phân.
 - `.gitignore`: thêm `dist/` (Render tự build) và `src/*.gen.js` (file tự sinh khi build).
 - `CHANGELOG.md`, `CLAUDE.md`.
+- `docs/images/`: 5 ảnh chụp dùng trong README (toàn cảnh, giao diện, vịnh đảo đá, khu trung tâm, làng chài).
 
 ## [1.2.0] - 2026-11-30
 
