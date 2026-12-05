@@ -1,8 +1,8 @@
 // =====================================================================
 //  CÔNG TRÌNH CỦA THANH'S CITY
 //  Sửa ở đây để đổi tên, mô tả, vị trí hoặc gắn sản phẩm sau này.
-//  product: null  -> "Chưa gắn sản phẩm"
-//  product: { name: 'CoChill', url: 'https://cochill.vn/', desc: '...' } -> hiện nút mở sản phẩm
+//  product: null  -> "Chưa xây"
+//  product: { name: 'Cờ Chill', url: 'https://cochill.vn/', desc: '...' } -> hiện nút mở sản phẩm
 //  at: [x, z] vị trí (x hướng đông, z hướng nam); coast: k = cách bờ biển k đơn vị (số dương là ra biển)
 //  fp: [rộng theo x, sâu theo z]; sign: chữ trên biển tên gắn ở tòa nhà
 //  icon: tên biểu tượng (bộ Lucide); shot: góc quay riêng khi bay tới { az, polar, dist } (tùy chọn)
@@ -22,7 +22,7 @@ export const CATS = {
 };
 
 export const LOTS = [
-  { id: 'quang-truong',  name: 'Quảng trường',         cat: 'vanhoa',     at: [0, 0],      fp: [14, 12], build: 'square', icon: 'coffee',     desc: 'Quảng trường lát đá ở trung tâm, có đài phun nước và quán cà phê ngoài trời.' , shot: { az: 0.42, polar: 0.98, dist: 44 }, product: { name: 'CoChill', url: 'https://cochill.vn/' } },
+  { id: 'quang-truong',  name: 'Quảng trường',         cat: 'vanhoa',     at: [0, 0],      fp: [14, 12], build: 'square', icon: 'coffee',     desc: 'Quảng trường lát đá ở trung tâm, có đài phun nước và quán cà phê ngoài trời.' , shot: { az: 0.42, polar: 0.98, dist: 44 }, product: { name: 'Cờ Chill', url: 'https://cochill.vn/' } },
   { id: 'toa-thi-chinh', name: 'Tòa thị chính',        cat: 'hanhchinh',  at: [0, -15],    fp: [14, 9],  build: 'townHall', icon: 'landmark',   desc: 'Tòa nhà hành chính với tháp đồng hồ, nhìn ra quảng trường.', sign: 'TÒA THỊ CHÍNH' },
   { id: 'tttm',          name: 'Trung tâm thương mại', cat: 'kinhte',     at: [30, -6],    fp: [18, 12], build: 'mall', icon: 'shopping-bag',       desc: 'Trung tâm mua sắm lớn với sảnh kính, nhiều tầng cửa hàng.', sign: 'TRUNG TÂM THƯƠNG MẠI' },
   { id: 'cho',           name: 'Chợ trung tâm',        cat: 'kinhte',     at: [2, 20],     fp: [12, 7],  build: 'market', icon: 'shopping-basket',     desc: 'Nhà chợ mái vòm kính, sạp hàng bày ra phía trước.', sign: 'CHỢ' },

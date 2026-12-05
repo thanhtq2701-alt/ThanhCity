@@ -67,7 +67,7 @@ Chi tiết trong `docs/ROADMAP.md`. Tóm tắt:
 
 - Mỗi công trình sẽ chứa 9–10 sản phẩm. Danh sách 290 sản phẩm đề xuất nằm trong Sheet trên claude.ai, Thanh đang chấm "Mức muốn làm" (A–Z) và "Cỡ" (Lớn/Vừa/Nhỏ). Duyệt xong thì xuất CSV vào repo, rồi sửa thẻ công trình để chứa nhiều sản phẩm.
 - Sản phẩm chung cơ chế (tạo giải đấu, sổ thu chi minh bạch, bỏ phiếu, mô phỏng) làm thành một bộ máy dùng chung, đặt vào nhiều công trình.
-- Mục tiêu tới 6/2027: khoảng 20–30 sản phẩm, 2–3 sản phẩm lớn có người dùng thật (CoChill đầu tiên); các chỗ còn lại hiện "chưa xây".
+- Mục tiêu tới 6/2027: khoảng 20–30 sản phẩm, 2–3 sản phẩm lớn có người dùng thật (Cờ Chill đầu tiên); các chỗ còn lại hiện "Chưa xây".
 - Núi còn thô, sửa sau.
 - Nếu trang giật trên máy yếu: đo fps và `renderer.info` ở `q=high/medium/low`, tự hạ chất lượng, giới hạn pixel ratio 1.5. Đề xuất trước, chờ Thanh duyệt rồi mới sửa.
 - Bản tin thật đầu tiên trong `news/today.json`: Thanh viết.
