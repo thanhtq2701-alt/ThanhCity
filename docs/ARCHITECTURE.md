@@ -61,10 +61,10 @@ Trong `src/lots.js`, thêm `product` vào công trình muốn gắn (ví dụ ch
 
 ```js
 { id: 'quang-truong', name: 'Quảng trường', ...,
-  product: { name: 'CoChill', url: 'https://cochill.vn/' } },
+  product: { name: 'Cờ Chill', url: 'https://cochill.vn/' } },
 ```
 
-Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở CoChill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Trống", bộ đếm "đã gắn sản phẩm" tăng lên. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
+Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở Cờ Chill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Chưa xây", bộ đếm "đã gắn sản phẩm" tăng lên. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
 
 Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nhưng giao diện hiện chỉ dùng `name` và `url`.
 

@@ -10,11 +10,11 @@
 
 Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt, trình bày theo kiểu màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là một "chỗ" để sau này gắn với một sản phẩm thật của Thanh. Khung thành phố được dựng trước, sản phẩm được ghép vào sau, từng chỗ một.
 
-**Trạng thái (01/12/2026):** bản 1.3. Có 29 công trình bấm được, **đã gắn 5 sản phẩm**: CoChill, Khoa học 12, Quote Sim, Dual Face, The Oval. Giờ và thời tiết chạy theo thời gian thực. Bản tin đọc từ file `news/today.json` (hiện là bản tin mẫu).
+**Trạng thái (01/12/2026):** bản 1.3. Có 29 công trình bấm được, **đã gắn 5 sản phẩm**: Cờ Chill, Khoa học 12, Quote Sim, Dual Face, The Oval. Giờ và thời tiết chạy theo thời gian thực. Bản tin đọc từ file `news/today.json` (hiện là bản tin mẫu).
 
 ## Ý tưởng
 
-Thành phố kiểu châu Âu nằm trong một thung lũng nhìn ra biển. Phía bắc là đồng lúa và làng quê Việt Nam nằm dưới chân núi, không sát phố. Hai bên là núi chạy ra tới biển. Ngoài khơi có quần đảo đá vôi, làng chài và đảo nghỉ dưỡng. Mỗi công trình sau này sẽ dẫn tới một sản phẩm cụ thể, ví dụ CoChill đặt trong một quán cà phê dạy cờ.
+Thành phố kiểu châu Âu nằm trong một thung lũng nhìn ra biển. Phía bắc là đồng lúa và làng quê Việt Nam nằm dưới chân núi, không sát phố. Hai bên là núi chạy ra tới biển. Ngoài khơi có quần đảo đá vôi, làng chài và đảo nghỉ dưỡng. Mỗi công trình sau này sẽ dẫn tới một sản phẩm cụ thể, ví dụ Cờ Chill đặt trong một quán cà phê dạy cờ.
 
 Vùng xem được chỉ bao quanh các công trình: mép nào của bản đồ cũng có một công trình cách mép đúng 5 đơn vị. Bên ngoài vùng đó chỉ còn núi và biển làm nền, camera không đi ra đó được.
 

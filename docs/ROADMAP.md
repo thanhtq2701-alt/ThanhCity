@@ -1,6 +1,6 @@
 # Lộ trình
 
-Kế hoạch dài hạn của Thanh's City. Hiện trạng: bản 1.3.0, 5 trong 29 công trình đã gắn sản phẩm (CoChill, Khoa học 12, Quote Sim, Dual Face, The Oval).
+Kế hoạch dài hạn của Thanh's City. Hiện trạng: bản 1.3.0, 5 trong 29 công trình đã gắn sản phẩm (Cờ Chill, Khoa học 12, Quote Sim, Dual Face, The Oval).
 
 Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (cách gắn sản phẩm), [FEATURES.md](FEATURES.md) (29 công trình).
 
@@ -28,8 +28,8 @@ Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùn
 ## 3. Mục tiêu tới tháng 6/2027
 
 - Khoảng **20–30 sản phẩm** đã gắn vào thành phố.
-- Trong đó **2–3 sản phẩm lớn có người dùng thật**, CoChill là sản phẩm đầu tiên.
-- Các chỗ còn lại hiện "chưa xây". Giao diện hiện đang ghi "Trống" cho công trình chưa có sản phẩm.
+- Trong đó **2–3 sản phẩm lớn có người dùng thật**, Cờ Chill là sản phẩm đầu tiên.
+- Các chỗ còn lại hiện "Chưa xây" (giao diện đã ghi như vậy cho công trình chưa có sản phẩm).
 
 ## 4. Việc kỹ thuật để sau
 

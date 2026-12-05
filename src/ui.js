@@ -96,7 +96,7 @@ export class UI {
       g.innerHTML = `<h4><i></i>${esc(c.name)}</h4>`;
       for (const p of items) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
-        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${p.lot.product ? ' on' : ''}">${p.lot.product ? esc(p.lot.product.name) : 'Trống'}</span>`;
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${p.lot.product ? ' on' : ''}">${p.lot.product ? esc(p.lot.product.name) : 'Chưa xây'}</span>`;
         b.addEventListener('click', () => { this._call('pick', p.lot.id); this.togglePanel('places', false); });
         g.appendChild(b);
       }
@@ -195,7 +195,7 @@ export class UI {
     const slot = $('#lt-slot'), prod = p && p.lot.product;
     slot.hidden = !p; slot.className = prod ? 'slot has' : 'slot';
     if (prod) slot.innerHTML = `<a href="${esc(safeUrl(prod.url))}" target="_blank" rel="noopener">${icon('square-play')}Mở ${esc(prod.name)}</a>`;
-    else slot.innerHTML = `${icon('info')}<span><b>Chưa gắn sản phẩm.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
+    else slot.innerHTML = `${icon('info')}<span><b>Chưa xây.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
     const touring = !!tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
     document.body.classList.add('has-lower');

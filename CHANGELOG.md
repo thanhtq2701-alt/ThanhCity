@@ -13,6 +13,8 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 - Quy trình: mọi thay đổi đều qua pull request, không đẩy thẳng lên `main` (`CLAUDE.md`, `docs/DEPLOY.md`). Quay lại bản cũ cũng bằng `git revert` trên nhánh mới rồi qua pull request.
 - `CLAUDE.md`: quy ước tiêu đề commit và PR (tiếng Anh, nói đúng thay đổi, không đặt theo số phiên bản, không ghi tên Claude).
+- Công trình chưa có sản phẩm ghi "Chưa xây" ở danh sách, thẻ và màn hình dự phòng (trước đây là "Trống" và "Chưa gắn sản phẩm").
+- Tên sản phẩm ở Quảng trường: "CoChill" đổi thành "Cờ Chill", đúng tên trên trang của sản phẩm. Link giữ nguyên.
 
 ## [1.3.0] - 2026-12-01
 

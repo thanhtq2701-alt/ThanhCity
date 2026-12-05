@@ -44,7 +44,7 @@ function noGL() {
     const items = LOTS.filter((l) => l.cat === k && l.click !== false); if (!items.length) return '';
     return `<div class="pgroup" style="--c:${c.color}"><h4><i></i>${esc(c.name)}</h4>` + items.map((l) =>
       `<div class="pitem" style="--c:${c.color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(l.name)}</b><br><small>${esc(l.desc)}</small></span>` +
-      (l.product ? `<a class="pstate on" href="${esc(safeUrl(l.product.url))}" target="_blank" rel="noopener">${esc(l.product.name)}</a>` : '<span class="pstate">Trống</span>') + '</div>').join('') + '</div>';
+      (l.product ? `<a class="pstate on" href="${esc(safeUrl(l.product.url))}" target="_blank" rel="noopener">${esc(l.product.name)}</a>` : '<span class="pstate">Chưa xây</span>') + '</div>').join('') + '</div>';
   }).join('');
 }
 
