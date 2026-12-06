@@ -37,7 +37,8 @@ Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùn
 - **Trang chưa mượt trên máy yếu:**
   1. Đã đo (05/12/2026, Intel Iris Xe, cửa sổ 1440×900): mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16. Nguyên nhân chính là số lần vẽ mỗi khung hình (khoảng 890 lần, kể cả bóng đổ). Chi tiết trong [ARCHITECTURE.md](ARCHITECTURE.md), mục 6.
   2. Đã sửa (05/12/2026): ở chế độ "Tự động", card Intel (trừ Intel Arc) bắt đầu ở mức Thấp, không còn giật khoảng 15 giây đầu rồi mới tự hạ.
-  3. Việc tiếp theo (Thanh đã duyệt): gộp các vật đứng yên trên toàn thành phố để giảm số lần vẽ.
+  3. Đã làm (06/12/2026): gộp các vật đứng yên trên toàn thành phố. Số lần vẽ mỗi khung hình ở mức Thấp từ 893 còn 459; mức Thấp lên khoảng 38–40 hình mỗi giây, mức Vừa gần như không đổi (khoảng 15).
   4. Tỉ lệ điểm ảnh (pixel ratio): mức Vừa đã giới hạn 1,5x, mức Thấp 1x; chỉ mức Cao còn 2x.
+  5. Ý cho sau (chưa duyệt): gộp tiếp khoảng 190 khối có hoạt ảnh (tua-bin điện gió, trò chơi, đồng lúa…); làm phần hậu kỳ ở mức Vừa nhẹ hơn, vì mức này nghẽn ở card đồ hoạ chứ không ở số lần vẽ.
 
   Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.

@@ -1261,7 +1261,8 @@ function seaDecor(scene) {
 
 // ---- gộp các khối đứng yên của một công trình theo vật liệu để giảm số lần vẽ (chạy mượt hơn khi thu nhỏ)
 // Khối nào bị hoạt ảnh di chuyển thì tự phát hiện bằng cách chạy thử hoạt ảnh ở vài thời điểm, rồi giữ nguyên khối đó.
-function mergeStatic(g, fns) {
+// Có defer: chưa gộp ngay mà ghi các khối đứng yên vào defer, để mergeCity gộp chung cho cả thành phố.
+function mergeStatic(g, fns, defer = null) {
   g.updateMatrixWorld(true);
   const all = []; g.traverse((o) => all.push(o));
   const snap = new Map(all.map((o) => [o, o.matrixWorld.clone()])), moving = new Set();
@@ -1275,7 +1276,8 @@ function mergeStatic(g, fns) {
     for (const f of fns) f(0, 0); g.updateMatrixWorld(true);
   }
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), groups = new Map(), glowing = new Set([...night.windows, ...night.lamps, ...night.glow]);
-  for (const o of all) {
+  const list = all.flatMap((o) => o.isMesh && !o.isInstancedMesh && !moving.has(o) && Array.isArray(o.material) && !o.userData.noMerge && o.visible ? splitByMaterial(o) : [o]);
+  for (const o of list) {
     if (!o.isMesh || o.isInstancedMesh || moving.has(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge || !o.visible) continue;
     let anc = o.parent, skip = false; while (anc && anc !== g) { if (moving.has(anc)) { skip = true; break; } anc = anc.parent; } if (skip) continue;
     const m = o.material, geo = o.geometry;
@@ -1285,6 +1287,29 @@ function mergeStatic(g, fns) {
       : ['M', m.uuid, o.castShadow, o.receiveShadow, !!geo.index, Object.keys(geo.attributes).sort().join(',')].join('|');
     if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
   }
+  if (defer) { for (const [key, list] of groups) for (const o of list) defer.push([key, o]); return; }
+  mergeGroups(groups, inv, g);
+}
+// khối nhiều vật liệu (nhà có cửa sổ, biển tên): mỗi mặt là một lần vẽ riêng. Tách thành mỗi vật liệu một khối để gộp được.
+function splitByMaterial(o) {
+  const src = o.geometry, idx = src.index; if (!idx || !src.groups.length) return [o];
+  const byMat = new Map();
+  for (const gr of src.groups) { const m = o.material[gr.materialIndex]; if (!byMat.has(m)) byMat.set(m, []); const ids = byMat.get(m); for (let i = gr.start; i < gr.start + gr.count; i++) ids.push(idx.getX(i)); }
+  const parts = [...byMat].map(([m, ids]) => {
+    const ge = new THREE.BufferGeometry(); for (const k of Object.keys(src.attributes)) ge.setAttribute(k, src.attributes[k]); ge.setIndex(ids);
+    const part = new THREE.Mesh(ge, m); part.position.copy(o.position); part.quaternion.copy(o.quaternion); part.scale.copy(o.scale);
+    part.castShadow = o.castShadow; part.receiveShadow = o.receiveShadow; o.parent.add(part); part.updateMatrixWorld(true); return part;
+  });
+  o.parent.remove(o); return parts;
+}
+// ---- gộp tiếp các khối đứng yên của mọi công trình và cây cầu: cùng vật liệu thì cả thành phố chỉ một lần vẽ
+// Chạy sau khi đã tính vùng bấm và điểm neo nhãn từ khung bao của từng công trình.
+function mergeCity(scene, list) {
+  scene.updateMatrixWorld(true);
+  const groups = new Map(); for (const [key, o] of list) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o); }
+  mergeGroups(groups, new THREE.Matrix4().copy(scene.matrixWorld).invert(), scene);
+}
+function mergeGroups(groups, inv, g) {
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   for (const [key, list] of groups) {
     if (list.length < 2) continue;
@@ -1374,7 +1399,7 @@ export async function buildWorld(scene, progress = () => {}) {
   ambient.push((t) => { const w = 0.6 + SWAY.wind.value; seaMat.normalMap.offset.set(t * 0.0035 * w, t * 0.0021 * w); riverMat.normalMap.offset.set(0, -t * 0.08); });
 
   await step(0.34, 'Trải đường và cầu');
-  const pickables = [];
+  const pickables = [], cityStatic = [];
   for (const l of LOTS) { const [x, z] = lotPos(l); markRect(x, z, l.fp[0], l.fp[1], 0, 0.8); }
   const rm = (cl) => { const m = new THREE.MeshStandardMaterial({ color: cl, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); surfaces.roads.push(m); return m; };
   const roadMat = { street: rm('#BDB2A0'), avenue: rm('#B3A894'), promenade: rm('#E4D8C0'), lane: rm('#CFCAC0') };
@@ -1388,6 +1413,7 @@ export async function buildWorld(scene, progress = () => {}) {
       const len = Math.hypot(b.x - a.x, b.z - a.z) + 1.5, bg = new THREE.Group(); bg.position.set((a.x + b.x) / 2, deck, (a.z + b.z) / 2); bg.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); scene.add(bg);
       box(bg, r.w + 0.7, 0.6, len, '#C8BCA6', 0, -0.55, 0); for (const e of [-1, 1]) box(bg, r.w + 0.7, 3, 1.2, '#B5A992', 0, -3.4, e * (len / 2 - 0.4));
       for (const sd of [-1, 1]) { box(bg, 0.3, 0.55, len, '#D4C9B4', sd * (r.w / 2 + 0.25), 0, 0); const arch = new THREE.Mesh(new THREE.TorusGeometry(len / 2 - 0.9, 0.35, 6, 18, Math.PI), mat('#B5A992')); arch.rotation.y = Math.PI / 2; arch.rotation.x = Math.PI; arch.position.set(sd * (r.w / 2 + 0.2), -0.35, 0); bg.add(shadow(arch)); }
+      mergeStatic(bg, [], cityStatic);
       i = j;
     }
     scene.add(ribbon(ss, r.w, roadMat[r.kind]));
@@ -1410,7 +1436,7 @@ export async function buildWorld(scene, progress = () => {}) {
     g.position.set(x, y, z); g.rotation.y = l.ry || 0; scene.add(g); g.updateMatrixWorld(true);
     if (!free) plinth(g, l.fp[0] + 0.3, l.fp[1] + 0.3);
     const before = ambient.length, focus = B[l.build](g, x, z, l) || g;
-    mergeStatic(g, ambient.slice(before));
+    mergeStatic(g, ambient.slice(before), cityStatic);
     if (l.click !== false) pickables.push({ lot: l, group: g, focus });
   }
 
@@ -1446,11 +1472,12 @@ export async function buildWorld(scene, progress = () => {}) {
     const bb = new THREE.Box3().setFromObject(p.focus), size = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
     if (p.focus === p.group && !FREE_LOTS.has(p.lot.build)) bb.min.y = Math.max(bb.min.y, p.group.position.y - 0.2);
     const hs2 = new THREE.Vector3(Math.max(size.x, 4), Math.max(bb.max.y - bb.min.y, 2), Math.max(size.z, 4)), hc = new THREE.Vector3(ctr.x, (bb.max.y + bb.min.y) / 2, ctr.z);
-    const hit = new THREE.Mesh(BOX, hitMat); hit.scale.copy(hs2); hit.position.copy(hc); hit.userData.lot = p.lot; hit.userData.noAO = true; scene.add(hit);
+    const hit = new THREE.Mesh(BOX, hitMat); hit.scale.copy(hs2); hit.position.copy(hc); hit.userData.lot = p.lot; hit.userData.noAO = true; hit.visible = false; scene.add(hit);   // ẩn: không tốn lần vẽ, tia bấm chọn vẫn trúng
     const [lx, lz] = lotPos(p.lot);
     p.hit = hit; p.top = new THREE.Vector3(ctr.x, bb.max.y + 0.6, ctr.z); p.center = new THREE.Vector3(lx, p.group.position.y, lz);
     p.radius = Math.max(p.lot.fp[0], p.lot.fp[1]) / 2; p.height = bb.max.y - p.group.position.y;
   }
+  mergeCity(scene, cityStatic);
   await step(0.92, 'Thắp đèn');
   return { pickables, sea: seaMat };
 }
