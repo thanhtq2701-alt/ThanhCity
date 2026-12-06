@@ -13,6 +13,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Góc trên trái | Logo **Thanh's City** | Số công trình và số chỗ đã gắn sản phẩm |
 | Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
 | Dưới logo | **Phát bản tin** | Bản tin hôm nay: thời tiết thật, rồi từng việc trong `news/today.json` |
+| Dưới logo | **Giới thiệu** | Giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (bấm để mở ở tab mới) |
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
 | Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
 | Cạnh đồng hồ | Nhà, Cài đặt | Về toàn cảnh; chỉnh chất lượng, nhãn, chớp sáng |
@@ -21,7 +22,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
 | Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |
 
-Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ; dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
+Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ và nút **Giới thiệu** chỉ còn biểu tượng; dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
 
 ## 2. Trực tiếp và mô phỏng
 
