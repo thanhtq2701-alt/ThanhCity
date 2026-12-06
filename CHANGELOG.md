@@ -10,6 +10,9 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `CLAUDE.md`: mục "Việc đang dở".
 - Nút **Giới thiệu** cạnh "Các điểm" và "Phát bản tin": bảng giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (tự lấy từ trường `product` trong `src/lots.js`, bấm để mở ở tab mới). Nội dung sửa trong file mới `src/about.js`. Email lưu hai mảnh, chỉ ghép lúc trang chạy. Màn hình không có WebGL cũng hiện phần này. Dưới 900 px nút chỉ còn biểu tượng.
 - `tests/test_full.py`: 7 bài kiểm bảng Giới thiệu (mở, đóng, liên kết an toàn, không lộ nguyên địa chỉ email trong file, điện thoại, không WebGL); kiểm tra đè khung tính cả nút mới. Tổng 106 bài.
+- Biểu tượng tab: logo góc trái, build nhúng thẳng vào trang dạng SVG (trước đây trang không có biểu tượng, `/favicon.ico` báo 404).
+- Ảnh xem trước khi chia sẻ link (Facebook, Zalo, X): thẻ `og:` và `twitter:card` trong `src/index.template.html`; build chép `docs/images/hero.jpg` thành `dist/preview.jpg`. Thay ảnh khác cỡ thì sửa cả `og:image:width`, `og:image:height`.
+- `tests/test_full.py`: 2 bài kiểm biểu tượng tab và thẻ chia sẻ (ảnh có thật, đúng kích thước khai báo). Tổng 108 bài.
 
 ### Thay đổi
 

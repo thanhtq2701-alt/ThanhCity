@@ -260,7 +260,7 @@ with sync_playwright() as p:
         check('C4 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
         pg.close()
     if part in ('all', 'D'):
-        # ---------- D: liên kết sâu, giảm chuyển động, sản phẩm, mất mạng ----------
+        # ---------- D: liên kết sâu, giảm chuyển động, sản phẩm, mất mạng, biểu tượng tab, thẻ chia sẻ ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce#benh-vien', viewport={'width': 1440, 'height': 900}); pg.wait_for_timeout(1500)
         check('D1 ?reduce bỏ intro bay', pg.evaluate("document.getElementById('intro').hidden"))
         pg.wait_for_function("__city.state.selected && __city.state.selected.lot.id === 'benh-vien'", timeout=60000)
@@ -286,6 +286,17 @@ with sync_playwright() as p:
         check('D9 bản tin khi không có số liệu: bỏ qua phần thời tiết', pg.evaluate("__city.tour.steps.map(s => s.kind).includes('weather')") is False)
         pg.evaluate("__city.stopTour(false)")
         check('D10 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        fav = pg.evaluate("""async () => { const l = document.querySelectorAll('link[rel=icon]'); if (l.length !== 1) return [l.length, '', 0];
+          const img = new Image(); img.src = l[0].href; try { await img.decode(); } catch { return [1, l[0].href.slice(0, 40), 0]; }
+          return [1, l[0].href.slice(0, 40), img.naturalWidth]; }""")
+        check('D11 biểu tượng tab: đúng một thẻ, SVG nhúng sẵn, mở được', fav[0] == 1 and fav[1].startswith('data:image/svg+xml,') and fav[2] > 0, str(fav))
+        og = pg.evaluate("""async () => { const m = (k) => (document.querySelector(`meta[property="${k}"], meta[name="${k}"]`) || {}).content || '';
+          const img = new Image(); img.src = 'preview.jpg'; let size = [0, 0]; try { await img.decode(); size = [img.naturalWidth, img.naturalHeight]; } catch {}
+          return { title: m('og:title'), desc: m('og:description'), alt: m('og:image:alt'), card: m('twitter:card'), url: m('og:url'), image: m('og:image'),
+            meta: [+m('og:image:width'), +m('og:image:height')], size }; }""")
+        check('D12 thẻ chia sẻ: đủ chữ, địa chỉ https đầy đủ, dist/preview.jpg có thật và đúng kích thước khai báo',
+              og['title'] and og['desc'] and og['alt'] and og['card'] == 'summary_large_image' and og['url'].startswith('https://')
+              and og['image'].startswith('https://') and og['image'].endswith('/preview.jpg') and og['size'][0] > 0 and og['size'] == og['meta'], str(og))
         pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
