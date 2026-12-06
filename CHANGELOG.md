@@ -15,6 +15,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `CLAUDE.md`: quy ước tiêu đề commit và PR (tiếng Anh, nói đúng thay đổi, không đặt theo số phiên bản, không ghi tên Claude).
 - Công trình chưa có sản phẩm ghi "Chưa xây" ở danh sách, thẻ và màn hình dự phòng (trước đây là "Trống" và "Chưa gắn sản phẩm").
 - Tên sản phẩm ở Quảng trường: "CoChill" đổi thành "Cờ Chill", đúng tên trên trang của sản phẩm. Link giữ nguyên.
+- Chất lượng "Tự động": máy có card đồ hoạ Intel (trừ Intel Arc) bắt đầu ở mức Thấp thay vì Vừa. Đo trên Intel Iris Xe (cửa sổ 1440×900, 05/12/2026): mức Vừa chỉ được khoảng 13–16 hình mỗi giây, trang giật khoảng 15 giây rồi mới tự hạ xuống Thấp.
 
 ## [1.3.0] - 2026-12-01
 
