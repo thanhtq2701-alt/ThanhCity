@@ -32,6 +32,7 @@ src/*.gen.js           TỰ SINH khi build (không nằm trong git)
 tests/                 test_full.py, test_shots.py (Playwright, Python); fixtures/ là số liệu GIẢ
 tools/                 build.mjs (build), check_layout.mjs (kiểm tra bố cục)
 dist/index.html        kết quả build (không nằm trong git; Render tự build)
+dist/preview.jpg       ảnh xem trước khi chia sẻ link, build chép từ docs/images/hero.jpg
 ```
 
 Các script trong `tools/` được chạy từ thư mục gốc qua `npm run ...`: `import` dùng `../src/...`, còn đường dẫn đọc/ghi file tính từ thư mục gốc.

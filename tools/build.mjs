@@ -1,8 +1,8 @@
 // Đóng gói thành một file HTML tự chứa (mở trực tiếp bằng trình duyệt, không cần server, không cần mạng).
-// Cách dùng (chạy từ thư mục gốc của dự án): npm run build   ->  dist/index.html
+// Cách dùng (chạy từ thư mục gốc của dự án): npm run build   ->  dist/index.html, kèm dist/preview.jpg (ảnh xem trước khi chia sẻ link)
 // Mọi đường dẫn đọc/ghi file bên dưới tính từ thư mục gốc (nơi npm chạy), không phải từ tools/.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { LOTS } from '../src/lots.js';
 import { ABOUT } from '../src/about.js';
 
@@ -65,10 +65,19 @@ const face = (family, file, w, sub) => `@font-face{font-family:"${family}";font-
 for (const w of [400, 600, 700]) for (const sub of ['vietnamese', 'latin']) fonts += face('Be Vietnam Pro', `assets/fonts/be-vietnam-pro-${sub}-${w}-normal.woff2`, w, sub);
 for (const w of [500, 600, 700]) for (const sub of ['vietnamese', 'latin']) fonts += face('Barlow Condensed', `node_modules/@fontsource/barlow-condensed/files/barlow-condensed-${sub}-${w}-normal.woff2`, w, sub);
 
-const html = readFileSync('src/index.template.html', 'utf8')
+// 4) biểu tượng tab: lấy logo góc trái trong khung trang, nhúng thẳng vào trang dạng data URI (không cần file favicon riêng)
+const tpl = readFileSync('src/index.template.html', 'utf8');
+const logo = tpl.match(/<div class="logo" aria-hidden="true">\s*(<svg\b[\s\S]*?<\/svg>)/);
+if (!logo) throw new Error('logo');
+const favicon = 'data:image/svg+xml,' + encodeURIComponent(logo[1].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/>\s+</g, '><'));
+
+const html = tpl
+  .replace('/*FAVICON*/', () => favicon)
   .replace('/*FONTS*/', () => fonts)
   .replace('/*CSS*/', () => readFileSync('src/ui.css', 'utf8'))
   .replace('/*JS*/', () => js);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
+// 5) ảnh xem trước khi chia sẻ link (Facebook, Zalo, X): mạng xã hội không đọc được ảnh nhúng, cần một file có địa chỉ thật
+copyFileSync('docs/images/hero.jpg', 'dist/preview.jpg');
 console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' KB');

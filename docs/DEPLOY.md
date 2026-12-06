@@ -1,6 +1,6 @@
 # Đưa lên mạng
 
-Trang được build thành một file `dist/index.html` và đưa lên Render dưới dạng Static Site. Thư mục `dist/` không nằm trong git: Render tự build lại từ mã nguồn mỗi lần có commit mới.
+Trang được build thành một file `dist/index.html` (kèm `dist/preview.jpg`, ảnh xem trước khi chia sẻ link) và đưa lên Render dưới dạng Static Site. Thư mục `dist/` không nằm trong git: Render tự build lại từ mã nguồn mỗi lần có commit mới.
 
 Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (luồng build), [NEWS.md](NEWS.md) (bản tin hằng ngày).
 
@@ -22,6 +22,8 @@ Không sửa thử trực tiếp trên bản đang chạy.
 ## 2. Cài đặt Render
 
 **Render (Static Site):** Build Command `npm install && npm run build`, Publish Directory `dist`.
+
+**Ảnh xem trước khi chia sẻ link:** Render đăng cả thư mục `dist/`, nên `preview.jpg` có ở `https://thanhcity.onrender.com/preview.jpg`. Muốn đổi ảnh thì thay `docs/images/hero.jpg` (khác cỡ thì sửa cả `og:image:width`, `og:image:height` trong `src/index.template.html`). Facebook giữ bản xem trước cũ một thời gian: sau khi deploy, mở Sharing Debugger của Facebook (https://developers.facebook.com/tools/debug/), dán địa chỉ trang và bấm "Scrape Again".
 
 **Phiên bản Node:** dự án dùng Node 26 (LTS). File `.nvmrc` chỉ ghi số bản chính `26`, nên Render và CI tự lấy bản vá mới nhất của dòng 26. Trường `engines` trong `package.json` cho phép `>=22 <27` (có giới hạn trên, vì tài liệu Render cảnh báo khoảng không có giới hạn trên sẽ luôn lấy bản Node mới nhất). Theo tài liệu Render (https://render.com/docs/node-version), Render đọc phiên bản theo thứ tự: biến môi trường `NODE_VERSION` trên Dashboard, file `.node-version`, file `.nvmrc`, rồi `engines` trong `package.json`. Nếu không ghi gì, Render dùng bản mặc định của nó (24.22.1 với dịch vụ tạo từ 21/10/2026).
 

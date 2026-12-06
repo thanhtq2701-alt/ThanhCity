@@ -35,9 +35,10 @@ tests/
   test_shots.py        chụp 8 khung cảnh
   fixtures/            số liệu thời tiết GIẢ, chỉ dùng cho kiểm thử
 tools/
-  build.mjs            kiểm tra bản tin, đóng gói mọi thứ thành một file HTML
+  build.mjs            kiểm tra bản tin, đóng gói mọi thứ thành một file HTML, chép ảnh xem trước
   check_layout.mjs     kiểm tra công trình có đè lên đường, sông, biển không
 dist/index.html        kết quả build (không đưa vào git, Render tự build)
+dist/preview.jpg       ảnh xem trước khi chia sẻ link, build chép từ docs/images/hero.jpg
 ```
 
 Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm run ...`. Lệnh `import` trong đó dùng đường dẫn tương đối tới file (`../src/...`), còn mọi đường dẫn đọc/ghi file (`news/today.json`, `src/...`, `assets/fonts/...`, `node_modules/...`, `dist/`) tính từ thư mục gốc.
@@ -50,7 +51,9 @@ Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm 
 2. **Biểu tượng:** lấy từ gói `lucide-static` (giấy phép ISC), chỉ những biểu tượng giao diện dùng và những biểu tượng khai báo trong `src/lots.js` và `src/about.js`. Bỏ `width`, `height`, `class` ở thẻ `<svg>` gốc rồi ghi ra `src/icons.gen.js`.
 3. **Mã:** esbuild đóng gói `src/main.js` (kèm Three.js và hai file `.gen.js`) thành một khối IIFE đã thu gọn, đích ES2020, bỏ chú thích giấy phép trong mã (toàn văn giấy phép nằm ở `licenses/`).
 4. **Phông chữ:** nhúng thẳng vào CSS dạng base64: Be Vietnam Pro từ `assets/fonts/`, Barlow Condensed từ gói `@fontsource/barlow-condensed`; mỗi phông có bản chữ Việt và bản Latin.
-5. **Ghép trang:** thay ba chỗ `/*FONTS*/`, `/*CSS*/` (nội dung `src/ui.css`), `/*JS*/` trong `src/index.template.html`, ghi ra `dist/index.html`.
+5. **Biểu tượng tab:** lấy SVG logo góc trái (`<div class="logo">` trong `src/index.template.html`), thêm `xmlns`, mã hoá thành `data:image/svg+xml,...`. Đổi logo thì biểu tượng tab đổi theo; không tìm thấy logo thì build dừng.
+6. **Ghép trang:** thay bốn chỗ `/*FAVICON*/`, `/*FONTS*/`, `/*CSS*/` (nội dung `src/ui.css`), `/*JS*/` trong `src/index.template.html`, ghi ra `dist/index.html`.
+7. **Ảnh xem trước:** chép `docs/images/hero.jpg` thành `dist/preview.jpg`. Facebook, Zalo, X không đọc được ảnh nhúng trong trang nên ảnh này phải là file riêng; thẻ `og:image` trong `src/index.template.html` trỏ tới `https://thanhcity.onrender.com/preview.jpg`. Thay ảnh khác cỡ thì sửa cả `og:image:width`, `og:image:height` (bài D12 trong `tests/test_full.py` báo lỗi nếu lệch).
 
 Không bao giờ sửa tay `dist/` hay `src/*.gen.js`: lần build sau sẽ ghi đè.
 
@@ -82,7 +85,7 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 
 ## 5. Kỹ thuật
 
-- **Một file HTML khoảng 1 MB**, gồm cả Three.js 0.170, phông chữ và biểu tượng. Mở trực tiếp được, không cần server. Lần gọi mạng duy nhất là xin số liệu thời tiết từ Open-Meteo. Không dùng cookie, không theo dõi người dùng.
+- **Một file HTML khoảng 1 MB**, gồm cả Three.js 0.170, phông chữ, biểu tượng và biểu tượng tab. Mở trực tiếp được, không cần server. Riêng ảnh xem trước khi chia sẻ link (`dist/preview.jpg`) là file thứ hai, chỉ mạng xã hội đọc, trang không cần tới. Lần gọi mạng duy nhất là xin số liệu thời tiết từ Open-Meteo. Không dùng cookie, không theo dõi người dùng.
 - **Cần WebGL 2.** Máy không có WebGL 2 sẽ thấy danh sách 29 công trình dạng chữ, kèm phần giới thiệu và liên hệ.
 - **Đồng lúa liền mạch:** màu lúa non, lúa xanh, lúa chín vẽ thẳng lên mặt đất bằng các vạt màu mềm, không chia ô. Cây lúa ở cánh đồng số 19 mọc tự nhiên, không theo hàng lối, và lấy đúng màu mặt đất chỗ nó mọc nên không lộ đường ranh.
 - **Đảo đá vôi:** dáng lấy theo Piaynemo, Wayag (Raja Ampat) và Hạ Long, Lan Hạ. Có bốn dáng (vòm thấp, tổ ong, tháp, trụ đá nhỏ); đảo lớn ghép thêm một hai khối phụ nên có nhiều đỉnh. Chân đảo bị sóng khoét lõm vào, vách có rãnh dọc và gờ ngang, rừng phủ phần lớn đảo, đá lộ thành mảng trên vách dốc. Vòm cây và vệt nước chảy trên đá được vẽ trong shader theo toạ độ thế giới, ở xa thì tắt dần để không nhiễu hạt. Quanh chân đảo có vùng nước nông xanh ngọc mờ dần ra ngoài.
