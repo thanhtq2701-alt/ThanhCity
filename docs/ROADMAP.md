@@ -34,9 +34,10 @@ Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùn
 ## 4. Việc kỹ thuật để sau
 
 - **Núi còn thô**, sửa sau.
-- **Nếu trang giật trên máy yếu:**
-  1. Đo hiệu năng thật: fps và `renderer.info` ở cả ba mức chất lượng (`?q=high`, `?q=medium`, `?q=low`).
-  2. Tự hạ chất lượng khi máy chậm. Trang đã có sẵn cơ chế này ở chế độ "Tự động" (đo fps rồi hạ mức), cần xem lại nó có đủ không.
-  3. Giới hạn tỉ lệ điểm ảnh (pixel ratio) tối đa 1.5.
+- **Trang chưa mượt trên máy yếu:**
+  1. Đã đo (05/12/2026, Intel Iris Xe, cửa sổ 1440×900): mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16. Nguyên nhân chính là số lần vẽ mỗi khung hình (khoảng 890 lần, kể cả bóng đổ). Chi tiết trong [ARCHITECTURE.md](ARCHITECTURE.md), mục 6.
+  2. Đã sửa (05/12/2026): ở chế độ "Tự động", card Intel (trừ Intel Arc) bắt đầu ở mức Thấp, không còn giật khoảng 15 giây đầu rồi mới tự hạ.
+  3. Việc tiếp theo (Thanh đã duyệt): gộp các vật đứng yên trên toàn thành phố để giảm số lần vẽ.
+  4. Tỉ lệ điểm ảnh (pixel ratio): mức Vừa đã giới hạn 1,5x, mức Thấp 1x; chỉ mức Cao còn 2x.
 
-  Đề xuất trước, chờ Thanh duyệt rồi mới sửa.
+  Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.

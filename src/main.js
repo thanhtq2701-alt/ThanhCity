@@ -94,7 +94,7 @@ async function start() {
   const gpuName = (() => { try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch { return ''; } })();
   const autoTier = () => { const touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 700, cores = navigator.hardwareConcurrency || 4;
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName) || touch || small) return 'low';
-    if (/intel/i.test(gpuName) && !/\barc\b/i.test(gpuName)) return 'medium';
+    if (/intel/i.test(gpuName) && !/\barc\b/i.test(gpuName)) return 'low';
     return cores <= 4 ? 'medium' : 'high'; };
   const applyQuality = (tier) => { state.tier = tier; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
   const qp = params.get('q'); if (['high', 'medium', 'low'].includes(qp)) state.quality = qp;

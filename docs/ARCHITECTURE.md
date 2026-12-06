@@ -97,7 +97,7 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
   | Vừa | 1,5x | 2048 | Không | Có | 4x | 70% |
   | Thấp | 1x | 1024 | Không | Không | Không | 45% |
 
-  Mặc định là **Tự động**: chọn mức theo card đồ họa, và nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp thì tự hạ một mức (chỉ hạ, không tự nâng).
+  Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp thì tự hạ một mức (chỉ hạ, không tự nâng).
 - **Tôn trọng "giảm chuyển động" của hệ điều hành:** bỏ đoạn bay mở đầu, tắt chớp, cây, mây, vòng quay, thuyền đứng yên, mưa rơi chậm.
 
 ### Tham số trên đường dẫn
@@ -123,9 +123,11 @@ Mặc định test vẽ bằng CPU (SwiftShader), rất chậm trên laptop và 
 
 **Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật. Ngày 01/12/2026 chạy thêm trên Windows bằng card đồ hoạ thật (Intel Iris Xe, Direct3D 11, chế độ `GPU=1`): đạt đủ 99/99 bài, hết dưới 2 phút. Đây là test tự động, chưa phải đo tốc độ khi người xem mở trang.
 
+Ngày 05/12/2026 đo tốc độ trong cửa sổ Chrome thật 1440×900 trên Intel Iris Xe: mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16; mức Cao chỉ đo ở chế độ không cửa sổ, khoảng 9. Nguyên nhân chính: mỗi khung hình vẽ khoảng 890 lần (cảnh và bóng đổ); ở mức Vừa và Cao, phần hậu kỳ (quầng sáng, khử răng cưa) còn nặng thêm với card tích hợp. Cùng ngày thử nhanh bằng Playwright trên WebKit 27.2 (máy tính và giả lập iPhone 13) và Firefox 159: mở được, các chức năng chính chạy đúng, không có lỗi. Không đo tốc độ trên hai trình duyệt này vì khi chạy không cửa sổ chúng vẽ bằng phần mềm.
+
 ## 7. Giới hạn hiện tại
 
-- **Chưa thử trên Safari hay Firefox, chưa đo tốc độ (fps) trên máy có card đồ họa thật.** Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
+- **Chưa mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe trang chỉ đạt khoảng 20 hình mỗi giây (số đo ở mục 6). Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
 - **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
 - Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.
