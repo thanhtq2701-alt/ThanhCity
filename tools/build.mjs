@@ -4,6 +4,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { LOTS } from '../src/lots.js';
+import { ABOUT } from '../src/about.js';
 
 // 0) bản tin hằng ngày: kiểm tra news/today.json thật kỹ; sai ở đâu thì dừng build và báo đúng chỗ đó
 function loadNews(path = 'news/today.json') {
@@ -37,8 +38,8 @@ writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/t
 // 1) biểu tượng (bộ Lucide, giấy phép ISC): chỉ lấy những cái được dùng
 const UI_ICONS = ['sun', 'moon', 'cloud-sun', 'cloud', 'cloud-rain', 'cloud-lightning', 'cloud-fog', 'wind', 'list', 'play', 'pause', 'skip-back', 'skip-forward', 'x',
   'settings', 'locate-fixed', 'zoom-in', 'zoom-out', 'house', 'map', 'keyboard', 'sunrise', 'sunset', 'clock', 'chevron-left', 'chevron-right', 'info', 'radio', 'square-play', 'eye', 'eye-off',
-  'chevron-down', 'map-pin', 'newspaper', 'thermometer', 'droplets', 'navigation', 'circle-alert', 'cloud-drizzle', 'cloud-snow', 'cloud-hail', 'calendar', 'plane', 'cloud-moon'];
-const names = [...new Set([...UI_ICONS, ...LOTS.map((l) => l.icon)])];
+  'chevron-down', 'map-pin', 'newspaper', 'thermometer', 'droplets', 'navigation', 'circle-alert', 'cloud-drizzle', 'cloud-snow', 'cloud-hail', 'calendar', 'plane', 'cloud-moon', 'user-round'];
+const names = [...new Set([...UI_ICONS, ...LOTS.map((l) => l.icon), ...ABOUT.links.map((c) => c.icon)])];
 const icons = {};
 for (const n of names) {
   let svg = readFileSync(`node_modules/lucide-static/icons/${n}.svg`, 'utf8');

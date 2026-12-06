@@ -28,7 +28,7 @@ def settle(pg, js, ms=10000):
 OVERLAP_JS = """async () => {
   // chờ các hiệu ứng trượt vào chạy xong rồi mới đo (bỏ qua hiệu ứng lặp vô hạn)
   await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
-  const ids = ['brand', 'btn-places', 'btn-tour', 'clock', 'btn-home', 'btn-settings', 'btn-wx', 'timeline', 'minimap', 'lower'];
+  const ids = ['brand', 'btn-places', 'btn-tour', 'btn-about', 'clock', 'btn-home', 'btn-settings', 'btn-wx', 'timeline', 'minimap', 'lower'];
   const vis = (e) => e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const R = ids.map((id) => [id, document.getElementById(id)]).filter(([, e]) => vis(e)).map(([id, e]) => [id, e.getBoundingClientRect()]);
   const bad = [];
@@ -55,7 +55,7 @@ part = sys.argv[1] if len(sys.argv) > 1 else 'all'
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=ARGS)
     if part in ('all', 'A'):
-        # ---------- A: mở đầu, danh sách, 29 thẻ, phím tắt, giờ, thời tiết, cài đặt, bản đồ nhỏ, thu phóng ----------
+        # ---------- A: mở đầu, danh sách, 29 thẻ, phím tắt, giờ, thời tiết, cài đặt, giới thiệu, bản đồ nhỏ, thu phóng ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 1280, 'height': 800})
         check('A1 intro hiện sau khi tải', pg.evaluate("!document.getElementById('intro').hidden && document.body.classList.contains('intro')"))
         pg.evaluate("(() => { const i = document.getElementById('intro'); if (!i.hidden) document.getElementById('intro-skip').click(); })()")   # nút đang chạy hiệu ứng nên bấm bằng mã
@@ -151,6 +151,26 @@ with sync_playwright() as p:
         pg.click('#opt-flash'); check('A29 tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false")); pg.click('#opt-flash')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
         check('A30 Esc đóng cài đặt', pg.evaluate("document.getElementById('settings').hidden"))
+        # giới thiệu và liên hệ: chữ lấy từ src/about.js, sản phẩm từ trường product trong src/lots.js (không ghi cứng ở đây, để sửa nội dung không làm hỏng test)
+        pg.click('#btn-about'); pg.wait_for_timeout(200)
+        ab = pg.evaluate("""() => { const p = document.getElementById('about'), h = [...p.querySelectorAll('h3')];
+          const count = (el) => { let n = 0; for (let e = el && el.nextElementSibling; e && e.tagName === 'A'; e = e.nextElementSibling) n++; return n; };
+          const m = /^Sản phẩm đang chạy \\((\\d+)\\)$/.exec(h[1] ? h[1].textContent : '');
+          return [!p.hidden, document.getElementById('btn-about').getAttribute('aria-expanded'), !!p.querySelector('h2').textContent.trim(), h[0] && h[0].textContent,
+            count(h[0]) > 0, m ? +m[1] : -1, count(h[1]), +document.getElementById('stat-linked').textContent]; }""")
+        check('A30b mở Giới thiệu: Liên hệ ở trên, số sản phẩm khớp số "đã gắn sản phẩm"', ab[:5] == [True, 'true', True, 'Liên hệ', True] and ab[5] == ab[6] == ab[7], str(ab))
+        check('A30c mở bảng thì con trỏ bàn phím vào liên kết đầu', pg.evaluate("document.activeElement === document.querySelector('#about a[href]')"))
+        bad = pg.evaluate("""() => [...document.querySelectorAll('#about a')].map(a => [a.getAttribute('href') || '', a.getAttribute('target'), a.getAttribute('rel') || ''])
+          .filter(([h, t, r]) => !(/^https?:\\/\\//.test(h) ? t === '_blank' && r.includes('noopener') : /^mailto:[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(h) && t === null)).map(([h]) => h)""")
+        check('A30d liên kết an toàn: http(s) mở tab mới kèm noopener, hoặc mailto', not bad, str(bad))
+        mails = pg.evaluate("[...document.querySelectorAll('#about a[href^=\"mailto:\"]')].map(a => a.getAttribute('href').slice(7))")
+        html = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8')
+        check('A30e file HTML không chứa nguyên địa chỉ email (chỉ ghép lúc chạy)', all(m not in html for m in mails), f'{len(mails)} email')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150); s1 = pg.evaluate("[document.getElementById('about').hidden, document.getElementById('btn-about').getAttribute('aria-expanded')]")
+        pg.click('#btn-about'); pg.wait_for_timeout(150); pg.click('#brand'); pg.wait_for_timeout(150); s2 = pg.evaluate("document.getElementById('about').hidden")
+        pg.click('#btn-about'); pg.wait_for_timeout(150); pg.click('#btn-places'); pg.wait_for_timeout(150); s3 = pg.evaluate("[document.getElementById('about').hidden, document.getElementById('places').hidden]")
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        check('A30f đóng Giới thiệu bằng Esc, bấm ra ngoài, hoặc mở Các điểm', s1 == [True, 'false'] and s2 and s3 == [True, False], f'{s1} {s2} {s3}')
         # bản đồ nhỏ
         box = pg.locator('#mm').bounding_box(); tgt0 = pg.evaluate("[__city.rig.target.x, __city.rig.target.z]")
         pg.mouse.click(box['x'] + box['width'] * 0.25, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(100)
@@ -279,6 +299,11 @@ with sync_playwright() as p:
         pg.tap('#btn-wx'); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / 'f_m_weather.png'))
         r = pg.evaluate("(() => { const p = document.getElementById('wxpanel'); const b = p.getBoundingClientRect(); return [!p.hidden, b.left >= 0, b.right <= innerWidth + 1, b.top >= 0]; })()")
         check('M4 nút thời tiết trên điện thoại mở bảng thời tiết gọn trong màn hình', all(r), str(r)); pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.tap('#btn-wx'); pg.wait_for_timeout(200)
+        pg.tap('#btn-about'); pg.wait_for_timeout(400)
+        r = pg.evaluate("""() => { const b = document.getElementById('btn-about'), p = document.getElementById('about'), q = p.getBoundingClientRect();
+          return [getComputedStyle(b.lastElementChild).display === 'none', !!(b.getAttribute('aria-label') || '').trim(), !p.hidden, q.left >= 0, q.right <= innerWidth + 1, q.top >= 0, q.bottom <= innerHeight + 1]; }""")
+        check('M4b nút Giới thiệu chỉ còn biểu tượng (vẫn có tên cho trình đọc màn hình), bảng gọn trong màn hình', all(r), str(r))
+        pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.tap('#btn-about'); pg.wait_for_timeout(200)
         pg.tap('#btn-places'); pg.wait_for_timeout(300); pg.tap('#places .pitem[data-id="tttm"]'); pg.wait_for_timeout(500); pg.wait_for_function('!__city.rig.flying', timeout=90000); pg.wait_for_timeout(400)
         pg.screenshot(path=str(OUT / 'f_m_select.png'))
         check('M5 chọn trên điện thoại', pg.inner_text('#lt-name') == 'Trung tâm thương mại')
@@ -303,6 +328,9 @@ with sync_playwright() as p:
         pg.goto(URL); pg.wait_for_timeout(2500)
         n = pg.evaluate("[document.getElementById('nogl').hidden, document.querySelectorAll('#nogl-list .pitem').length]")
         check('N1 không WebGL → hiện danh sách 29 công trình', n == [False, 29], str(n))
+        ab = pg.evaluate("""() => { const a = document.querySelector('#nogl > .about'); if (!a) return null;
+          return [a.previousElementSibling && a.previousElementSibling.id, a.querySelectorAll('a.pitem').length, [...a.querySelectorAll('a')].every(x => /^(https?:\\/\\/|mailto:)/.test(x.getAttribute('href') || ''))]; }""")
+        check('N1b không WebGL vẫn có khối Giới thiệu dưới danh sách, liên kết an toàn', ab is not None and ab[0] == 'nogl-list' and ab[1] > 0 and ab[2], str(ab))
         pg.screenshot(path=str(OUT / 'f_nogl.png')); check('N2 không lỗi', not logs, str(logs)[:300]); b2.close()
 fails = [r for r in R if not r[1]]
 print(f'\n== {len(R) - len(fails)}/{len(R)} PASS ==')

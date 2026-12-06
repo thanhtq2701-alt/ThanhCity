@@ -1,0 +1,24 @@
+// =====================================================================
+//  GIỚI THIỆU VÀ LIÊN HỆ (bảng mở bằng nút "Giới thiệu")
+//  Sửa ở đây để đổi lời giới thiệu hoặc thêm, bớt, đổi cách liên hệ.
+//  Mục "Sản phẩm đang chạy" tự lấy từ trường product trong lots.js, không sửa ở đây.
+//  name: tên hiển thị; sub: dòng phụ dưới tên; intro: đoạn giới thiệu; note: dòng cuối bảng
+//  links: các cách liên hệ, hiện đúng theo thứ tự trong danh sách
+//    { name: 'GitHub', icon: 'code-xml', url: 'https://...' }  -> url chỉ nhận http:// hoặc https://
+//    { name: 'Email', icon: 'mail', email: ['ten', 'ten-mien.com'] }  -> địa chỉ tách hai mảnh quanh dấu @,
+//      lúc trang chạy mới ghép lại, để máy quét thư rác khó nhặt được địa chỉ từ file
+//  icon: tên biểu tượng (bộ Lucide); Lucide không có logo GitHub, Facebook, Instagram nên dùng biểu tượng chung
+// =====================================================================
+
+export const ABOUT = {
+  name: 'Thanh City',
+  sub: 'Học sinh lớp 12 chuyên Toán · THPT chuyên Hà Nội – Amsterdam',
+  intro: 'Mình tự làm các sản phẩm web và đặt chúng vào thành phố nhỏ này. Mỗi công trình là chỗ dành cho một sản phẩm: chỗ nào đã có thì bấm vào là dùng được ngay, chỗ nào ghi "Chưa xây" thì đang chờ sản phẩm tiếp theo.',
+  links: [
+    { name: 'Email',     icon: 'mail',     email: ['thanhtq2701', 'gmail.com'] },
+    { name: 'GitHub',    icon: 'code-xml', url: 'https://github.com/thanhtq2701-alt' },
+    { name: 'Facebook',  icon: 'globe',    url: 'https://www.facebook.com/tran.quoc.thanh.154157' },
+    { name: 'Instagram', icon: 'camera',   url: 'https://www.instagram.com/pussinboots009/' },
+  ],
+  note: 'Trang không dùng cookie hay công cụ theo dõi.',
+};

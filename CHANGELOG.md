@@ -8,6 +8,8 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 - `docs/ROADMAP.md`: lộ trình dài hạn (9–10 sản phẩm mỗi công trình, danh sách 290 sản phẩm đang chấm, bộ máy dùng chung, mục tiêu tới 6/2027, việc kỹ thuật để sau).
 - `CLAUDE.md`: mục "Việc đang dở".
+- Nút **Giới thiệu** cạnh "Các điểm" và "Phát bản tin": bảng giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (tự lấy từ trường `product` trong `src/lots.js`, bấm để mở ở tab mới). Nội dung sửa trong file mới `src/about.js`. Email lưu hai mảnh, chỉ ghép lúc trang chạy. Màn hình không có WebGL cũng hiện phần này. Dưới 900 px nút chỉ còn biểu tượng.
+- `tests/test_full.py`: 7 bài kiểm bảng Giới thiệu (mở, đóng, liên kết an toàn, không lộ nguyên địa chỉ email trong file, điện thoại, không WebGL); kiểm tra đè khung tính cả nút mới. Tổng 106 bài.
 
 ### Thay đổi
 

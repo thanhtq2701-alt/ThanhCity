@@ -1,6 +1,7 @@
 // Phần giao diện phủ trên bản đồ: nhãn nổi, dải tên công trình, danh sách, bản đồ thu nhỏ, đồng hồ, thanh thời gian, cài đặt.
 import { icon } from './icons.gen.js';
-import { CATS } from './lots.js';
+import { CATS, LOTS } from './lots.js';
+import { ABOUT } from './about.js';
 import { PRESETS, ORDER } from './weather.js';
 import { skyGradientStops } from './sky.js';
 import { describe, compass, WEEKDAY } from './live.js';
@@ -8,7 +9,7 @@ import { describe, compass, WEEKDAY } from './live.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // chỉ cho phép liên kết http(s), tránh lỡ tay gắn javascript: hay data: vào lots.js
-const PANELS = ['places', 'settings', 'wxpanel'];
+const PANELS = ['places', 'settings', 'wxpanel', 'about'];
 // ô dự báo một ngày (chữ đặt bằng textContent, không ghép HTML từ dữ liệu)
 function dayCell(d, i) {
   const c = document.createElement('div'), w = describe(d.code); c.className = 'wx-day'; c.title = w.label;
@@ -23,12 +24,23 @@ export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u)
 export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
 // màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
 const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
+// nội dung bảng Giới thiệu (dùng cả cho màn hình không có WebGL): chữ lấy từ about.js, sản phẩm lấy từ trường product trong lots.js.
+// Địa chỉ email lưu hai mảnh, chỉ ghép lúc chạy, để trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt.
+export function aboutHtml() {
+  const row = (href, ic, name, sub, c) => `<a class="pitem" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}${c ? ` style="--c:${c}"` : ''}>` +
+    `<span class="pico">${icon(ic)}</span><span class="pname">${esc(name)}</span>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}</a>`;
+  const prods = LOTS.filter((l) => l.product);
+  return `<h2>${esc(ABOUT.name)}</h2><p class="ab-sub">${esc(ABOUT.sub)}</p><p class="ab-intro">${esc(ABOUT.intro)}</p>` +
+    '<h3>Liên hệ</h3>' + ABOUT.links.map((k) => { const mail = k.email && k.email.join('@'); return mail ? row('mailto:' + mail, k.icon, k.name, mail) : row(safeUrl(k.url), k.icon, k.name); }).join('') +
+    `<h3>Sản phẩm đang chạy (${prods.length})</h3>` + prods.map((l) => row(safeUrl(l.product.url), l.icon, l.product.name, l.name, CATS[l.cat].color)).join('') +
+    `<p class="credit">${esc(ABOUT.note)}</p>`;
+}
 
 export class UI {
   constructor() {
     this.h = {}; // các hàm xử lý do main.js gắn vào
     for (const el of document.querySelectorAll('[data-icon]')) { el.innerHTML = icon(el.dataset.icon); el.classList.add('icw'); }
-    this._buildTimeline(); this._buildWeather(); this._wire();
+    this._buildTimeline(); this._buildWeather(); $('#about-body').innerHTML = aboutHtml(); this._wire();
     this._clock = { hh: '', mm: '', wx: '', phase: '', wind: '' };
   }
   on(name, fn) { this.h[name] = fn; }
@@ -42,6 +54,7 @@ export class UI {
   // ---------- khung, nút ----------
   _wire() {
     $('#btn-places').addEventListener('click', () => this.togglePanel('places'));
+    $('#btn-about').addEventListener('click', () => this.togglePanel('about'));
     $('#btn-settings').addEventListener('click', () => this.togglePanel('settings'));
     $('#btn-tour').addEventListener('click', () => this._call('tour'));
     $('#btn-home').addEventListener('click', () => this._call('home'));
@@ -73,7 +86,7 @@ export class UI {
       for (const id of PANELS) { const p = $('#' + id); if (!p.hidden && !p.contains(e.target) && !this._btns(id).some((b) => b.contains(e.target))) this.togglePanel(id, false); }
     });
   }
-  _btns(id) { return id === 'places' ? [$('#btn-places')] : id === 'settings' ? [$('#btn-settings')] : [$('#btn-loc'), $('#btn-wx')]; }
+  _btns(id) { return id === 'places' ? [$('#btn-places')] : id === 'about' ? [$('#btn-about')] : id === 'settings' ? [$('#btn-settings')] : [$('#btn-loc'), $('#btn-wx')]; }
   togglePanel(id, force) {
     const p = $('#' + id), open = force ?? p.hidden;
     if (open) for (const o of PANELS) if (o !== id && !$('#' + o).hidden) this.togglePanel(o, false);
@@ -81,7 +94,7 @@ export class UI {
       const c = $('#clock'), anchor = c.getClientRects().length ? c : $('#btn-wx'); p.style.top = Math.round(anchor.getBoundingClientRect().bottom + 8) + 'px';
     }
     p.hidden = !open; for (const b of this._btns(id)) b.setAttribute('aria-expanded', String(open));
-    if (open) { const first = p.querySelector('button[aria-checked="true"], button.sel, button, input'); if (first) first.focus({ preventScroll: true }); }
+    if (open) { const first = p.querySelector('button[aria-checked="true"], button.sel, button, input, a[href]'); if (first) first.focus({ preventScroll: true }); }
   }
   closePanels() { for (const id of PANELS) this.togglePanel(id, false); }
   anyPanelOpen() { return PANELS.some((id) => !$('#' + id).hidden); }

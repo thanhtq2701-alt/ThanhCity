@@ -18,6 +18,7 @@ src/
   main.js              điều phối: trực tiếp và mô phỏng, chọn công trình, bản tin, phím tắt, chất lượng
   world.js             địa hình, núi, đồng lúa, sông, biển, đảo, cây, 29 công trình, gộp khối để vẽ nhanh
   lots.js              danh sách công trình, nhóm, biểu tượng, góc máy, thứ tự bay qua
+  about.js             nội dung bảng "Giới thiệu": tên, đoạn giới thiệu, các cách liên hệ
   layout.js            đường, sông, bờ biển, đường ray
   live.js              thời tiết thật từ Open-Meteo, danh sách nơi xem
   sun.js               giờ mặt trời mọc, lặn theo nơi và ngày
@@ -46,7 +47,7 @@ Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm 
 `npm run build` chạy `tools/build.mjs`, lần lượt:
 
 1. **Bản tin:** đọc `news/today.json`, kiểm tra kỹ (quy tắc ở [NEWS.md](NEWS.md)). Sai ở đâu thì dừng build và báo đúng chỗ đó. Đúng thì ghi ra `src/news.gen.js`.
-2. **Biểu tượng:** lấy từ gói `lucide-static` (giấy phép ISC), chỉ những biểu tượng giao diện dùng và những biểu tượng khai báo trong `src/lots.js`. Bỏ `width`, `height`, `class` ở thẻ `<svg>` gốc rồi ghi ra `src/icons.gen.js`.
+2. **Biểu tượng:** lấy từ gói `lucide-static` (giấy phép ISC), chỉ những biểu tượng giao diện dùng và những biểu tượng khai báo trong `src/lots.js` và `src/about.js`. Bỏ `width`, `height`, `class` ở thẻ `<svg>` gốc rồi ghi ra `src/icons.gen.js`.
 3. **Mã:** esbuild đóng gói `src/main.js` (kèm Three.js và hai file `.gen.js`) thành một khối IIFE đã thu gọn, đích ES2020, bỏ chú thích giấy phép trong mã (toàn văn giấy phép nằm ở `licenses/`).
 4. **Phông chữ:** nhúng thẳng vào CSS dạng base64: Be Vietnam Pro từ `assets/fonts/`, Barlow Condensed từ gói `@fontsource/barlow-condensed`; mỗi phông có bản chữ Việt và bản Latin.
 5. **Ghép trang:** thay ba chỗ `/*FONTS*/`, `/*CSS*/` (nội dung `src/ui.css`), `/*JS*/` trong `src/index.template.html`, ghi ra `dist/index.html`.
@@ -64,7 +65,7 @@ Trong `src/lots.js`, thêm `product` vào công trình muốn gắn (ví dụ ch
   product: { name: 'Cờ Chill', url: 'https://cochill.vn/' } },
 ```
 
-Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở Cờ Chill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Chưa xây", bộ đếm "đã gắn sản phẩm" tăng lên. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
+Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở Cờ Chill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Chưa xây", bộ đếm "đã gắn sản phẩm" tăng lên, và sản phẩm tự có mặt trong mục "Sản phẩm đang chạy" của bảng Giới thiệu. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
 
 Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nhưng giao diện hiện chỉ dùng `name` và `url`.
 
@@ -76,12 +77,13 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 - **Thêm công trình:** thêm một dòng trong `src/lots.js` và viết hàm hình dáng `B.<tên>` trong `src/world.js`.
 - **Đường, sông, bờ biển:** `src/layout.js`. **Núi, đồng lúa:** `hBase`, `mountainK`, `fieldMask` trong `src/world.js`.
 - **Danh sách nơi xem thời tiết:** `LOCATIONS` trong `src/live.js`.
+- **Giới thiệu và liên hệ:** `src/about.js` (tên, dòng phụ, đoạn giới thiệu, các cách liên hệ, dòng cuối). Email ghi thành hai mảnh `['tên', 'tên-miền']`, chỉ ghép lúc trang chạy, nên trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt. Liên kết khác chỉ nhận `http://`, `https://`. Mục "Sản phẩm đang chạy" tự lấy từ trường `product` trong `src/lots.js`, không sửa ở `about.js`.
 - **Màu trời theo giờ:** bảng `KEYS` đầu `src/sky.js`. **Năm kiểu thời tiết mô phỏng:** `PRESETS` trong `src/weather.js`.
 
 ## 5. Kỹ thuật
 
 - **Một file HTML khoảng 1 MB**, gồm cả Three.js 0.170, phông chữ và biểu tượng. Mở trực tiếp được, không cần server. Lần gọi mạng duy nhất là xin số liệu thời tiết từ Open-Meteo. Không dùng cookie, không theo dõi người dùng.
-- **Cần WebGL 2.** Máy không có WebGL 2 sẽ thấy danh sách 29 công trình dạng chữ.
+- **Cần WebGL 2.** Máy không có WebGL 2 sẽ thấy danh sách 29 công trình dạng chữ, kèm phần giới thiệu và liên hệ.
 - **Đồng lúa liền mạch:** màu lúa non, lúa xanh, lúa chín vẽ thẳng lên mặt đất bằng các vạt màu mềm, không chia ô. Cây lúa ở cánh đồng số 19 mọc tự nhiên, không theo hàng lối, và lấy đúng màu mặt đất chỗ nó mọc nên không lộ đường ranh.
 - **Đảo đá vôi:** dáng lấy theo Piaynemo, Wayag (Raja Ampat) và Hạ Long, Lan Hạ. Có bốn dáng (vòm thấp, tổ ong, tháp, trụ đá nhỏ); đảo lớn ghép thêm một hai khối phụ nên có nhiều đỉnh. Chân đảo bị sóng khoét lõm vào, vách có rãnh dọc và gờ ngang, rừng phủ phần lớn đảo, đá lộ thành mảng trên vách dốc. Vòm cây và vệt nước chảy trên đá được vẽ trong shader theo toạ độ thế giới, ở xa thì tắt dần để không nhiễu hạt. Quanh chân đảo có vùng nước nông xanh ngọc mờ dần ra ngoài.
 - **Đảo cát:** bãi biển thoai thoải, đồi cỏ ở giữa, viền bờ uốn lượn; dừa, ô, nhà đặt đúng độ cao mặt đất.
@@ -114,20 +116,21 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 
 Thư mục `tests/` có hai kịch bản Playwright (Python). Thời tiết trong kiểm thử là số liệu GIẢ từ `tests/fixtures/openmeteo_hanoi.json`, không gọi mạng thật. Bộ này không chạy trong CI trên GitHub (quá nặng); chạy trên máy trước khi đẩy những thay đổi lớn.
 
-- `test_full.py`: mở đầu; danh sách và cả 29 thẻ; mỗi mép vùng xem có công trình cách đúng 5 đơn vị; biểu tượng vẽ đủ hình; mọi phím tắt; chuyển trực tiếp và mô phỏng; giờ thật Việt Nam; bảng thời tiết, đổi nơi xem và gọi đúng toạ độ; mất mạng khi đã có và khi chưa có số liệu; thu phóng bằng con lăn trôi qua nhiều bước, không nhảy một lần; camera không ra ngoài vùng có công trình; bấm vào toà nhà trong cảnh 3D; bản tin đủ các phần, đúng tiêu đề, camera tới đúng công trình; bay qua đủ 29 điểm; tạm dừng khi người xem thao tác; đường dẫn `#benh-vien`; `?reduce`; nút mở sản phẩm và chặn liên kết không an toàn; các khung giao diện không đè nhau ở 7 cỡ màn hình (1440, 1180, 900, 700 và 390, 375, 360); máy không có WebGL; không có lỗi trong console.
+- `test_full.py`: mở đầu; danh sách và cả 29 thẻ; mỗi mép vùng xem có công trình cách đúng 5 đơn vị; biểu tượng vẽ đủ hình; mọi phím tắt; chuyển trực tiếp và mô phỏng; giờ thật Việt Nam; bảng thời tiết, đổi nơi xem và gọi đúng toạ độ; mất mạng khi đã có và khi chưa có số liệu; thu phóng bằng con lăn trôi qua nhiều bước, không nhảy một lần; camera không ra ngoài vùng có công trình; bấm vào toà nhà trong cảnh 3D; bản tin đủ các phần, đúng tiêu đề, camera tới đúng công trình; bay qua đủ 29 điểm; tạm dừng khi người xem thao tác; đường dẫn `#benh-vien`; `?reduce`; nút mở sản phẩm và chặn liên kết không an toàn; bảng Giới thiệu (mở, đóng, liên kết an toàn, file HTML không chứa nguyên địa chỉ email); các khung giao diện không đè nhau ở 7 cỡ màn hình (1440, 1180, 900, 700 và 390, 375, 360); máy không có WebGL; không có lỗi trong console.
 - `test_shots.py`: chụp 8 khung cảnh (ngày, nhiều mây, mưa, giông, sương, hoàng hôn, bình minh, đêm).
 
 Cách chạy: `pip install playwright && playwright install chromium`, build trước, rồi `python tests/test_full.py` (hoặc từng phần: `A` giao diện, `B` bản tin, `C` cỡ màn hình, `D` đường dẫn và mất mạng, `M` điện thoại, `N` không WebGL). Ảnh chụp nằm trong `tests/out/`.
 
 Mặc định test vẽ bằng CPU (SwiftShader), rất chậm trên laptop và có thể hỏng vì quá thời gian chờ. Trên Windows có card đồ hoạ, chạy bằng card thật cho nhanh: `$env:GPU = '1'; python tests/test_full.py` (PowerShell).
 
-**Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật. Ngày 01/12/2026 chạy thêm trên Windows bằng card đồ hoạ thật (Intel Iris Xe, Direct3D 11, chế độ `GPU=1`): đạt đủ 99/99 bài, hết dưới 2 phút. Đây là test tự động, chưa phải đo tốc độ khi người xem mở trang.
+**Đã thử ở đâu:** Chrome không giao diện trên Linux, vẽ bằng phần mềm (SwiftShader, không có card đồ họa). Tốc độ đo được ở đó không phản ánh máy thật. Ngày 01/12/2026 chạy thêm trên Windows bằng card đồ hoạ thật (Intel Iris Xe, Direct3D 11, chế độ `GPU=1`): đạt đủ 99/99 bài, hết dưới 2 phút. Đây là test tự động, chưa phải đo tốc độ khi người xem mở trang. Ngày 06/12/2026, sau khi thêm bảng Giới thiệu: 106/106 bài.
 
 Ngày 05/12/2026 đo tốc độ trong cửa sổ Chrome thật 1440×900 trên Intel Iris Xe: mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16; mức Cao chỉ đo ở chế độ không cửa sổ, khoảng 9. Nguyên nhân chính: mỗi khung hình vẽ khoảng 890 lần (cảnh và bóng đổ); ở mức Vừa và Cao, phần hậu kỳ (quầng sáng, khử răng cưa) còn nặng thêm với card tích hợp. Cùng ngày thử nhanh bằng Playwright trên WebKit 27.2 (máy tính và giả lập iPhone 13) và Firefox 159: mở được, các chức năng chính chạy đúng, không có lỗi. Không đo tốc độ trên hai trình duyệt này vì khi chạy không cửa sổ chúng vẽ bằng phần mềm.
 
 ## 7. Giới hạn hiện tại
 
 - **Chưa mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe trang chỉ đạt khoảng 20 hình mỗi giây (số đo ở mục 6). Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
+- **Màn hình hẹp dưới 360 px chưa được hỗ trợ** (ví dụ iPhone SE đời đầu 320 px, màn ngoài Galaxy Z Fold): nút Giới thiệu bị cột nút bên phải che một phần, thẻ công trình đè lên thanh thời gian. Giữ nguyên vì máy cỡ này hiếm; bộ test kiểm từ 360 px trở lên.
 - **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
 - Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.

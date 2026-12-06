@@ -8,7 +8,7 @@ import { LOCATIONS, DEFAULT_LOC, TZ, SOURCE, fetchWeather, describe, compass, wi
 import { NEWS } from './news.gen.js';
 import { Rig } from './rig.js';
 import { Post, QUALITY } from './post.js';
-import { UI, safeUrl } from './ui.js';
+import { UI, safeUrl, aboutHtml } from './ui.js';
 import { icon } from './icons.gen.js';
 import { LOTS, CATS, TOUR } from './lots.js';
 import { ROADS, RIVER, TRACK, shoreZ } from './layout.js';
@@ -46,6 +46,7 @@ function noGL() {
       `<div class="pitem" style="--c:${c.color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(l.name)}</b><br><small>${esc(l.desc)}</small></span>` +
       (l.product ? `<a class="pstate on" href="${esc(safeUrl(l.product.url))}" target="_blank" rel="noopener">${esc(l.product.name)}</a>` : '<span class="pstate">Chưa xây</span>') + '</div>').join('') + '</div>';
   }).join('');
+  box.insertAdjacentHTML('beforeend', `<section class="about" aria-label="Giới thiệu và liên hệ">${aboutHtml()}</section>`);   // giới thiệu và liên hệ, giống bảng "Giới thiệu"
 }
 
 async function start() {
