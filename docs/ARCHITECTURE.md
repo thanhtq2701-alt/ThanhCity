@@ -90,7 +90,7 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 - **Làng chài:** lấy theo Cửa Vạn, Vung Viêng. Nhà bè đặt trên phao thùng phuy, vách ván sơn màu nhạt, mái tôn hai dốc, cửa sổ có cánh chớp và sáng đèn ban đêm; cầu ván nối các nhà, lồng bè nuôi cá, thuyền thúng và thuyền gỗ chèo một mái. Nhà đứng yên nên được gộp còn vài lần vẽ, chỉ thuyền chuyển động.
 - **Bầu trời:** shader tự viết, vẽ vào cubemap làm nền và làm ánh phản chiếu cho kính, mặt nước.
 - **Ánh sáng:** một nguồn sáng có bóng đổ (mặt trời ban ngày, mặt trăng ban đêm). Vùng bóng đổ rộng hẹp theo khoảng cách camera, đổi theo bậc để bóng không nhấp nháy.
-- **Vẽ nhanh:** các khối đứng yên của mỗi công trình được gộp lại theo vật liệu (khối nào có hoạt ảnh thì tự phát hiện và giữ riêng); toàn bộ mây vẽ trong một lần. Số lần vẽ mỗi khung hình giảm từ khoảng 1.500 xuống khoảng 500.
+- **Vẽ nhanh:** các khối đứng yên của mọi công trình và các cây cầu được gộp chung theo vật liệu cho cả thành phố (khối nào có hoạt ảnh thì tự phát hiện và giữ riêng). Khối nhiều vật liệu (nhà có cửa sổ, biển tên) được tách theo vật liệu trước khi gộp. Việc gộp chạy lúc tải trang, sau khi đã tính vùng bấm và vị trí nhãn, nên thêm hay dời công trình rồi build lại vẫn đúng. Hộp bấm chọn để ẩn (tia bấm chọn vẫn trúng). Toàn bộ mây vẽ trong một lần. Mức Thấp còn 459 lần vẽ mỗi khung hình (06/12/2026, trước đó 893).
 - **Ba mức chất lượng:**
 
   | Mức | Độ phân giải tối đa | Bóng đổ | Góc khuất | Quầng sáng | Khử răng cưa | Mưa |
@@ -127,9 +127,11 @@ Mặc định test vẽ bằng CPU (SwiftShader), rất chậm trên laptop và 
 
 Ngày 05/12/2026 đo tốc độ trong cửa sổ Chrome thật 1440×900 trên Intel Iris Xe: mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16; mức Cao chỉ đo ở chế độ không cửa sổ, khoảng 9. Nguyên nhân chính: mỗi khung hình vẽ khoảng 890 lần (cảnh và bóng đổ); ở mức Vừa và Cao, phần hậu kỳ (quầng sáng, khử răng cưa) còn nặng thêm với card tích hợp. Cùng ngày thử nhanh bằng Playwright trên WebKit 27.2 (máy tính và giả lập iPhone 13) và Firefox 159: mở được, các chức năng chính chạy đúng, không có lỗi. Không đo tốc độ trên hai trình duyệt này vì khi chạy không cửa sổ chúng vẽ bằng phần mềm.
 
+Ngày 06/12/2026, sau khi gộp vật đứng yên toàn thành phố, đo lại cùng cách: mức Thấp còn 459 lần vẽ mỗi khung hình và đạt khoảng 38–40 hình mỗi giây (trước đó 20–29 khi đo xen kẽ cùng lúc); mức Vừa gần như không đổi, khoảng 14–17, vì nghẽn ở phần hậu kỳ. Phần còn lại chủ yếu là khoảng 190 khối có hoạt ảnh (tua-bin điện gió, trò chơi, đồng lúa…) chưa gộp được.
+
 ## 7. Giới hạn hiện tại
 
-- **Chưa mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe trang chỉ đạt khoảng 20 hình mỗi giây (số đo ở mục 6). Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
+- **Chưa thật mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe mức Thấp đạt khoảng 38–40 hình mỗi giây, mức Vừa chỉ khoảng 15 (số đo ở mục 6). Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
 - **Màn hình hẹp dưới 360 px chưa được hỗ trợ** (ví dụ iPhone SE đời đầu 320 px, màn ngoài Galaxy Z Fold): nút Giới thiệu bị cột nút bên phải che một phần, thẻ công trình đè lên thanh thời gian. Giữ nguyên vì máy cỡ này hiếm; bộ test kiểm từ 360 px trở lên.
 - **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
