@@ -18,6 +18,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `tests/test_full.py`: 1 bài kiểm góc máy từng công trình trên điện thoại (nằm lọt phía trên thẻ thông tin). Tổng 113 bài.
 - `tests/test_full.py`: 1 bài đếm số lần vẽ mỗi khung (mức Thấp, 1280×800, toàn cảnh, mô phỏng 15:30 nắng, ngưỡng 360) để biết khi việc gộp khối bị hỏng. Tổng 114 bài.
 - `tests/test_full.py`: 1 bài kiểm mức Vừa khử răng cưa bằng SMAA, không dùng MSAA. Tổng 115 bài.
+- `tests/test_full.py`: 2 bài kiểm tự giảm độ phân giải ở mức Thấp khi máy chậm (giả lập khung hình chậm) và trở lại 100% khi tự chọn mức. Tổng 117 bài.
 
 ### Thay đổi
 
@@ -28,6 +29,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Chất lượng "Tự động": máy có card đồ hoạ Intel (trừ Intel Arc) bắt đầu ở mức Thấp thay vì Vừa. Đo trên Intel Iris Xe (cửa sổ 1440×900, 05/12/2026): mức Vừa chỉ được khoảng 13–16 hình mỗi giây, trang giật khoảng 15 giây rồi mới tự hạ xuống Thấp.
 - Vẽ nhanh hơn: các khối đứng yên của mọi công trình và các cây cầu được gộp chung theo vật liệu cho cả thành phố (trước đây chỉ gộp trong từng công trình). Nhà có cửa sổ và biển tên được tách theo vật liệu để gộp được. Hộp bấm chọn vô hình không còn được vẽ. Số lần vẽ mỗi khung hình ở mức Thấp giảm từ 893 xuống 459. Đo trên Intel Iris Xe (cửa sổ 1440×900, 06/12/2026): mức Thấp từ khoảng 20–29 lên khoảng 38–40 hình mỗi giây; mức Vừa gần như không đổi (nghẽn ở hậu kỳ).
 - Điện thoại dựng đứng có góc toàn cảnh riêng: lùi xa, nhìn từ trên cao hơn, dời tâm vào đất liền. Trước đây hai bên thành phố bị cắt và gần nửa dưới màn hình là biển. Số công trình có tâm nằm giữa thanh nút và thanh thời gian: 390×844 từ 13 lên 20, 360×800 từ 11 lên 20. Màn hình ngang giữ góc cũ; ở giữa thì chuyển dần.
+- Chế độ chất lượng Tự động: tới mức Thấp mà vẫn dưới 34 hình mỗi giây thì tự giảm độ phân giải của hình 3D (85%, rồi 75%); trên 50 hình mỗi giây trong 6 giây thì nâng lại từng bậc. Chữ, nút vẫn nét; Cài đặt ghi độ phân giải đang dùng khi dưới 100%. Máy chạy đủ nhanh thì không đổi gì. Người tự chọn một mức thì giữ đủ độ phân giải.
 - Mức Vừa khử răng cưa bằng SMAA (chạy sau bước chỉnh màu) thay cho MSAA 4 lớp trên bộ đệm half-float, vốn là phần nặng nhất của mức này. Hình gần như không đổi. Đo trên Intel Iris Xe (cửa sổ 1440×900, xen kẽ, 07/12/2026): mức Vừa từ 27,5 lên 37,2 hình mỗi giây ở màn hình 100%, từ 14,4 lên 20,7 ở màn hình 150%. Mức Cao vẫn MSAA 4 lớp, mức Thấp không đổi. File trang nặng thêm khoảng 60 KB.
 - `docs/ARCHITECTURE.md`: bảng chất lượng ghi đúng mức Thấp có khử răng cưa (MSAA của trình duyệt khi vẽ thẳng ra màn hình); trước đây ghi "Không".
 - Gộp bộ phận chuyển động cùng nhau (ba cánh trên một tua-bin, cabin trên vòng quay, toa tàu lượn) theo vật liệu ngay trong nhóm đang chuyển động của chúng, nên vẫn chuyển động như cũ. Số lần vẽ mỗi khung hình: mức Thấp 459 → 348, Vừa 473 → 362, Cao 918 → 696; thời gian JavaScript mỗi khung khoảng 5,3 → 4,1 ms. Trên Intel Iris Xe hình mỗi giây gần như không đổi (mức Thấp 27,0 → 27,5 khi đo xen kẽ ngày 07/12/2026) vì card nghẽn ở việc tô màu điểm ảnh; phần tiết kiệm chủ yếu có ích cho máy có CPU yếu.

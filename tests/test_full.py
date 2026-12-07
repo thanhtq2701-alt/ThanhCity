@@ -170,6 +170,18 @@ with sync_playwright() as p:
         aa = pg.evaluate("(() => { const c = __city.post.composer, l = c && c.passes[c.passes.length - 1]; return [__city.state.tier, c ? c.renderTarget1.samples : -1, !!(l && l.edgesRT && l.weightsRT)]; })()")
         check('A26b mức Vừa khử răng cưa bằng SMAA, không dùng MSAA', aa == ['medium', 0, True] and not errs_of(logs), str(aa))
         pg.click('#q-seg [data-q="auto"]'); pg.wait_for_timeout(1200)
+        # Tự động ở mức Thấp: máy chậm thì giảm độ phân giải 3D (giả lập khung hình chậm: mỗi khung chờ thêm 45 ms)
+        pg.evaluate("""() => { const raf = window.requestAnimationFrame.bind(window); window.__slow = true;
+          window.requestAnimationFrame = (cb) => raf((t) => { if (window.__slow) { const e = performance.now() + 45; while (performance.now() < e); } cb(t); }); }""")
+        settle(pg, '__city.post.scale < 1', 40000)
+        sc = pg.evaluate("[__city.state.quality, __city.state.tier, __city.post.scale, __city.renderer.domElement.width, Math.floor(innerWidth * __city.post.pr), document.getElementById('q-note').textContent]")
+        pg.evaluate('window.__slow = false')
+        check('A26c Tự động, mức Thấp, máy chậm: tự giảm độ phân giải 3D, canvas nhỏ lại, ghi chú báo độ phân giải',
+              sc[0] == 'auto' and sc[1] == 'low' and sc[2] in (0.85, 0.75) and abs(sc[3] - sc[4]) <= 1 and f'độ phân giải {round(sc[2] * 100)}%' in sc[5], str(sc))
+        pg.click('#q-seg [data-q="low"]'); pg.wait_for_timeout(600)
+        sc = pg.evaluate("[__city.post.scale, __city.renderer.domElement.width, innerWidth, document.getElementById('q-note').textContent]")
+        check('A26d tự chọn Thấp: trở lại đủ độ phân giải, ghi chú không còn độ phân giải', sc[0] == 1 and sc[1] == sc[2] and 'độ phân giải' not in sc[3], str(sc))
+        pg.click('#q-seg [data-q="auto"]'); pg.wait_for_timeout(600)
         pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A27 tắt nhãn', pg.evaluate("__city.state.labels === false"))
         pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A28 bật lại nhãn', pg.evaluate("__city.state.labels === true"))
         pg.click('#opt-flash'); check('A29 tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false")); pg.click('#opt-flash')

@@ -104,7 +104,7 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
   | Vừa | 1,5x | 2048 | Không | Có | SMAA | 70% |
   | Thấp | 1x | 1024 | Không | Không | MSAA của trình duyệt | 45% |
 
-  Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp thì tự hạ một mức (chỉ hạ, không tự nâng).
+  Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp (mỗi lần 2 giây) thì tự hạ một mức (mức chất lượng chỉ hạ, không tự nâng). Tới mức Thấp mà vẫn dưới 34 thì giảm độ phân giải của hình 3D từng bậc: 85%, rồi 75% (chữ, nút HTML vẫn nét); trên 50 hình mỗi giây trong ba lần đo liên tiếp thì nâng lại một bậc độ phân giải; sau mỗi lần đổi chờ ít nhất 6 giây. Hai ngưỡng cách xa nhau để không nhảy qua lại, kể cả khi card nghẽn hoàn toàn ở số điểm ảnh. Khi độ phân giải dưới 100%, Cài đặt ghi thêm, ví dụ "Đang dùng mức thấp, độ phân giải 85%". Tự chọn một mức thì trở lại 100%.
 - **Tôn trọng "giảm chuyển động" của hệ điều hành:** bỏ đoạn bay mở đầu, tắt chớp, cây, mây, vòng quay, thuyền đứng yên, mưa rơi chậm.
 
 ### Tham số trên đường dẫn

@@ -358,19 +358,26 @@ async function start() {
     const P = PRESETS[state.preset]; return { ...base, label: night ? P.night : P.label, icon: night ? P.iconNight : P.icon, temp: null, wind: windLabel(w.wind) };
   }
   // ---------- vòng lặp ----------
-  const clock = new THREE.Clock(), v = new THREE.Vector3(), fps = { acc: 0, n: 0, low: 0, since: 0 };
+  const clock = new THREE.Clock(), v = new THREE.Vector3(), fps = { acc: 0, n: 0, low: 0, high: 0, since: 0 };
   let t = 0, mmAcc = 1, timeScale = 1;   // timeScale chỉ dùng cho kiểm thử tự động
   function viewPolygon() {
     const out = [];
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ndc.set(x, y); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction; const tt = d.y < -1e-4 ? Math.min((1 - o.y) / d.y, 900) : 900; out.push([o.x + d.x * tt, o.z + d.z * tt]); }
     return out;
   }
+  // chỉ ở chế độ Tự động, đo mỗi 2 giây: dưới 34 hình mỗi giây hai lần liền thì hạ Cao → Vừa → Thấp; tới Thấp mà vẫn chậm thì giảm độ phân giải 3D
+  // (1 → 0,85 → 0,75), trên 50 ba lần liền thì nâng lại một bậc; sau mỗi lần đổi chờ ít nhất 6 giây
+  const SCALES = [1, 0.85, 0.75];
+  const setScale = (s) => { post.setScale(s, innerWidth, innerHeight); fps.since = 0; fps.low = 0; fps.high = 0; ui.setQuality(state.quality, state.tier, QUALITY[state.tier].label, s); };
   function monitor(dt) {
-    if (state.quality !== 'auto' || state.tier === 'low' || introActive || document.hidden) { fps.acc = 0; fps.n = 0; return; }
+    if (state.quality !== 'auto' || introActive || document.hidden) { fps.acc = 0; fps.n = 0; return; }
     fps.since += dt; fps.acc += dt; fps.n++;
     if (fps.acc < 2) return;
     const f = fps.n / fps.acc; fps.acc = 0; fps.n = 0;
-    if (fps.since > 6 && f < 34) { if (++fps.low >= 2) { applyQuality(state.tier === 'high' ? 'medium' : 'low'); fps.low = 0; fps.since = 0; ui.toast('Đã giảm chất lượng hình ảnh để chạy mượt hơn'); } } else fps.low = 0;
+    if (state.tier !== 'low') { if (fps.since > 6 && f < 34) { if (++fps.low >= 2) { applyQuality(state.tier === 'high' ? 'medium' : 'low'); fps.low = 0; fps.since = 0; ui.toast('Đã giảm chất lượng hình ảnh để chạy mượt hơn'); } } else fps.low = 0; return; }
+    const i = SCALES.indexOf(post.scale);
+    if (fps.since > 6 && f < 34 && i < SCALES.length - 1) { if (++fps.low >= 2) setScale(SCALES[i + 1]); } else fps.low = 0;
+    if (fps.since > 6 && f > 50 && i > 0) { if (++fps.high >= 3) setScale(SCALES[i - 1]); } else fps.high = 0;
   }
   function frame() {
     requestAnimationFrame(frame);
