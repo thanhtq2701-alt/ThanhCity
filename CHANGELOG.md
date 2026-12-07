@@ -14,6 +14,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Ảnh xem trước khi chia sẻ link (Facebook, Zalo, X): thẻ `og:` và `twitter:card` trong `src/index.template.html`; build chép `docs/images/hero.jpg` thành `dist/preview.jpg`. Thay ảnh khác cỡ thì sửa cả `og:image:width`, `og:image:height`.
 - `tests/test_full.py`: 2 bài kiểm biểu tượng tab và thẻ chia sẻ (ảnh có thật, đúng kích thước khai báo). Tổng 108 bài.
 - `tests/test_full.py`: 2 bài kiểm góc toàn cảnh trên điện thoại (lúc mở trang và khi bấm Về toàn cảnh). Tổng 110 bài.
+- `tests/test_full.py`: 2 bài kiểm bấm chọn khi hộp bấm chồng nhau (rê chuột vào giữa Thư viện; chọn ở giữa từng công trình từ góc máy của nó, đủ 29). Tổng 112 bài.
 
 ### Thay đổi
 
@@ -24,6 +25,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Chất lượng "Tự động": máy có card đồ hoạ Intel (trừ Intel Arc) bắt đầu ở mức Thấp thay vì Vừa. Đo trên Intel Iris Xe (cửa sổ 1440×900, 05/12/2026): mức Vừa chỉ được khoảng 13–16 hình mỗi giây, trang giật khoảng 15 giây rồi mới tự hạ xuống Thấp.
 - Vẽ nhanh hơn: các khối đứng yên của mọi công trình và các cây cầu được gộp chung theo vật liệu cho cả thành phố (trước đây chỉ gộp trong từng công trình). Nhà có cửa sổ và biển tên được tách theo vật liệu để gộp được. Hộp bấm chọn vô hình không còn được vẽ. Số lần vẽ mỗi khung hình ở mức Thấp giảm từ 893 xuống 459. Đo trên Intel Iris Xe (cửa sổ 1440×900, 06/12/2026): mức Thấp từ khoảng 20–29 lên khoảng 38–40 hình mỗi giây; mức Vừa gần như không đổi (nghẽn ở hậu kỳ).
 - Điện thoại dựng đứng có góc toàn cảnh riêng: lùi xa, nhìn từ trên cao hơn, dời tâm vào đất liền. Trước đây hai bên thành phố bị cắt và gần nửa dưới màn hình là biển. Số công trình có tâm nằm giữa thanh nút và thanh thời gian: 390×844 từ 13 lên 20, 360×800 từ 11 lên 20. Màn hình ngang giữ góc cũ; ở giữa thì chuyển dần.
+- Bấm chọn đúng công trình đang thấy dưới con trỏ khi các hộp bấm chồng nhau. Trước đây từ góc máy của Thư viện, bấm vào giữa Thư viện lại trúng Cầu tàu vui chơi (hộp bấm của cầu tàu cao vì bao cả vòng quay và nằm chắn phía trước). Giờ khi tia trúng nhiều hộp, trang chọn công trình có khối thật gần camera nhất. Đo theo từng điểm ảnh ở góc máy của 29 công trình: chọn đúng từ 93,6% lên 99,9% (Thư viện từ 58% lên 100%, Cánh đồng điện gió từ 69% lên 99,6%).
 - Vùng bấm và nhãn của Đồi nho giờ bao cả căn nhà trang trại (trước đây thiếu móng và mái nên nhãn nằm ngang lưng nhà).
 
 ## [1.3.0] - 2026-12-01

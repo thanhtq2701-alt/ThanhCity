@@ -1471,6 +1471,8 @@ export async function buildWorld(scene, progress = () => {}) {
   for (const p of pickables) {
     const bb = new THREE.Box3().setFromObject(p.focus), size = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
     if (p.focus === p.group && !FREE_LOTS.has(p.lot.build)) bb.min.y = Math.max(bb.min.y, p.group.position.y - 0.2);
+    // hộp sát của từng khối (cắt gọn trong hộp lớn): hộp lớn bao cả khoảng trống (cầu tàu bao luôn vòng quay), khi tia trúng nhiều hộp lớn chồng nhau thì dựa vào đây để chọn
+    p.parts = []; p.focus.traverse((o) => { if (o.isMesh) { const k = new THREE.Box3().setFromObject(o).intersect(bb); if (!k.isEmpty()) p.parts.push([k, o]); } });
     const hs2 = new THREE.Vector3(Math.max(size.x, 4), Math.max(bb.max.y - bb.min.y, 2), Math.max(size.z, 4)), hc = new THREE.Vector3(ctr.x, (bb.max.y + bb.min.y) / 2, ctr.z);
     const hit = new THREE.Mesh(BOX, hitMat); hit.scale.copy(hs2); hit.position.copy(hc); hit.userData.lot = p.lot; hit.userData.noAO = true; hit.visible = false; scene.add(hit);   // ẩn: không tốn lần vẽ, tia bấm chọn vẫn trúng
     const [lx, lz] = lotPos(p.lot);
@@ -1478,6 +1480,8 @@ export async function buildWorld(scene, progress = () => {}) {
     p.radius = Math.max(p.lot.fp[0], p.lot.fp[1]) / 2; p.height = bb.max.y - p.group.position.y;
   }
   mergeCity(scene, cityStatic);
+  // khối đã gộp chung (đứng yên) giữ hộp sát; khối còn ở lại trong công trình (đang chuyển động hoặc không gộp được) thì lúc bấm bắn tia thẳng vào hình thật
+  for (const p of pickables) { p.live = []; p.parts = p.parts.filter(([, o]) => { for (let q = o; q; q = q.parent) if (q === p.focus) { p.live.push(o); return false; } return true; }).map(([k]) => k); }
   await step(0.92, 'Thắp đèn');
   return { pickables, sea: seaMat };
 }

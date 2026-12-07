@@ -204,6 +204,16 @@ with sync_playwright() as p:
         check('A34 bấm vào toà nhà trong cảnh 3D', pg.evaluate("__city.state.selected && __city.state.selected.lot.id") == 'tttm', str(sp))
         pg.click('#lt-close'); pg.wait_for_timeout(200)
         check('A35 nút đóng thẻ', pg.evaluate("__city.state.selected === null"))
+        # hộp bấm chồng nhau: từ góc máy của Thư viện, hộp của Cầu tàu vui chơi (cao vì bao cả vòng quay) nằm chắn phía trước
+        wait_still(pg); pg.evaluate("__city.view('thu-vien')"); pg.wait_for_timeout(600)   # đợi chuyến bay của A34 xong, không thì camera bị kéo đi
+        sp = pg.evaluate("(() => { const v = __city.byId.get('thu-vien').hit.position.clone().project(__city.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })()")
+        pg.mouse.move(sp[0], sp[1]); pg.wait_for_timeout(400)
+        check('A35b rê vào giữa Thư viện trúng Thư viện (không trúng Cầu tàu vui chơi phía trước)', pg.evaluate("__city.state.hovered && __city.state.hovered.lot.id") == 'thu-vien', str(pg.evaluate("__city.state.hovered && __city.state.hovered.lot.id")))
+        wrong = pg.evaluate("""() => { const c = __city, bad = []; for (const p of c.pickables) { c.view(p.lot.id); c.camera.updateMatrixWorld();
+          const v = p.hit.position.clone().project(c.camera), q = c.pickAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
+          if (!q || q !== p) bad.push(p.lot.id + '->' + (q && q.lot.id)); } c.view(null); return bad; }""")
+        check('A35c từ góc máy của từng công trình, chọn ở giữa trúng đúng công trình đó (29/29)', not wrong, str(wrong))
+        pg.mouse.move(5, 450); pg.wait_for_timeout(200)
         check('A36 không có lỗi console (phần A)', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
         pg.close()
     if part in ('all', 'B'):

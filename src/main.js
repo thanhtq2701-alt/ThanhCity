@@ -271,8 +271,14 @@ async function start() {
   };
 
   // ---------- chuột: rê, bấm ----------
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hits = pickables.map((p) => p.hit);
-  const pickAt = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(hits, false)[0]; return h ? byId.get(h.object.userData.lot.id) : null; };
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hits = pickables.map((p) => p.hit), _q = new THREE.Vector3();
+  // tia trúng nhiều hộp bấm chồng nhau: chọn công trình có khối thật gần camera nhất (hộp sát của khối đứng yên, hình thật của khối chuyển động)
+  const pickAt = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); const hs = ray.intersectObjects(hits, false); if (hs.length < 2) return hs[0] ? byId.get(hs[0].object.userData.lot.id) : null;
+    let best = null, bestD = Infinity;
+    for (const h of hs) { const p = byId.get(h.object.userData.lot.id);
+      for (const k of p.parts) if (ray.ray.intersectBox(k, _q)) { const d = _q.distanceTo(ray.ray.origin); if (d < bestD) { bestD = d; best = p; } }
+      const l = ray.intersectObjects(p.live, false)[0]; if (l && l.distance < bestD) { bestD = l.distance; best = p; } }
+    return best || byId.get(hs[0].object.userData.lot.id); };
   function setHover(p) { if (state.hovered === p) return; state.hovered = p; placeRing(hoverRing, p && p !== state.selected ? p : null); canvas.style.cursor = p ? 'pointer' : ''; }
   let down = null, moveQueued = null;
   canvas.addEventListener('pointermove', (e) => { if (e.buttons) return; moveQueued = [e.clientX, e.clientY]; });
@@ -385,7 +391,7 @@ async function start() {
     monitor(dt);
   }
   frame();
-  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, PHONE_HOME, homeShot, pickables, placeShot, byId, ui,
+  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
     setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
     setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
     goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
