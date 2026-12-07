@@ -2,7 +2,7 @@
 
 Phần dành cho người xem, chuyển nguyên văn từ ARCHITECTURE.md: các thành phần trên màn hình, chế độ trực tiếp và mô phỏng, cách điều khiển, danh sách 29 công trình.
 
-Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham số trên đường dẫn), [NEWS.md](NEWS.md) (bản tin hằng ngày), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
+Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham số trên đường dẫn), [NEWS.md](NEWS.md) (bản tin tuần), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
 
 ---
 
@@ -12,7 +12,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 |---|---|---|
 | Góc trên trái | Logo **Thanh's City** | Số công trình và số chỗ đã gắn sản phẩm |
 | Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
-| Dưới logo | **Phát bản tin** | Bản tin hôm nay: thời tiết thật, rồi từng việc trong `news/today.json` |
+| Dưới logo | **Phát bản tin** | Bản tin tuần: thời tiết thật, rồi từng tin trong `news/today.json` |
 | Dưới logo | **Giới thiệu** | Giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (bấm để mở ở tab mới) |
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
 | Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
@@ -55,7 +55,7 @@ Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nh�
 | Space | Chạy hoặc dừng thời gian (khi đang phát: tạm dừng, tiếp tục) |
 | 1 tới 5 | Thời tiết mô phỏng: Nắng, Nhiều mây, Mưa, Giông, Sương mù |
 | L | Về trực tiếp |
-| B | Phát hoặc dừng bản tin hôm nay |
+| B | Phát hoặc dừng bản tin tuần |
 | T | Bay qua tất cả công trình |
 | H | Về toàn cảnh |
 | + − | Phóng to, thu nhỏ |

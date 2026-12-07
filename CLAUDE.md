@@ -25,7 +25,7 @@ assets/fonts/          phông Be Vietnam Pro (nhúng vào HTML khi build)
 docs/                  FEATURES.md, ARCHITECTURE.md, NEWS.md, DEPLOY.md, ROADMAP.md
 docs/images/           ảnh chụp dùng trong README
 licenses/              giấy phép bên thứ ba
-news/today.json        bản tin hằng ngày (Thanh viết)
+news/today.json        bản tin tuần (Thanh viết, đăng Chủ nhật)
 src/                   mã trang: main.js, world.js, lots.js, about.js, layout.js, live.js, sun.js,
                        sky.js, weather.js, rig.js, post.js, ui.js, ui.css, index.template.html
 src/*.gen.js           TỰ SINH khi build (không nằm trong git)

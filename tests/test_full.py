@@ -248,7 +248,7 @@ with sync_playwright() as p:
         check('A36 không có lỗi console (phần A)', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
         pg.close()
     if part in ('all', 'B'):
-        # ---------- B: bản tin hôm nay, rồi bay qua tất cả, ở tốc độ x8 ----------
+        # ---------- B: bản tin tuần, rồi bay qua tất cả, ở tốc độ x8 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 960, 'height': 600})
         pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000); pg.evaluate("__city.setTimeScale(8)")
         pg.click('#btn-tour'); pg.wait_for_timeout(300)
@@ -286,6 +286,18 @@ with sync_playwright() as p:
             if not st[0]: break
             pg.wait_for_timeout(200)
         check('B10 bay qua đủ 29 điểm rồi tự dừng', len(seen) == 29 and not pg.evaluate("__city.tour.on") and 'tất cả công trình' in pg.inner_text('#toast'), f'{len(seen)} điểm, {time.time()-t0:.0f}s')
+        # bản tin tuần: còn mới trong 7 ngày kể từ date (đổi NEWS ngay trong trang để thử cả hai trường hợp)
+        def opening(days_ago):
+            d = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7) - datetime.timedelta(days=days_ago)).strftime('%Y-%m-%d')
+            pg.evaluate(f"__city.stopTour(false); __city.NEWS.date = '{d}'; __city.NEWS.sample = false; __city.NEWS.items[0].tag = ''; __city.startTour('news')"); pg.wait_for_timeout(300)
+            return pg.inner_text('#lt-desc')
+        a, c = opening(0), opening(6)
+        check('B12 bản tin còn mới (hôm nay và 6 ngày trước): ghi số tin trong tuần', all('tin trong tuần của Thanh' in x for x in (a, c)), f'{a} | {c}')
+        old = opening(7)
+        check('B13 bản tin cũ (7 ngày trước): báo chưa có bản tin mới', old.startswith('Chưa có bản tin mới'), old)
+        pg.evaluate("__city.goStep(__city.tour.steps.findIndex(s => s.kind === 'item'))"); pg.wait_for_timeout(300)
+        check('B14 tin không ghi tag thì nhãn là Tuần này', pg.inner_text('#lt-cat').strip().lower() == 'tuần này', pg.inner_text('#lt-cat'))
+        pg.evaluate('__city.stopTour(false)')
         check('B11 không có lỗi console', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
         pg.close()
     if part in ('all', 'C'):

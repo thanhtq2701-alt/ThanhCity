@@ -179,7 +179,7 @@ async function start() {
     return sun;
   }
 
-  // ---------- bản tin hôm nay và chuyến bay qua tất cả công trình ----------
+  // ---------- bản tin tuần và chuyến bay qua tất cả công trình ----------
   const todayKey = () => { const n = nowAt(TZ); return `${n.y}-${pad2(n.m)}-${pad2(n.d)}`; };
   const newsDate = (() => { const [y, m, d] = NEWS.date.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; })();
   const AERIAL = [{ target: new THREE.Vector3(-10, 2, -96), dist: 150, polar: 0.92, az: 0.35 }, { target: new THREE.Vector3(30, 1, 50), dist: 170, polar: 1.0, az: -0.25 }, { target: new THREE.Vector3(-80, 2, 0), dist: 150, polar: 0.95, az: 0.7 }];
@@ -201,10 +201,11 @@ async function start() {
     tour.i = i; tour.t = 0; tour.phase = 'fly'; tour.paused = false; rig.orbit = 0; ui.tourProgress(0); ui.tourPaused(false);
     const st = tour.steps[i], hold = () => { tour.phase = 'hold'; }, nItems = NEWS.items.length;
     if (st.kind === 'open') {
-      const isToday = NEWS.date === todayKey(), dateText = `${WEEK_LONG[newsDate.wd]}, ${pad2(newsDate.d)}/${pad2(newsDate.m)}/${newsDate.y}`;
+      // bản tin đăng Chủ nhật, còn mới trong 7 ngày kể từ ngày ghi trong date
+      const age = (Date.parse(todayKey()) - Date.parse(NEWS.date)) / 86400000, isCurrent = age >= 0 && age < 7, dateText = `${WEEK_LONG[newsDate.wd]}, ${pad2(newsDate.d)}/${pad2(newsDate.m)}/${newsDate.y}`;
       card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: `Bản tin ${dateText}`,
-        desc: !nItems ? 'Hôm nay chưa có tin nào. Thêm tin vào file news/today.json.' : NEWS.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
-          : isToday ? `${nItems} việc Thanh làm được hôm nay, cùng thời tiết ở ${state.loc.name}.` : `Chưa có bản tin hôm nay. Đây là bản tin gần nhất, ${nItems} việc.`,
+        desc: !nItems ? 'Tuần này chưa có tin nào. Thêm tin vào file news/today.json.' : NEWS.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
+          : isCurrent ? `${nItems} tin trong tuần của Thanh, cùng thời tiết ở ${state.loc.name}.` : `Chưa có bản tin mới. Đây là bản tin gần nhất, ${nItems} tin.`,
         sample: NEWS.sample });
       tour.hold = 4.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'weather') {
@@ -215,7 +216,7 @@ async function start() {
       tour.hold = 7; rig.flyTo(WX_SHOT, { onDone: hold });
     } else if (st.kind === 'item') {
       const it = NEWS.items[st.i], p = it.place ? byId.get(it.place) : null;
-      ui.showCard({ label: it.tag || 'Hôm nay', icon: p ? p.lot.icon : 'newspaper', color: p ? CATS[p.lot.cat].color : '#E2443A', idx: `${pad2(st.i + 1)} / ${pad2(nItems)}`,
+      ui.showCard({ label: it.tag || 'Tuần này', icon: p ? p.lot.icon : 'newspaper', color: p ? CATS[p.lot.cat].color : '#E2443A', idx: `${pad2(st.i + 1)} / ${pad2(nItems)}`,
         title: it.title, desc: it.detail, place: p ? p.lot.name : null, sample: NEWS.sample, tour: true });
       state.selected = p; placeRing(selRing, p); ui.markListSelected(p ? p.lot.id : null);
       tour.hold = 7; rig.flyTo(p ? placeShot(p) : AERIAL[st.i % AERIAL.length], { onDone: hold });
