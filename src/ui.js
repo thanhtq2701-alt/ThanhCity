@@ -316,9 +316,10 @@ export class UI {
   }
   // k = null: đang trực tiếp, không chọn kiểu mô phỏng nào
   setWeather(k) { document.querySelectorAll('#wx-seg button').forEach((b, i) => { const on = b.dataset.w === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (!k && i === 0) ? 0 : -1; }); }
-  setQuality(mode, active, label) {
+  setQuality(mode, active, label, scale = 1) {
     for (const b of document.querySelectorAll('#q-seg button')) b.setAttribute('aria-checked', String(b.dataset.q === mode));
-    $('#q-note').textContent = mode === 'auto' ? `Đang dùng mức ${label.toLowerCase()}. Tự hạ khi máy chạy không mượt.` : `Đang dùng mức ${label.toLowerCase()}.`;
+    const res = scale < 1 ? `, độ phân giải ${Math.round(scale * 100)}%` : '';
+    $('#q-note').textContent = mode === 'auto' ? `Đang dùng mức ${label.toLowerCase()}${res}. Tự hạ khi máy chạy không mượt.` : `Đang dùng mức ${label.toLowerCase()}.`;
   }
   setFlashOption(enabled, forcedOff) { const i = $('#opt-flash'); i.checked = enabled; i.disabled = forcedOff; $('#flash-note').hidden = !forcedOff; }
 

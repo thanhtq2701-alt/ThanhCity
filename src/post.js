@@ -16,9 +16,9 @@ export const QUALITY = {
 };
 
 export class Post {
-  constructor(renderer, scene, camera) { this.renderer = renderer; this.scene = scene; this.camera = camera; this.composer = null; this.name = null; }
+  constructor(renderer, scene, camera) { this.renderer = renderer; this.scene = scene; this.camera = camera; this.composer = null; this.name = null; this.scale = 1; }
   setQuality(name, w, h) {
-    this.dispose(); const q = QUALITY[name]; this.q = q; this.name = name;
+    this.dispose(); const q = QUALITY[name]; this.q = q; this.name = name; this.scale = 1;
     const pr = Math.min(window.devicePixelRatio || 1, q.pr); this.pr = pr;
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false);
     if (!q.ao && !q.bloom) return;
@@ -39,6 +39,9 @@ export class Post {
     c.addPass(new OutputPass());
     if (q.smaa) c.addPass(new SMAAPass(w * pr, h * pr));
   }
+  // độ phân giải 3D (1, 0,85, 0,75) khi máy chậm ở mức Thấp: chỉ đổi số điểm ảnh bên trong canvas, kích thước hiển thị và chữ, nút HTML giữ nguyên
+  setScale(s, w, h) { this.scale = s; this.pr = Math.min(window.devicePixelRatio || 1, this.q.pr) * s; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false);
+    if (this.composer) { this.composer.setPixelRatio(this.pr); this.composer.setSize(w, h); } }
   resize(w, h) { this.renderer.setSize(w, h, false); if (this.composer) this.composer.setSize(w, h); }
   render(dt, look) {
     if (this.bloom) { this.bloom.strength = look.bloomStrength; this.bloom.threshold = look.bloomThreshold; }
