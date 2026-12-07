@@ -19,7 +19,7 @@ Thanh's City is my portfolio, built as a small 3D city that runs in the browser.
 - **Real time and real weather.** The clock follows Vietnam time, and weather for the selected city comes from [Open-Meteo](https://open-meteo.com/). Clouds, rain, fog, thunderstorms and wind in the scene follow the live data. Eight Vietnamese cities to choose from.
 - **Real sunrise and sunset.** Sunrise and sunset are calculated for the selected place and date, to within a few minutes, so shadows are longer in winter.
 - **Simulation mode.** Scrub through the 24-hour timeline and switch between five weather types.
-- **Daily news broadcast.** A broadcast built from `news/today.json`: the camera flies to the building each story is about. The file is checked at build time, so a broken entry never reaches the live site.
+- **Weekly news broadcast.** A broadcast built from `news/today.json`: the camera flies to the building each story is about. The file is checked at build time, so a broken entry never reaches the live site.
 - **29 clickable buildings.** Each has an info card and a slot for its product, and can be opened directly by link (for example `#benh-vien`).
 - **Camera tour.** A flight past all 29 buildings, plus smooth pan, rotate and zoom.
 - **Works on phones.** The layout adapts to small screens, with touch controls.
@@ -56,7 +56,7 @@ Versions are the ones declared in [`package.json`](package.json).
 assets/fonts/        Be Vietnam Pro font files, embedded at build time
 docs/                Features, architecture, news format, deployment, screenshots
 licenses/            Full license texts for third-party code, fonts and icons
-news/today.json      The daily news broadcast
+news/today.json      The weekly news broadcast
 src/                 Source code for the page: 3D world, camera, sky, weather, UI
 tests/               Playwright tests and fake weather data used by the tests
 tools/               Build script and layout checker
@@ -83,7 +83,7 @@ Then open `dist/index.html` in a browser. No server is needed.
 ## Roadmap
 
 - Attach new products to the 24 empty buildings.
-- Publish real daily news in `news/today.json`.
+- Publish real weekly news in `news/today.json`.
 - Test on more browsers and devices, including Safari, Firefox and machines with a dedicated GPU.
 - Add new buildings as new products are built.
 

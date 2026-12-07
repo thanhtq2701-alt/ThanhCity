@@ -2,7 +2,7 @@
 
 Tài liệu này gom phần kỹ thuật trước đây nằm trong README: các file trong `src/` làm gì, luồng build, cách gắn sản phẩm, cách sửa thành phố, kỹ thuật, kiểm thử và giới hạn hiện tại. Phần dành cho người xem (màn hình, trực tiếp và mô phỏng, điều khiển, 29 công trình) nằm ở [FEATURES.md](FEATURES.md).
 
-Tài liệu liên quan: [FEATURES.md](FEATURES.md) (tính năng cho người xem), [NEWS.md](NEWS.md) (bản tin hằng ngày), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
+Tài liệu liên quan: [FEATURES.md](FEATURES.md) (tính năng cho người xem), [NEWS.md](NEWS.md) (bản tin tuần), [DEPLOY.md](DEPLOY.md) (đưa lên mạng).
 
 ---
 
@@ -13,7 +13,7 @@ Tài liệu liên quan: [FEATURES.md](FEATURES.md) (tính năng cho người xem
 assets/fonts/          phông Be Vietnam Pro (woff2) và giấy phép OFL đi kèm
 docs/                  tài liệu (file này, FEATURES.md, NEWS.md, DEPLOY.md)
 licenses/              toàn văn giấy phép của thư viện, phông, biểu tượng bên thứ ba
-news/today.json        bản tin hằng ngày
+news/today.json        bản tin tuần
 src/
   main.js              điều phối: trực tiếp và mô phỏng, chọn công trình, bản tin, phím tắt, chất lượng
   world.js             địa hình, núi, đồng lúa, sông, biển, đảo, cây, 29 công trình, gộp khối để vẽ nhanh

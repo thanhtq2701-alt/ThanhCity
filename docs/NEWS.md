@@ -1,4 +1,4 @@
-# Bản tin hôm nay
+# Bản tin tuần
 
 Bản tin đọc từ file `news/today.json`. Lệnh build kiểm tra file này trước khi đóng gói; sai thì không ra được bản build.
 
@@ -29,7 +29,7 @@ Bấm **Phát bản tin** (hoặc phím B). Camera đi lần lượt:
 }
 ```
 
-- `date`: ngày của bản tin, dạng `YYYY-MM-DD`. Nếu khác ngày hôm nay, bản tin ghi rõ "Chưa có bản tin hôm nay, đây là bản tin gần nhất".
+- `date`: ngày đăng bản tin (Chủ nhật), dạng `YYYY-MM-DD`. Bản tin được coi là mới trong 7 ngày kể từ ngày này (tới hết thứ Bảy, giờ Việt Nam); ngoài khoảng đó, thẻ mở đầu ghi rõ "Chưa có bản tin mới. Đây là bản tin gần nhất".
 - `sample`: `true` thì mỗi thẻ ghi chú "Nội dung mẫu". File hiện tại là bản mẫu hướng dẫn cách dùng, chưa phải việc Thanh làm thật. Khi ghi việc thật thì đổi thành `false`.
 - `items`: tối đa 12 tin. Mỗi tin có `title` (bắt buộc, tối đa 90 ký tự), `detail` (tối đa 240), `place` (mã công trình ở [danh sách công trình](FEATURES.md#4-hai-mươi-chín-công-trình), không bắt buộc), `tag` (nhãn ngắn, tối đa 24).
 
@@ -54,8 +54,8 @@ Chi tiết các quy tắc (theo hàm `loadNews` trong `tools/build.mjs`):
 
 Khi qua kiểm tra, khoảng trắng thừa ở đầu và cuối `title`, `detail`, `tag` được cắt bỏ, rồi kết quả được ghi vào `src/news.gen.js` (file tự sinh, không sửa tay).
 
-## 4. Cập nhật mỗi ngày
+## 4. Cập nhật mỗi tuần
 
-Sửa `news/today.json`, chạy `npm run build` để thử trên máy, rồi đẩy lên GitHub. Render tự build lại.
+Bản tin đăng vào Chủ nhật: kể chuyện trong tuần vừa qua và dự báo cho tuần sau. Tên file vẫn là `news/today.json`. Sửa file, đổi `date` thành ngày Chủ nhật đó, chạy `npm run build` để thử trên máy, rồi đưa lên bằng pull request như mọi thay đổi khác (xem [DEPLOY.md](DEPLOY.md)). Merge xong, Render tự build lại.
 
 Nội dung bản tin là việc Thanh thật sự đã làm, do Thanh tự viết.

@@ -2,7 +2,7 @@
 
 Trang được build thành một file `dist/index.html` (kèm `dist/preview.jpg`, ảnh xem trước khi chia sẻ link) và đưa lên Render dưới dạng Static Site. Thư mục `dist/` không nằm trong git: Render tự build lại từ mã nguồn mỗi lần có commit mới.
 
-Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (luồng build), [NEWS.md](NEWS.md) (bản tin hằng ngày).
+Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (luồng build), [NEWS.md](NEWS.md) (bản tin tuần).
 
 ---
 

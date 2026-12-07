@@ -57,7 +57,7 @@ Cài Playwright cho kiểm thử: `pip install playwright && playwright install 
 
 - [docs/FEATURES.md](docs/FEATURES.md): màn hình, chế độ trực tiếp và mô phỏng, điều khiển, 29 công trình và mã của chúng.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cấu trúc thư mục, luồng build, cách gắn sản phẩm, cách sửa thành phố, kỹ thuật, tham số trên đường dẫn, kiểm thử, giới hạn hiện tại.
-- [docs/NEWS.md](docs/NEWS.md): bản tin hằng ngày, định dạng `news/today.json` và các quy tắc kiểm tra khi build.
+- [docs/NEWS.md](docs/NEWS.md): bản tin tuần, định dạng `news/today.json` và các quy tắc kiểm tra khi build.
 - [docs/DEPLOY.md](docs/DEPLOY.md): đưa lên Render, quy trình máy → GitHub → Render, quay lại bản cũ, giới hạn của Open-Meteo.
 - [CHANGELOG.md](CHANGELOG.md): các thay đổi theo phiên bản.
 
