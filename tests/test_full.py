@@ -38,6 +38,11 @@ OVERLAP_JS = """async () => {
   }
   for (const [id, r] of R) if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(id + ' ra ngoài màn hình');
   return bad; }"""
+# số công trình có tâm nằm trong vùng nhìn rõ: giữa thanh nút trên cùng và thanh thời gian, cách mép trái phải 8px
+SEEN_JS = """(() => { const cam = __city.camera; cam.updateMatrixWorld(); const top = document.getElementById('actions').getBoundingClientRect().bottom,
+  bot = document.getElementById('timeline').getBoundingClientRect().top;
+  return __city.pickables.filter((p) => { const v = p.center.clone().project(cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    return v.z < 1 && x > 8 && x < innerWidth - 8 && y > top && y < bot; }).length; })()"""
 def newpage(b, url, weather='ok', **kw):
     ctx = b.new_context(**kw); pg = ctx.new_page(); logs = []; calls = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
@@ -303,6 +308,8 @@ with sync_playwright() as p:
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg.wait_for_timeout(2500); pg.screenshot(path=str(OUT / 'f_m_home.png'))
         check('M1 điện thoại: không tràn ngang', pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        home = pg.evaluate(f"[__city.rig.shot().dist, __city.rig.shot().polar, __city.PHONE_HOME.dist, __city.PHONE_HOME.polar, {SEEN_JS}]")
+        check('M1b toàn cảnh điện thoại: dùng góc riêng, thấy >= 16 công trình giữa thanh nút và thanh thời gian', abs(home[0] - home[2]) < 0.5 and abs(home[1] - home[3]) < 0.01 and home[4] >= 16, str(home))
         offs = pg.evaluate("""() => [...document.querySelectorAll('button, input')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className, r.left, r.right, r.top, r.bottom]; }).filter(a => a[1] < -1 || a[2] > innerWidth + 1 || a[3] < -1 || a[4] > innerHeight + 1)""")
         check('M2 mọi nút nằm trong màn hình', not offs, str(offs)[:400])
         small = pg.evaluate("""() => [...document.querySelectorAll('button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className || e.textContent.trim().slice(0, 12), Math.round(r.width), Math.round(r.height)]; }).filter(a => a[1] < 32 || a[2] < 32)""")
@@ -323,6 +330,9 @@ with sync_playwright() as p:
         bad = pg.evaluate(OVERLAP_JS); check('M7 390: không đè nhau khi phát bản tin', not bad, str(bad)); pg.evaluate("__city.stopTour(false)")
         pg.tap('#wx-seg [data-w="rain"]'); pg.wait_for_timeout(200); pg.tap('#tl-clock'); pg.wait_for_timeout(200)
         check('M8 bấm đồng hồ ở thanh thời gian để về trực tiếp', pg.evaluate("__city.state.mode") == 'live' and pg.evaluate("/^\\d\\d:\\d\\d$/.test(document.getElementById('tl-clock-time').textContent)"))
+        pg.tap('#btn-home'); pg.wait_for_timeout(300); wait_still(pg); pg.wait_for_timeout(300)
+        home = pg.evaluate(f"[__city.rig.shot().dist, __city.PHONE_HOME.dist, {SEEN_JS}]")
+        check('M8b nút Về toàn cảnh trên điện thoại bay về góc riêng', abs(home[0] - home[1]) < 0.5 and home[2] >= 16, str(home))
         for (w, h) in [(360, 740), (375, 667)]:
             pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(900)
             pg.evaluate("__city.view('ga-tau')"); pg.wait_for_timeout(500)

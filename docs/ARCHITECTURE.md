@@ -75,6 +75,7 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 ## 4. Cách sửa thành phố
 
 - **Tên, mô tả, biểu tượng, góc máy:** `src/lots.js`. Biểu tượng lấy tên từ bộ Lucide (lucide.dev). Góc máy riêng đặt trong `shot` (`az` góc xoay, `polar` góc nghiêng, `dist` khoảng cách).
+- **Góc toàn cảnh:** `HOME` (màn hình ngang) và `PHONE_HOME` (điện thoại dựng đứng) đầu `src/main.js`. Hàm `homeShot()` chọn theo tỉ lệ rộng/cao lúc gọi: từ 1 trở lên dùng `HOME`, từ 0,6 trở xuống dùng `PHONE_HOME`, ở giữa thì chuyển dần. Mọi chỗ về toàn cảnh (nút nhà, phím H, cuối đoạn mở đầu, cảnh toàn thành phố trong bản tin) đều gọi `homeShot()`.
 - **Thứ tự bay qua:** mảng `TOUR` trong `src/lots.js`, đủ 29 mã, mỗi mã một lần.
 - **Dời công trình:** sửa `at` rồi chạy `npm run check`. Lệnh này hiện báo 5 chỗ chạm nhau, cả 5 là cố ý (4 con đường chạm mép quảng trường, đường lên lâu đài). Vùng xem được tự co giãn theo vị trí các công trình.
 - **Thêm công trình:** thêm một dòng trong `src/lots.js` và viết hàm hình dáng `B.<tên>` trong `src/world.js`.
