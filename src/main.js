@@ -20,6 +20,11 @@ const BOUNDS = (() => { const b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
   for (const l of LOTS) { const [x, z] = lotPos(l), hw = l.fp[0] / 2, hd = l.fp[1] / 2; b.x0 = Math.min(b.x0, x - hw); b.x1 = Math.max(b.x1, x + hw); b.z0 = Math.min(b.z0, z - hd); b.z1 = Math.max(b.z1, z + hd); }
   return { x0: b.x0 - 5, x1: b.x1 + 5, z0: b.z0 - 5, z1: b.z1 + 5 }; })();
 const HOME = { target: new THREE.Vector3(14, 1, 4), dist: 300, polar: 1.0, az: 0.2 };
+// điện thoại dựng đứng: thành phố trải ngang nên lùi xa hơn, nhìn từ trên cao hơn, dời tâm vào đất liền cho bớt biển
+const PHONE_HOME = { target: new THREE.Vector3(16, 1, -16), dist: 430, polar: 0.58, az: 0.2 };
+// góc toàn cảnh theo tỉ lệ màn hình lúc gọi: ngang dùng HOME, dọc hẹp (rộng/cao <= 0,6) dùng PHONE_HOME, ở giữa thì chuyển dần
+const homeShot = () => { const k = THREE.MathUtils.clamp((1 - innerWidth / innerHeight) / 0.4, 0, 1), L = THREE.MathUtils.lerp;
+  return { target: HOME.target.clone().lerp(PHONE_HOME.target, k), dist: L(HOME.dist, PHONE_HOME.dist, k), polar: L(HOME.polar, PHONE_HOME.polar, k), az: L(HOME.az, PHONE_HOME.az, k) }; };
 const INTRO = { target: new THREE.Vector3(6, 1, -2), dist: 640, polar: 0.42, az: 0.95 };
 const HOURS_PER_SEC = 24 / 40;                  // chạy hết một ngày trong 40 giây
 // lưu vài lựa chọn nhỏ của người xem (nơi xem thời tiết, số liệu gần nhất); trình duyệt chặn thì bỏ qua
@@ -113,7 +118,7 @@ async function start() {
   }
   function clearSelection(goHome = false) {
     state.selected = null; placeRing(selRing, null); ui.hidePlace(); ui.markListSelected(null); setHash(null);
-    if (goHome) rig.flyTo(HOME);
+    if (goHome) rig.flyTo(homeShot());
   }
   const step = (d) => { const cur = state.selected ? TOUR.indexOf(state.selected.lot.id) : -1; const i = cur < 0 ? (d > 0 ? 0 : TOUR.length - 1) : (cur + d + TOUR.length) % TOUR.length; select(TOUR[i]); };
 
@@ -195,7 +200,7 @@ async function start() {
         desc: !nItems ? 'Hôm nay chưa có tin nào. Thêm tin vào file news/today.json.' : NEWS.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
           : isToday ? `${nItems} việc Thanh làm được hôm nay, cùng thời tiết ở ${state.loc.name}.` : `Chưa có bản tin hôm nay. Đây là bản tin gần nhất, ${nItems} việc.`,
         sample: NEWS.sample });
-      tour.hold = 4.5; rig.flyTo(HOME, { onDone: hold });
+      tour.hold = 4.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'weather') {
       const w = state.wx, d = describe(w.code), at = w.time.slice(11, 16);
       card({ label: 'Thời tiết', icon: d.icon, color: '#2F9FD8', title: `${state.loc.name}: ${Math.round(w.temp)}°C, ${d.label.toLowerCase()}`,
@@ -210,11 +215,11 @@ async function start() {
       tour.hold = 7; rig.flyTo(p ? placeShot(p) : AERIAL[st.i % AERIAL.length], { onDone: hold });
     } else if (st.kind === 'close') {
       card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: 'Hết bản tin', desc: 'Bấm vào bất kỳ công trình nào để xem kỹ hơn.' });
-      tour.hold = 3.5; rig.flyTo(HOME, { onDone: hold });
+      tour.hold = 3.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'cityOpen' || st.kind === 'cityClose') {
       card(st.kind === 'cityOpen' ? { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Bay qua Thanh’s City', desc: `Một vòng qua ${TOUR.length} công trình: thành phố, làng quê dưới chân núi và các đảo ngoài biển.` }
         : { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Hết chuyến bay', desc: 'Bấm vào bất kỳ công trình nào để xem lại.' });
-      tour.hold = st.kind === 'cityOpen' ? 4.5 : 3.5; rig.flyTo(HOME, { onDone: hold });
+      tour.hold = st.kind === 'cityOpen' ? 4.5 : 3.5; rig.flyTo(homeShot(), { onDone: hold });
     } else {
       const p = byId.get(st.id); state.selected = p; placeRing(selRing, p); ui.markListSelected(st.id); setHash(st.id);
       ui.showPlace(p, { index: i, total: TOUR.length, tour: true }); tour.hold = 6.5; rig.flyTo(placeShot(p), { onDone: hold });
@@ -315,12 +320,12 @@ async function start() {
     if (byId.has(id)) select(id); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
   }
   function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
-  function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(HOME); endIntro(); }
+  function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(homeShot()); endIntro(); }
   ui.on('skipIntro', skipIntro);
   window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); });
 
   // ---------- chuẩn bị khung hình đầu ----------
-  rig.apply(reduceMotion || params.has('nointro') ? HOME : INTRO);
+  rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
   const s0 = sunToday(); applyLive(true);
   const w0 = weather.update(0, 0, camera, rig.target, H, 0);
   sky.update(skyHour(clockHour(), s0.rise, s0.set), w0, rig.target, performance.now());
@@ -329,7 +334,7 @@ async function start() {
   try { await renderer.compileAsync(scene, camera); } catch { /* bỏ qua: sẽ biên dịch ở khung đầu */ }
   ui.loading(1, 'Sẵn sàng'); ui.doneLoading();
   if (reduceMotion || params.has('nointro')) { ui.intro(false); afterIntro(); }
-  else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(HOME, { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
+  else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(homeShot(), { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
 
   // dữ liệu hiển thị trên đồng hồ
   function clockData(ch, sh, w, night) {
@@ -380,11 +385,11 @@ async function start() {
     monitor(dt);
   }
   frame();
-  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, pickables, placeShot, byId, ui,
+  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, PHONE_HOME, homeShot, pickables, placeShot, byId, ui,
     setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
     setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
     goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
-    view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(HOME); } } };
+    view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(homeShot()); } } };
 }
 
 if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); document.getElementById('load-text').textContent = 'Có lỗi khi dựng thành phố. Hãy tải lại trang.'; });
