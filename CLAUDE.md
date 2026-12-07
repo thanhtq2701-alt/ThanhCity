@@ -70,5 +70,5 @@ Chi tiết trong `docs/ROADMAP.md`. Tóm tắt:
 - Sản phẩm chung cơ chế (tạo giải đấu, sổ thu chi minh bạch, bỏ phiếu, mô phỏng) làm thành một bộ máy dùng chung, đặt vào nhiều công trình.
 - Mục tiêu tới 6/2027: khoảng 20–30 sản phẩm, 2–3 sản phẩm lớn có người dùng thật (Cờ Chill đầu tiên); các chỗ còn lại hiện "Chưa xây".
 - Núi còn thô, sửa sau.
-- Trang chưa thật mượt trên card tích hợp: sau khi gộp vật đứng yên toàn thành phố (06/12/2026), Intel Iris Xe đạt khoảng 38–40 hình mỗi giây ở mức Thấp, mức Vừa khoảng 15 (nghẽn ở hậu kỳ). Card Intel bắt đầu ở mức Thấp. Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.
+- Trang chưa thật mượt trên card tích hợp: Intel Iris Xe đạt khoảng 27–40 hình mỗi giây ở mức Thấp tuỳ lúc (máy nóng thì tụt), mức Vừa khoảng 15 (nghẽn ở hậu kỳ). Mức Thấp còn 348 lần vẽ mỗi khung (07/12/2026) và nghẽn ở việc tô màu điểm ảnh, không còn ở số lần vẽ. Card Intel bắt đầu ở mức Thấp. Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.
 - Bản tin thật đầu tiên trong `news/today.json`: Thanh viết.
