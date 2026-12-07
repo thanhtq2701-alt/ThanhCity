@@ -24,7 +24,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 
 Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ và nút **Giới thiệu** chỉ còn biểu tượng; dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
 
-Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nhìn từ trên cao hơn để thấy đủ bề ngang thành phố, bớt phần biển phía dưới. Máy tính bảng dựng đứng hay cửa sổ hẹp nằm giữa hai góc. Xoay máy xong thì bấm **Về toàn cảnh** (nút nhà) để lấy góc hợp với chiều mới; camera không tự bay khi xoay máy.
+Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nhìn từ trên cao hơn để thấy đủ bề ngang thành phố, bớt phần biển phía dưới. Máy tính bảng dựng đứng hay cửa sổ hẹp nằm giữa hai góc. Xoay máy xong thì bấm **Về toàn cảnh** (nút nhà) để lấy góc hợp với chiều mới; camera không tự bay khi xoay máy. Góc máy từng công trình trên màn hình dọc cũng lùi xa hơn và đặt công trình cao hơn, nằm trọn phía trên thẻ thông tin; muốn nhìn kỹ thì bấm **Lại gần** (kính lúp) trên thẻ.
 
 ## 2. Trực tiếp và mô phỏng
 
