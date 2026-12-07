@@ -100,9 +100,9 @@ Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nh
 
   | Mức | Độ phân giải tối đa | Bóng đổ | Góc khuất | Quầng sáng | Khử răng cưa | Mưa |
   |---|---|---|---|---|---|---|
-  | Cao | 2x | 4096 | Có | Có | 4x | 100% |
-  | Vừa | 1,5x | 2048 | Không | Có | 4x | 70% |
-  | Thấp | 1x | 1024 | Không | Không | Không | 45% |
+  | Cao | 2x | 4096 | Có | Có | MSAA 4x | 100% |
+  | Vừa | 1,5x | 2048 | Không | Có | SMAA | 70% |
+  | Thấp | 1x | 1024 | Không | Không | MSAA của trình duyệt | 45% |
 
   Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp thì tự hạ một mức (chỉ hạ, không tự nâng).
 - **Tôn trọng "giảm chuyển động" của hệ điều hành:** bỏ đoạn bay mở đầu, tắt chớp, cây, mây, vòng quay, thuyền đứng yên, mưa rơi chậm.
@@ -136,9 +136,11 @@ Ngày 06/12/2026, sau khi gộp vật đứng yên toàn thành phố, đo lại
 
 Ngày 07/12/2026, sau khi gộp bộ phận chuyển động cùng nhau: mức Thấp từ 459 còn 348 lần vẽ mỗi khung hình (Vừa 473 → 362, Cao 918 → 696), thời gian JavaScript mỗi khung từ khoảng 5,3 còn 4,1 ms. Đo trong cửa sổ Chrome thật 1440×900, xen kẽ bản cũ và mới: mức Thấp 27,0 → 27,5 hình mỗi giây, mức Vừa 13,7 → 14,4, tức là gần như không đổi trên Iris Xe. Cùng ngày, mức Thấp chỉ đạt khoảng 27 (thấp hơn số 38–40 hôm trước) và tụt dần khi máy nóng lên, nên phải đo xen kẽ sát nhau mới so được. Thử bật tắt từng phần cho thấy ở mức Thấp card nghẽn ở việc tô màu điểm ảnh: giảm số điểm ảnh còn một nửa mỗi chiều thì tăng rõ, ẩn mặt đất (một khối 360 nghìn tam giác phủ cả màn hình) cũng tăng rõ, còn tắt bóng đổ không đổi; JavaScript chỉ chiếm khoảng 4–7 ms mỗi khung. Giảm số lần vẽ vẫn có ích cho máy có CPU yếu (nhiều điện thoại).
 
+Cũng ngày 07/12/2026, mức Vừa đổi cách khử răng cưa: bỏ MSAA 4 lớp trên bộ đệm half-float, thay bằng SMAA chạy sau bước chỉnh màu. Thử bật tắt từng phần cho thấy MSAA trên bộ đệm half-float là phần nặng nhất của mức Vừa (bỏ nó thì nhanh hơn khoảng 70%), còn quầng sáng tốn ít. SMAA cho hình gần như y hệt MSAA; FXAA nhanh hơn chút nhưng làm chữ trên biển hiệu hơi nhoè nên không chọn. Đo trong cửa sổ Chrome thật 1440×900, xen kẽ bản cũ và mới: mức Vừa từ 27,5 lên 37,2 hình mỗi giây ở màn hình 100%, từ 14,4 lên 20,7 ở màn hình 150%; mức Thấp không đổi (khoảng 47). Lần đo này máy chạy nhanh hơn hẳn lần buổi sáng (mức Thấp 47–49 so với 27): số đo trên laptop phụ thuộc nhiều vào lúc đo, chỉ nên so xen kẽ trong cùng một lần. File trang nặng thêm khoảng 60 KB vì SMAA nhúng hai ảnh tra cứu.
+
 ## 7. Giới hạn hiện tại
 
-- **Chưa thật mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe mức Thấp đạt khoảng 27–40 hình mỗi giây tuỳ lúc (máy nóng thì tụt), mức Vừa chỉ khoảng 15 (số đo ở mục 6). Ở mức Thấp card nghẽn ở việc tô màu điểm ảnh, không còn ở số lần vẽ. Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
+- **Chưa thật mượt trên card đồ hoạ tích hợp:** trên Intel Iris Xe mức Thấp đạt khoảng 27–49 hình mỗi giây tuỳ lúc (máy nóng thì tụt), mức Vừa khoảng 37 ở màn hình 100% và khoảng 21 ở màn hình 150% (số đo ở mục 6). Ở mức Thấp card nghẽn ở việc tô màu điểm ảnh, không còn ở số lần vẽ. Chưa thử trên iPhone, máy Mac hay card đồ hoạ rời thật; Safari và Firefox mới thử bằng Playwright (05/12/2026). Bộ test tự động đã chạy đạt trên card Intel Iris Xe (01/12/2026). Đã mở thử trên điện thoại Android thật; trước đó giao diện điện thoại chỉ được thử bằng giả lập màn hình trong Chrome.
 - **Màn hình hẹp dưới 360 px chưa được hỗ trợ** (ví dụ iPhone SE đời đầu 320 px, màn ngoài Galaxy Z Fold): nút Giới thiệu bị cột nút bên phải che một phần, thẻ công trình đè lên thanh thời gian. Giữ nguyên vì máy cỡ này hiếm; bộ test kiểm từ 360 px trở lên.
 - **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.

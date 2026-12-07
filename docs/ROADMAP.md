@@ -40,6 +40,7 @@ Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùn
   3. Đã làm (06/12/2026): gộp các vật đứng yên trên toàn thành phố. Số lần vẽ mỗi khung hình ở mức Thấp từ 893 còn 459; mức Thấp lên khoảng 38–40 hình mỗi giây, mức Vừa gần như không đổi (khoảng 15).
   4. Tỉ lệ điểm ảnh (pixel ratio): mức Vừa đã giới hạn 1,5x, mức Thấp 1x; chỉ mức Cao còn 2x.
   5. Đã làm (07/12/2026): gộp bộ phận chuyển động cùng nhau (tua-bin điện gió, trò chơi…). Mức Thấp từ 459 còn 348 lần vẽ mỗi khung hình, thời gian JavaScript mỗi khung giảm khoảng một phần tư; trên Iris Xe hình mỗi giây gần như không đổi vì card nghẽn ở việc tô màu điểm ảnh (chi tiết ở ARCHITECTURE.md, mục 6).
-  6. Ý cho sau (chưa duyệt): làm phần hậu kỳ ở mức Vừa nhẹ hơn; ở mức Thấp, giảm việc tô màu điểm ảnh (ví dụ vẽ mặt đất bằng chất liệu rẻ hơn, hoặc vẽ ở độ phân giải thấp hơn một chút trên card tích hợp).
+  6. Đã làm (07/12/2026): mức Vừa khử răng cưa bằng SMAA thay cho MSAA 4 lớp trên bộ đệm half-float. Trên Iris Xe mức Vừa từ 27,5 lên 37,2 hình mỗi giây ở màn hình 100%, từ 14,4 lên 20,7 ở màn hình 150%; hình gần như không đổi.
+  7. Ý cho sau (chưa duyệt): ở mức Thấp, giảm việc tô màu điểm ảnh (ví dụ vẽ mặt đất bằng chất liệu rẻ hơn, hoặc vẽ ở độ phân giải thấp hơn một chút trên card tích hợp).
 
   Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.

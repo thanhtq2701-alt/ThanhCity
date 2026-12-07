@@ -397,7 +397,7 @@ async function start() {
     monitor(dt);
   }
   frame();
-  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
+  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, post, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
     setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
     setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
     goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
