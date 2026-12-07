@@ -43,6 +43,14 @@ SEEN_JS = """(() => { const cam = __city.camera; cam.updateMatrixWorld(); const 
   bot = document.getElementById('timeline').getBoundingClientRect().top;
   return __city.pickables.filter((p) => { const v = p.center.clone().project(cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
     return v.z < 1 && x > 8 && x < innerWidth - 8 && y > top && y < bot; }).length; })()"""
+# góc máy từng công trình: phần hộp bấm nằm lọt giữa thanh nút trên cùng và thẻ thông tin, [trung bình, thấp nhất] trên 29 công trình
+# (rig.update(0) chạy đúng bước giữ camera trong vùng như khung hình kế tiếp; offsetTop không bị hiệu ứng trượt vào của thẻ làm lệch)
+FIT_JS = """() => { const c = __city, low = document.getElementById('lower'), top = document.getElementById('actions').getBoundingClientRect().bottom, r = [];
+  for (const p of c.pickables) { c.view(p.lot.id); c.rig.update(0); c.camera.updateMatrixWorld(); const h = p.hit, bot = low.offsetTop; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) { const v = h.position.clone().add(h.scale.clone().multiply({ x: sx, y: sy, z: sz })).project(c.camera);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    r.push(Math.max(0, Math.min(x1, innerWidth) - Math.max(x0, 0)) * Math.max(0, Math.min(y1, bot) - Math.max(y0, top)) / ((x1 - x0) * (y1 - y0))); }
+  c.view(null); return [+(r.reduce((a, b) => a + b, 0) / r.length).toFixed(3), +Math.min(...r).toFixed(3)]; }"""
 def newpage(b, url, weather='ok', **kw):
     ctx = b.new_context(**kw); pg = ctx.new_page(); logs = []; calls = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
@@ -343,6 +351,8 @@ with sync_playwright() as p:
         pg.tap('#btn-home'); pg.wait_for_timeout(300); wait_still(pg); pg.wait_for_timeout(300)
         home = pg.evaluate(f"[__city.rig.shot().dist, __city.PHONE_HOME.dist, {SEEN_JS}]")
         check('M8b nút Về toàn cảnh trên điện thoại bay về góc riêng', abs(home[0] - home[1]) < 0.5 and home[2] >= 16, str(home))
+        fit = pg.evaluate(FIT_JS)
+        check('M8c góc máy từng công trình trên điện thoại: phần công trình nằm giữa thanh nút và thẻ thông tin trung bình >= 90%, công trình nào cũng >= 60%', fit[0] >= 0.9 and fit[1] >= 0.6, str(fit))
         for (w, h) in [(360, 740), (375, 667)]:
             pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(900)
             pg.evaluate("__city.view('ga-tau')"); pg.wait_for_timeout(500)

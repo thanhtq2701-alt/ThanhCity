@@ -22,8 +22,10 @@ const BOUNDS = (() => { const b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
 const HOME = { target: new THREE.Vector3(14, 1, 4), dist: 300, polar: 1.0, az: 0.2 };
 // điện thoại dựng đứng: thành phố trải ngang nên lùi xa hơn, nhìn từ trên cao hơn, dời tâm vào đất liền cho bớt biển
 const PHONE_HOME = { target: new THREE.Vector3(16, 1, -16), dist: 430, polar: 0.58, az: 0.2 };
+// mức màn hình dọc theo tỉ lệ rộng/cao lúc gọi: từ 1 trở lên là 0 (ngang), từ 0,6 trở xuống là 1 (điện thoại dựng đứng), ở giữa thì chuyển dần
+const portraitK = () => THREE.MathUtils.clamp((1 - innerWidth / innerHeight) / 0.4, 0, 1);
 // góc toàn cảnh theo tỉ lệ màn hình lúc gọi: ngang dùng HOME, dọc hẹp (rộng/cao <= 0,6) dùng PHONE_HOME, ở giữa thì chuyển dần
-const homeShot = () => { const k = THREE.MathUtils.clamp((1 - innerWidth / innerHeight) / 0.4, 0, 1), L = THREE.MathUtils.lerp;
+const homeShot = () => { const k = portraitK(), L = THREE.MathUtils.lerp;
   return { target: HOME.target.clone().lerp(PHONE_HOME.target, k), dist: L(HOME.dist, PHONE_HOME.dist, k), polar: L(HOME.polar, PHONE_HOME.polar, k), az: L(HOME.az, PHONE_HOME.az, k) }; };
 const INTRO = { target: new THREE.Vector3(6, 1, -2), dist: 640, polar: 0.42, az: 0.95 };
 const HOURS_PER_SEC = 24 / 40;                  // chạy hết một ngày trong 40 giây
@@ -83,8 +85,12 @@ async function start() {
     ring.position.set(p.center.x, groundY(p) + 0.35, p.center.z); ring.material.color.set(CATS[p.lot.cat].color); };
 
   // ---------- góc quay ----------
-  const placeShot = (p) => { const s = p.lot.shot || {}, big = Math.max(p.lot.fp[0], p.lot.fp[1]);
-    return { target: new THREE.Vector3(p.center.x, groundY(p) + Math.min(p.height * 0.3, 5), p.center.z), dist: s.dist ?? THREE.MathUtils.clamp(big * 2.5 + 14, 34, 66), polar: s.polar ?? 1.04, az: s.az ?? 0.42 }; };
+  // góc máy từng công trình (zoom, tilt cho nút Lại gần). Màn hình dọc: góc nhìn ngang hẹp nên lùi xa hơn (tới x1,8), và dời tâm nhìn về phía camera
+  // để công trình nhích lên 14% chiều cao màn hình, nằm trên thẻ thông tin thay vì bị thẻ che; màn hình ngang giữ nguyên (portraitK() = 0)
+  const placeShot = (p, zoom = 1, tilt = 0) => { const s = p.lot.shot || {}, big = Math.max(p.lot.fp[0], p.lot.fp[1]), k = portraitK();
+    const shot = { target: new THREE.Vector3(p.center.x, groundY(p) + Math.min(p.height * 0.3, 5), p.center.z), dist: (s.dist ?? THREE.MathUtils.clamp(big * 2.5 + 14, 34, 66)) * zoom * (1 + 0.8 * k), polar: (s.polar ?? 1.04) + tilt, az: s.az ?? 0.42 };
+    const lift = Math.min(0.14 * k * 2 * shot.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(Math.cos(shot.polar), 0.2), shot.dist * 0.6);
+    shot.target.x += Math.sin(shot.az) * lift; shot.target.z += Math.cos(shot.az) * lift; return shot; };
 
   // ---------- giao diện ----------
   ui.buildPlaces(pickables); ui.buildMarkers(pickables);
@@ -242,7 +248,7 @@ async function start() {
   ui.on('pick', (id) => select(id));
   ui.on('hover', (p) => setHover(p));
   ui.on('prev', () => step(-1)); ui.on('next', () => step(1));
-  ui.on('closer', () => { if (!state.selected) return; const s = placeShot(state.selected); s.dist *= 0.58; s.polar -= 0.06; rig.flyTo(s); });
+  ui.on('closer', () => { if (!state.selected) return; rig.flyTo(placeShot(state.selected, 0.58, -0.06)); });
   ui.on('close', () => clearSelection(false));
   ui.on('home', () => { if (tour.on) stopTour(false); clearSelection(true); });
   ui.on('tour', () => (tour.on && tour.kind === 'news' ? stopTour(false) : startTour('news')));
