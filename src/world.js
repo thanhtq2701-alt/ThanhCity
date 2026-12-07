@@ -1265,28 +1265,38 @@ function seaDecor(scene) {
 function mergeStatic(g, fns, defer = null) {
   g.updateMatrixWorld(true);
   const all = []; g.traverse((o) => all.push(o));
-  const snap = new Map(all.map((o) => [o, o.matrixWorld.clone()])), moving = new Set();
+  // moving: khối đổi vị trí trong thế giới khi chạy thử hoạt ảnh; self: khối tự đổi vị trí so với nhóm cha (gốc chuyển động)
+  const snap = new Map(all.map((o) => [o, o.matrixWorld.clone()])), local = new Map(all.map((o) => [o, o.matrix.clone()])), moving = new Set(), self = new Set();
   if (fns.length) {
     const saved = { yaw: WIND.yaw, wind: SWAY.wind.value };
     for (const [tt, yaw, wind] of [[1.37, 0.9, 0.7], [6.11, -1.3, 0.2], [13.9, 2.2, 1.0]]) {
       WIND.yaw = yaw; SWAY.wind.value = wind; for (const f of fns) f(tt, 0.37); g.updateMatrixWorld(true);
       for (const o of all) { const a = snap.get(o).elements, b2 = o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b2[i]) > 1e-5) { moving.add(o); break; } }
+      for (const o of all) { const a = local.get(o).elements, b2 = o.matrix.elements; for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b2[i]) > 1e-5) { self.add(o); break; } }
     }
     WIND.yaw = saved.yaw; SWAY.wind.value = saved.wind;
     for (const f of fns) f(0, 0); g.updateMatrixWorld(true);
   }
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), groups = new Map(), glowing = new Set([...night.windows, ...night.lamps, ...night.glow]);
+  // vật liệu trơn (không ảnh, không sáng đèn ban đêm): gộp chung, màu ghi vào từng đỉnh, nên nhiều màu vẫn chỉ một lần vẽ
+  const keyOf = (o) => { const m = o.material, geo = o.geometry, plain = m.isMeshStandardMaterial && !m.map && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !glowing.has(m) && m.emissive.getHex() === 0;
+    return plain ? ['B', m.roughness.toFixed(2), m.metalness.toFixed(2), m.flatShading, m.side, o.castShadow, o.receiveShadow].join('|')
+      : ['M', m.uuid, o.castShadow, o.receiveShadow, !!geo.index, Object.keys(geo.attributes).sort().join(',')].join('|'); };
   const list = all.flatMap((o) => o.isMesh && !o.isInstancedMesh && !moving.has(o) && Array.isArray(o.material) && !o.userData.noMerge && o.visible ? splitByMaterial(o) : [o]);
   for (const o of list) {
     if (!o.isMesh || o.isInstancedMesh || moving.has(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge || !o.visible) continue;
     let anc = o.parent, skip = false; while (anc && anc !== g) { if (moving.has(anc)) { skip = true; break; } anc = anc.parent; } if (skip) continue;
-    const m = o.material, geo = o.geometry;
-    // vật liệu trơn (không ảnh, không sáng đèn ban đêm): gộp chung, màu ghi vào từng đỉnh, nên nhiều màu vẫn chỉ một lần vẽ
-    const plain = m.isMeshStandardMaterial && !m.map && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !glowing.has(m) && m.emissive.getHex() === 0;
-    const key = plain ? ['B', m.roughness.toFixed(2), m.metalness.toFixed(2), m.flatShading, m.side, o.castShadow, o.receiveShadow].join('|')
-      : ['M', m.uuid, o.castShadow, o.receiveShadow, !!geo.index, Object.keys(geo.attributes).sort().join(',')].join('|');
-    if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
+    const key = keyOf(o); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
   }
+  // khối con đứng yên so với gốc chuyển động gần nhất (ba cánh trên một tua bin, cabin trên vòng quay): gộp theo vật liệu ngay trong gốc đó,
+  // nên vẫn chuyển động theo gốc như cũ; khối tự chuyển động, trong suốt, nhiều vật liệu thì để riêng
+  const rel = new Map();
+  for (const o of list) {
+    if (!o.isMesh || o.isInstancedMesh || !moving.has(o) || self.has(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge || !o.visible) continue;
+    let a = o.parent; while (a && a !== g && !self.has(a)) a = a.parent; if (!a || a === g) continue;
+    const key = keyOf(o); if (!rel.has(a)) rel.set(a, new Map()); const gr = rel.get(a); if (!gr.has(key)) gr.set(key, []); gr.get(key).push(o);
+  }
+  for (const [a, gr] of rel) mergeGroups(gr, new THREE.Matrix4().copy(a.matrixWorld).invert(), a);
   if (defer) { for (const [key, list] of groups) for (const o of list) defer.push([key, o]); return; }
   mergeGroups(groups, inv, g);
 }

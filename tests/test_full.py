@@ -51,6 +51,12 @@ FIT_JS = """() => { const c = __city, low = document.getElementById('lower'), to
       const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     r.push(Math.max(0, Math.min(x1, innerWidth) - Math.max(x0, 0)) * Math.max(0, Math.min(y1, bot) - Math.max(y0, top)) / ((x1 - x0) * (y1 - y0))); }
   c.view(null); return [+(r.reduce((a, b) => a + b, 0) / r.length).toFixed(3), +Math.min(...r).toFixed(3)]; }"""
+# số lần vẽ trong một khung (kể cả lượt vẽ bóng) ở toàn cảnh, mô phỏng 15:30 trời nắng: con số cố định với cùng cỡ cửa sổ và mức chất lượng
+# (thêm công trình thì số này tăng: đo lại rồi nâng ngưỡng ở bài D13)
+DRAWS_JS = """() => new Promise((res) => { const c = __city, r = c.renderer; c.toSim(); c.setHour(15.5); c.setWeather('clear', true); c.view(null);
+  requestAnimationFrame(() => requestAnimationFrame(() => { const orig = r.renderBufferDirect; let n = 0, on = false;
+    r.renderBufferDirect = function () { if (on) n++; return orig.apply(this, arguments); };
+    requestAnimationFrame(() => { on = true; requestAnimationFrame(() => { on = false; r.renderBufferDirect = orig; res(n); }); }); })); })"""
 def newpage(b, url, weather='ok', **kw):
     ctx = b.new_context(**kw); pg = ctx.new_page(); logs = []; calls = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
@@ -320,6 +326,8 @@ with sync_playwright() as p:
         check('D12 thẻ chia sẻ: đủ chữ, địa chỉ https đầy đủ, dist/preview.jpg có thật và đúng kích thước khai báo',
               og['title'] and og['desc'] and og['alt'] and og['card'] == 'summary_large_image' and og['url'].startswith('https://')
               and og['image'].startswith('https://') and og['image'].endswith('/preview.jpg') and og['size'][0] > 0 and og['size'] == og['meta'], str(og))
+        draws = pg.evaluate(DRAWS_JS)
+        check('D13 số lần vẽ mỗi khung (Thấp, 1280x800, toàn cảnh, mô phỏng 15:30 nắng) <= 360: khối đứng yên và bộ phận chuyển động cùng nhau vẫn được gộp', draws <= 360, str(draws))
         pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
