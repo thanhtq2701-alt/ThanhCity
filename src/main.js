@@ -344,7 +344,9 @@ async function start() {
   sky.update(skyHour(clockHour(), s0.rise, s0.set), w0, rig.target, performance.now());
   renderWx(); refreshWeather();
   ui.loading(0.96, 'Chuẩn bị hình ảnh');
-  try { await renderer.compileAsync(scene, camera); } catch { /* bỏ qua: sẽ biên dịch ở khung đầu */ }
+  // biên dịch shader đúng loại khung đầu sẽ dùng: mức có hậu kỳ vẽ cảnh vào bộ đệm của nó (không chỉnh màu ở bước này), khác loại vẽ thẳng ra màn hình;
+  // biên dịch nhầm loại thì khung đầu phải biên dịch lại hết (tải lần đầu ở mức Vừa, Cao lâu gần gấp đôi)
+  try { renderer.setRenderTarget(post.composer ? post.composer.renderTarget1 : null); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); /* bỏ qua: sẽ biên dịch ở khung đầu */ }
   ui.loading(1, 'Sẵn sàng'); ui.doneLoading();
   if (reduceMotion || params.has('nointro')) { ui.intro(false); afterIntro(); }
   else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(homeShot(), { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
