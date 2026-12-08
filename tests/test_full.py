@@ -358,6 +358,12 @@ with sync_playwright() as p:
         draws = pg.evaluate(DRAWS_JS)
         check('D13 số lần vẽ mỗi khung (Thấp, 1280x800, toàn cảnh, mô phỏng 15:30 nắng) <= 360: khối đứng yên và bộ phận chuyển động cùng nhau vẫn được gộp', draws <= 360, str(draws))
         pg.close()
+        # tải ở mức Vừa: shader được biên dịch đúng loại cho bộ đệm hậu kỳ ngay lúc tải, khung đầu không phải biên dịch lại (cách cũ: 77 chương trình)
+        pg, logs, calls, wst = newpage(b, URL + '?q=medium&nointro', viewport={'width': 1280, 'height': 800})
+        pg.wait_for_function("document.getElementById('loading').hidden", timeout=180000); pg.wait_for_timeout(1500)
+        progs = pg.evaluate("__city.renderer.info.programs.length")
+        check('D14 tải ở mức Vừa: không biên dịch shader hai lần (tối đa 60 chương trình)', progs <= 60 and not errs_of(logs), str(progs))
+        pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
