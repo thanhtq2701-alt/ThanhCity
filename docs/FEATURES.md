@@ -103,4 +103,6 @@ Cột **Mã** dùng cho đường dẫn trực tiếp (ví dụ `.../#benh-vien`
 
 Thứ tự khi bấm ← → và khi bay qua tất cả nằm trong mảng `TOUR` ở `src/lots.js`.
 
-Chỉ để làm cảnh, không bấm được: núi, sông, biển, đồng lúa ngoài cánh đồng số 19, rừng thưa trên sườn núi, các đảo đá và đảo xanh ở xa, thuyền buồm, đường, cầu, đèn đường, đường ray.
+Chỉ để làm cảnh, không bấm được: núi, sông, biển, đồng lúa ngoài cánh đồng số 19, rừng trên núi, các đảo đá và đảo xanh ở xa, thuyền buồm, đường, cầu, đèn đường, đường ray.
+
+**Chân núi (làm lại 09/12/2026):** núi mọc lên dần từ một dải đồi nhấp nhô, không còn dựng đứng như vách; thung lũng sông rộng và thoải. Rừng phủ sườn núi thành từng đám (cây lá rộng, tùng, càng xa càng ngả lam). Trong thung lũng sông phía bắc có **hồ** với cầu gỗ, thuyền, lau sậy; phía tây có **đồi ngắm cảnh** với chòi gỗ, ghế, cây cổ thụ nhìn ra hồ; phía đông có **trang trại**: chuồng đỏ, tháp thóc, nhà, đống rơm, rào gỗ, ao vịt và động vật tự đi lại (bò vàng, bò sữa, trâu, ngựa, cừu, dê, lợn, gà, vịt). Đường ray phía đông chui vào núi qua một cửa hầm. Kéo camera lên phía bắc là tới được các chỗ này.

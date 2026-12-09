@@ -112,9 +112,15 @@ with sync_playwright() as p:
             const B = __city.BOUNDS; if (p.center.x < B.x0 || p.center.x > B.x1 || p.center.z < B.z0 || p.center.z > B.z1) out.push(id + ': ngoài vùng xem'); }
           return out; }""")
         check('A8 cả 29 thẻ đúng tên, số thứ tự, nằm trong vùng xem', not bad, '; '.join(bad))
-        edge = pg.evaluate("""() => { const B = __city.BOUNDS, P = __city.pickables; const d = (f) => Math.min(...P.map(f));
+        edge = pg.evaluate("""() => { const B = __city.MAP_BOUNDS, P = __city.pickables; const d = (f) => Math.min(...P.map(f));
           return [d(p => Math.abs(p.center.x - p.lot.fp[0] / 2 - B.x0)), d(p => Math.abs(B.x1 - p.center.x - p.lot.fp[0] / 2)), d(p => Math.abs(p.center.z - p.lot.fp[1] / 2 - B.z0)), d(p => Math.abs(B.z1 - p.center.z - p.lot.fp[1] / 2))].map(v => +v.toFixed(2)); }""")
-        check('A8b mỗi mép vùng xem đều có công trình cách đúng 5 đơn vị', all(abs(e - 5) < 0.6 for e in edge), str(edge))
+        check('A8b mỗi mép vùng của bản đồ nhỏ đều có công trình cách đúng 5 đơn vị', all(abs(e - 5) < 0.6 for e in edge), str(edge))
+        # camera đi tới được cảnh ở chân núi (hồ, đồi ngắm cảnh, trang trại): vùng xem bao các chỗ đó, đặt tâm nhìn vào đó không bị kéo về
+        reach = pg.evaluate("""() => { const c = __city, B = c.BOUNDS, out = [];
+          for (const s of c.SCENERY) { const inB = s.x >= B.x0 && s.x <= B.x1 && s.z >= B.z0 && s.z <= B.z1, sh = c.rig.shot(); sh.target.set(s.x, 1, s.z); c.rig.apply(sh); c.rig.update(0);
+            out.push(inB && Math.hypot(c.rig.target.x - s.x, c.rig.target.z - s.z) < 0.5); }
+          c.view(null); return out; }""")
+        check('A8c camera tới được hồ, đồi ngắm cảnh và trang trại ở chân núi', len(reach) == 3 and all(reach), str(reach))
         pg.evaluate("__city.select('quang-truong', {fly:false})"); pg.evaluate("document.activeElement && document.activeElement.blur()")
         pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(150)
         check('A9 → sang điểm kế tiếp', pg.evaluate("__city.state.selected && __city.state.selected.lot.id") == 'toa-thi-chinh')
@@ -379,7 +385,18 @@ with sync_playwright() as p:
               og['title'] and og['desc'] and og['alt'] and og['card'] == 'summary_large_image' and og['url'].startswith('https://')
               and og['image'].startswith('https://') and og['image'].endswith('/preview.jpg') and og['size'][0] > 0 and og['size'] == og['meta'], str(og))
         draws = pg.evaluate(DRAWS_JS)
-        check('D13 số lần vẽ mỗi khung (Thấp, 1280x800, toàn cảnh, mô phỏng 15:30 nắng) <= 360: khối đứng yên và bộ phận chuyển động cùng nhau vẫn được gộp', draws <= 360, str(draws))
+        check('D13 số lần vẽ mỗi khung (Thấp, 1280x800, toàn cảnh, mô phỏng 15:30 nắng) <= 400: khối đứng yên và bộ phận chuyển động cùng nhau vẫn được gộp', draws <= 400, str(draws))
+        # rừng theo mức chất lượng: mức Thấp vẽ bớt cây (rừng gần 60%, rừng xa 50%) và rừng không đổ bóng; mức Vừa vẽ đủ, có bóng
+        FOREST_JS = """() => { const by = {}; __city.pickables[0].hit.parent.traverse((o) => { if (o.isInstancedMesh && o.name) by[o.name] = o; });
+          return ['ftrunk', 'farpine'].map((k) => by[k] ? [by[k].count, by[k].instanceMatrix.count, by[k].castShadow] : null); }"""
+        lo = pg.evaluate(FOREST_JS); pg.evaluate("__city.applyQuality('medium')"); pg.wait_for_timeout(300); me = pg.evaluate(FOREST_JS); pg.evaluate("__city.applyQuality('low')")
+        check('D16 rừng: mức Thấp vẽ bớt và không đổ bóng, mức Vừa vẽ đủ và có bóng',
+              all(lo) and all(me) and lo[0][0] < lo[0][1] * 0.65 and lo[1][0] < lo[1][1] * 0.55 and lo[0][2] is False and me[0][0] == me[0][1] and me[1][0] == me[1][1] and me[0][2] is True, f'{lo} | {me}')
+        # động vật ở trang trại tự đi lại (đổi ma trận từng con mỗi khung)
+        ANIM_JS = """() => { const out = []; __city.pickables[0].hit.parent.traverse((o) => { if (o.isInstancedMesh && !o.name && o.material && o.material.vertexColors) for (let i = 0; i < o.count; i++) out.push([...o.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15)]); }); return out; }"""
+        a0 = pg.evaluate(ANIM_JS); pg.evaluate('__city.setTimeScale(8)'); pg.wait_for_timeout(2500); a1 = pg.evaluate(ANIM_JS); pg.evaluate('__city.setTimeScale(1)')
+        moved = sum(1 for p, q in zip(a0, a1) if abs(p[0] - q[0]) + abs(p[2] - q[2]) > 0.05)
+        check('D17 trang trại có động vật và chúng tự đi lại', len(a0) >= 40 and moved >= 10, f'{len(a0)} con, {moved} con đã di chuyển')
         pg.close()
         # tải ở mức Vừa: shader được biên dịch đúng loại cho bộ đệm hậu kỳ ngay lúc tải, khung đầu không phải biên dịch lại (cách cũ: 77 chương trình)
         pg, logs, calls, wst = newpage(b, URL + '?q=medium&nointro', viewport={'width': 1280, 'height': 800})

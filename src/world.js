@@ -47,11 +47,13 @@ export function plainK(x, z) {
 const plainH = (x, z) => 2.35 + (vnoise(x * 0.013 + 7, z * 0.013 + 3) - 0.5) * 0.5;
 // núi: dãy phía bắc ngay sau các làng, hai dãy hai bên, ra tới biển thành mũi đất ở hai đầu
 export function mountainK(x, z) {
-  const sh = shoreZ(x), north = smooth(-128, -196, z), inland = smooth(sh - 16, sh - 70, z);
-  const east = smooth(176, 236, x) * inland, west = smooth(-166, -226, x) * inland, head = smooth(250, 330, Math.abs(x));
+  const sh = shoreZ(x), north = smooth(-128, -300, z), inland = smooth(sh - 10, sh - 120, z);
+  const east = smooth(176, 330, x) * inland, west = smooth(-166, -320, x) * inland, head = smooth(250, 420, Math.abs(x));
   return Math.max(north, east, west, head);
 }
-function hBase(x, z) {
+// khoảng cách tới đường ray (chỉ tính dọc tuyến ray phía đông), để giữ một dải phẳng cho ray
+const trackDist = (x, z) => { if (x < -10 || x > 320) return 1e9; let i = 0; while (i < TRACK.length - 2 && x > TRACK[i + 1][0]) i++; const [ax, az] = TRACK[i], [bx, bz] = TRACK[i + 1], u = Math.min(1, Math.max(0, (x - ax) / (bx - ax))); return Math.abs(z - (az + (bz - az) * u)); };
+function hShape(x, z) {
   let h = 1.4 + (20 - z) * 0.03;
   const sh = shoreZ(x), coastK = smooth(sh - 12, sh - 4, z);
   h += (fbm(x * 0.045 + 3, z * 0.045) - 0.5) * 1.6 * (1 - 0.75 * coastK);
@@ -65,12 +67,26 @@ function hBase(x, z) {
   if (k > 0) {
     const n = fbm(x * 0.011 + 4, z * 0.011 + 7), r = 1 - Math.abs(fbm(x * 0.026 + 9, z * 0.026) * 2 - 1);
     const deep = smooth(-190, -460, z) + smooth(240, 520, Math.abs(x));   // càng vào sâu càng cao
-    const m = (16 + 46 * n + 30 * r * r + 70 * Math.min(1, deep)) * (0.25 + 0.75 * smooth(6, 46, riverDist(x, z, 60)));
-    h = Math.max(h, h * (1 - k) + (plainH(x, z) + m) * k);
+    const rd = riverDist(x, z, 150), valley = smooth(10, 140, rd);   // thung lũng sông rộng, hai bên thoải dần
+    const m = (16 + 46 * n + 30 * r * r + 70 * Math.min(1, deep)) * (0.1 + 0.9 * valley * valley);
+    // chân núi là dải đồi thấp nhấp nhô (mạnh nhất khi k khoảng 1/3), núi mọc lên dần theo k^1.6 thay vì dựng thành vách
+    const hills = Math.max(0, fbm(x * 0.03 + 2, z * 0.03 + 5) - 0.3) * 30 * Math.sin(Math.PI * Math.min(1, k * 1.5)) * smooth(6, 40, rd) * smooth(5, 18, trackDist(x, z));
+    h = Math.max(h, h * (1 - k) + (plainH(x, z) + m * Math.pow(k, 1.6)) * k + hills);
   }
   return Math.max(h, -14);
 }
-const FLAT = LOTS.filter((l) => !FREE_LOTS.has(l.build)).map((l) => { const [x, z] = lotPos(l); return { x, z, r: Math.hypot(l.fp[0], l.fp[1]) / 2, h: hBase(x, z) }; });
+// ---- cảnh ở chân núi: hồ trong thung lũng sông phía bắc, ao của trang trại, đồi thoải để ngắm cảnh, trang trại
+export const LAKE = { x: 22, z: -262, rx: 26, rz: 16 }, POND = { x: 102, z: -200, rx: 6.5, rz: 4.2 }, VIEW = { x: -92, z: -218, r: 24, h: 9 }, FARM = { x: 122, z: -192 };
+// vùng camera được đi tới thêm ngoài các công trình (main.js nới vùng xem để tới được hồ, đồi ngắm cảnh, trang trại)
+export const SCENERY = [{ x: LAKE.x, z: LAKE.z, r: 34 }, { x: VIEW.x, z: VIEW.z, r: 28 }, { x: FARM.x, z: FARM.z, r: 40 }];
+LAKE.y = hShape(LAKE.x, LAKE.z) + 0.2; POND.y = hShape(POND.x, POND.z) + 0.15;
+// lòng hồ trũng dưới mực nước, bờ thoải dần về địa hình xung quanh
+function basin(h, x, z, b, depth) {
+  const e = Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz); if (e >= 2) return h;
+  return e < 1 ? Math.min(h, b.y - 0.35 - depth * (1 - e * e)) : h + (b.y + 0.45 - h) * (1 - smooth(1, 2, e));
+}
+function hBase(x, z) { return basin(basin(hShape(x, z) + bump(x, z, VIEW.x, VIEW.z, VIEW.r, VIEW.h), x, z, LAKE, 3), x, z, POND, 1.2); }
+const FLAT = LOTS.filter((l) => !FREE_LOTS.has(l.build)).map((l) => { const [x, z] = lotPos(l); return { x, z, r: Math.hypot(l.fp[0], l.fp[1]) / 2, h: hBase(x, z) }; }).concat([{ x: FARM.x, z: FARM.z - 4, r: 12, h: hBase(FARM.x, FARM.z - 4) }]);
 const FLAT_BOX = FLAT.reduce((b, f) => ({ x0: Math.min(b.x0, f.x - f.r - 4), x1: Math.max(b.x1, f.x + f.r + 4), z0: Math.min(b.z0, f.z - f.r - 4), z1: Math.max(b.z1, f.z + f.r + 4) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
 const riverLevel = (x, z) => Math.max(0.02, hBase(x, z) - 0.85);
 export function H(x, z) {
@@ -82,9 +98,10 @@ export function H(x, z) {
 // ---- cánh đồng lúa: các vạt màu mềm, liền mạch (không chia ô), vẽ thẳng lên mặt đất
 // chỗ không có lúa: quanh làng, đình, chùa, nhà máy, công viên giải trí, chòi canh; bờ sông; ven biển; sườn núi
 const FIELD_HOLES = LOTS.filter((l) => ['village', 'communalHouse', 'pagoda', 'factory', 'themePark', 'riceField'].includes(l.build))
-  .map((l) => { const [x, z] = lotPos(l); return { x, z, r: l.build === 'riceField' ? 3 : Math.max(l.fp[0], l.fp[1]) / 2 + 2 }; });
+  .map((l) => { const [x, z] = lotPos(l); return { x, z, r: l.build === 'riceField' ? 3 : Math.max(l.fp[0], l.fp[1]) / 2 + 2 }; })
+  .concat([{ x: FARM.x, z: FARM.z, r: 32 }, { x: VIEW.x, z: VIEW.z, r: 18 }, { x: LAKE.x, z: LAKE.z, r: 34 }]);   // trang trại, đồi ngắm cảnh, hồ: cỏ, không vẽ ruộng
 export function fieldMask(x, z, h = H(x, z)) {
-  let k = plainK(x, z); if (k <= 0) return 0;
+  let k = plainK(x, z) * smooth(-178, -158, z); if (k <= 0) return 0;   // chân đồi phía bắc để cỏ và rừng, không vẽ ruộng
   if (z > shoreZ(x) - 9) return 0;
   k *= 1 - smooth(plainH(x, z) + 1.2, plainH(x, z) + 4, h);
   const rd = riverDist(x, z, 8); if (rd < 7) k *= smooth(3.8, 7, rd);
@@ -179,9 +196,15 @@ function tower(p, w, h, d, color, x, z, kind = 'grid', y = 0, roof = '#8C9099') 
 const buckets = new Map();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 function inst(key, geo, material, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, color = null, cast = true, rx = 0) { if (!buckets.has(key)) buckets.set(key, { geo, material, items: [], cast }); buckets.get(key).items.push({ x, y, z, ry, rx, sx, sy, sz, color }); }
+const INST_MESHES = new Map();
+// mật độ rừng xa theo mức chất lượng (main.js gọi khi đổi mức; mức Thấp vẽ một nửa số cây xa). Thứ tự cây xa đã xáo trộn nên bớt đi đều khắp nơi
+const FOREST_LOW = new Map();   // nhóm cây rừng -> số cây giữ lại ở mức Thấp (những cây đầu nhóm, đã xáo trộn)
+export function forestDetail(low) {
+  for (const [key, n] of FOREST_LOW) { const im = INST_MESHES.get(key); if (!im) continue; im.count = low ? n : im.instanceMatrix.count; if (!key.startsWith('far')) im.castShadow = !low; }
+}
 function flushInst(scene) {
-  for (const [, b] of buckets) {
-    const im = new THREE.InstancedMesh(b.geo, b.material, b.items.length);
+  for (const [key, b] of buckets) {
+    const im = new THREE.InstancedMesh(b.geo, b.material, b.items.length); im.name = key; INST_MESHES.set(key, im);
     b.items.forEach((it, i) => { _m.compose(_v.set(it.x, it.y, it.z), it.q ? _q.copy(it.q) : _q.setFromEuler(_e.set(it.rx, it.ry, 0)), _s.set(it.sx, it.sy, it.sz)); im.setMatrixAt(i, _m); if (it.color) im.setColorAt(i, new THREE.Color(it.color)); });
     im.castShadow = b.cast; im.receiveShadow = true; if (b.material === WHITE) im.customDepthMaterial = SWAY_DEPTH; scene.add(im);
   }
@@ -1240,11 +1263,189 @@ B.resortIsland = (g, wx, wz) => {
 
 // ---- biển: thêm các đảo đá và đảo xanh rải rác ra xa (chỉ để làm cảnh, không bấm được)
 // ---- rừng thưa trên sườn núi thấp sau lưng các làng
-function mountainForest() {
-  for (let k = 0; k < 900; k++) {
-    const x = between(-175, 185), z = between(-210, -128); if (occ(x, z) || riverDist(x, z, 20) < 8) continue;
-    const mk = mountainK(x, z), h = H(x, z); if (mk < 0.08 || h > 46 || slopeAt(x, z) > 1.3 || R() > 0.32) continue;
-    tree(x, z, between(0.9, 1.35), R() < 0.55 ? 'pine' : 'round', h); mark(x, z);
+// ============================================================ rừng, trang trại, hồ, đồi ngắm cảnh (chân núi và núi)
+// Dùng chuỗi ngẫu nhiên riêng (RF) để cây cối, nhà cửa đã có trong thành phố không bị xê dịch.
+const RF = rng(4242);
+function forestDens(x, z) { return smooth(0.38, 0.6, fbm(x * 0.017 + 31, z * 0.017 + 7)); }
+const fr = (a, b) => a + (b - a) * RF(), fpick = (a) => a[Math.floor(RF() * a.length)];
+const icoAt = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); return g; };
+const coneAt = (r, h, y) => { const g = new THREE.ConeGeometry(r, h, 7); g.translate(0, y + h / 2, 0); return g; };
+// tán lá rộng nhiều khối (trông thật hơn một khối tròn), tùng hai tầng; cây xa: nón và khối tròn rẻ, không thân, không bóng
+const CLUSTER = mergeGeometries([icoAt(0.95, 0, 0, 0), icoAt(0.72, 0.62, -0.22, 0.18), icoAt(0.66, -0.52, -0.14, -0.3), icoAt(0.58, 0.05, 0.42, -0.42)]);
+const TALL_PINE = mergeGeometries([coneAt(1, 1, 0), coneAt(0.72, 0.8, 0.55)]);
+const FAR_PINE = new THREE.ConeGeometry(1, 1, 6); FAR_PINE.translate(0, 0.5, 0);
+const FTRUNK = new THREE.CylinderGeometry(0.12, 0.17, 1, 5, 1, true); FTRUNK.translate(0, 0.5, 0);   // thân cây rừng: ống 5 cạnh không nắp (phần lớn bị tán che)
+const FAR_ROUND = new THREE.IcosahedronGeometry(1, 0);
+const FAR_MAT = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.92, flatShading: true });
+const REED = new THREE.ConeGeometry(0.07, 1.3, 4); REED.translate(0, 0.65, 0);
+const BROAD = ['#3E7A39', '#4A8840', '#5A9B48', '#37703A', '#518E46', '#66A24E'], NEEDLE = ['#2E6437', '#3A7040', '#2A5A34', '#44703F', '#336B3B'];
+
+// rừng: rải cây theo độ cao, độ dốc và một mặt nạ mật độ (cây mọc thành từng đám), như ForestGenerator của three.js nhưng dùng inst() sẵn có
+function wildForest(gridH) {
+  const nearItems = [], farItems = [];
+  const cells = []; for (let gz = -1150; gz < 60; gz += 6) for (let gx = -1150; gx < 1150; gx += 6) if (Math.hypot(gx - 10, gz + 40) >= 380) cells.push([gx, gz, 2.6]);
+  for (let gz = -430; gz < 60; gz += 5) for (let gx = -390; gx < 400; gx += 5) if (Math.hypot(gx - 10, gz + 40) < 380) cells.push([gx, gz, 2.2]);
+  for (const [gx, gz, jit] of cells) {
+    if (gz > -70 && Math.abs(gx) < 150) continue;   // thành phố và đồng bằng: cây đã trồng riêng
+    const x = gx + fr(-jit, jit), z = gz + fr(-jit, jit), mk = mountainK(x, z); if (mk < 0.05) continue;
+    const dens = forestDens(x, z); if (RF() > dens * 0.9) continue;
+    if (z > shoreZ(x) - 8) continue;
+    const h = gridH(x, z), rel = h - plainH(x, z); if (rel < 1.2) continue;
+    if (RF() > smooth(1.2, 7, rel) * (1 - smooth(100, 160, rel))) continue;   // không mọc trên đỉnh cao
+    const sl = Math.max(Math.abs(gridH(x + 1.5, z) - gridH(x - 1.5, z)), Math.abs(gridH(x, z + 1.5) - gridH(x, z - 1.5))) / 3; if (sl > 1.05) continue;
+    if (riverDist(x, z, 14) < 9 || Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz) < 1.4 || Math.hypot(x - VIEW.x, z - VIEW.z) < 12) continue;
+    if (Math.abs(x - FARM.x) < 42 && Math.abs(z - FARM.z) < 30) continue;
+    if (fieldMask(x, z, h) > 0.25) continue;
+    const pine = RF() < 0.25 + smooth(12, 70, rel) * 0.65, s = fr(0.95, 1.55) * (1 + smooth(400, 900, Math.hypot(x, z)) * 0.8);
+    if (Math.hypot(x - 10, z + 40) < 380) {   // gần: cây có thân, đổ bóng, đung đưa theo gió
+      const o = occIdx(x, z); if (o >= 0 && OCC.a[o]) continue;
+      nearItems.push([pine, RF() < (pine ? 0.5 : 0.55), x, h - 0.15, z, s, fr(0, 6), fpick(pine ? NEEDLE : BROAD)]); if (o >= 0) mark(x, z);
+    } else farItems.push([pine, x, h - 0.3, z, s, fr(0, 6), fpick(pine ? NEEDLE : BROAD)]);   // xa: cây rẻ, không bóng (thêm sau, theo thứ tự xáo trộn)
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RF() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const keep = (key, kept) => { if (!FOREST_LOW.has(key)) FOREST_LOW.set(key, 0); if (kept) FOREST_LOW.set(key, FOREST_LOW.get(key) + 1); };
+  shuffle(nearItems).forEach(([pine, alt, x, y, z, s, ry, col], i) => {   // gần: cây có thân, đổ bóng, đung đưa; mức Thấp giữ 60%, không đổ bóng
+    const kept = i < nearItems.length * 0.6;
+    inst('ftrunk', FTRUNK, mat('#8A6440'), x, y, z, 0, s, s * (pine ? 0.7 : 1.1), s); keep('ftrunk', kept);
+    if (pine && alt) { inst('fpine', PINE, WHITE, x, y + s * 0.5, z, ry, s * 0.95, s * 2.6, s * 0.95, col); keep('fpine', kept); }
+    else if (pine) { inst('ftallpine', TALL_PINE, WHITE, x, y + s * 0.45, z, ry, s * 1.05, s * 2.7, s * 1.05, col); keep('ftallpine', kept); }
+    else if (alt) { inst('fcluster', CLUSTER, WHITE, x, y + s * 1.6, z, ry, s, s * 0.85, s, col); keep('fcluster', kept); }
+    else { inst('fcrown', CROWN, WHITE, x, y + s * 1.55, z, ry, s * 0.95, s * 0.85, s * 0.95, col); keep('fcrown', kept); }
+  });
+  shuffle(farItems).forEach(([pine, x, y, z, s, ry, col], i) => {   // xa: cây rẻ, không bóng; mức Thấp giữ 50%
+    const kept = i < farItems.length * 0.5;
+    if (pine) { inst('farpine', FAR_PINE, FAR_MAT, x, y, z, ry, s * 1.1, s * 3.2, s * 1.1, col, false); keep('farpine', kept); }
+    else { inst('farround', FAR_ROUND, FAR_MAT, x, y + s * 1.3, z, ry, s * 1.2, s * 1.1, s * 1.2, col, false); keep('farround', kept); }
+  });
+  return { near: nearItems.length, far: farItems.length };
+}
+
+// ---- động vật: mỗi loài một khối gộp sẵn (màu ghi vào đỉnh), vẽ chung một lần bằng InstancedMesh; đi lại bằng cách đổi ma trận từng con
+const ANIMAL_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true });
+function animalGeo(parts) {
+  const geos = parts.map(([w, h, d, x, y, z, color, shape, rx]) => {
+    let g = shape === 'ball' ? new THREE.IcosahedronGeometry(0.5, 1) : new THREE.BoxGeometry(1, 1, 1);
+    if (g.index) g = g.toNonIndexed(); g.scale(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z);
+    const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); return g;
+  });
+  const m = mergeGeometries(geos); m.computeVertexNormals(); return m;
+}
+const legs4 = (w, h, dx, dz, c) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => [w, h, w, sx * dx, h / 2, sz * dz, c]);
+const SPECIES = {
+  // bò sữa (trắng đốm đen), bò vàng, trâu, ngựa, cừu, dê, lợn, gà, vịt; mặt quay về phía +z
+  dairy: [...legs4(0.2, 0.8, 0.32, 0.66, '#F3F0E9'), [1, 0.85, 1.9, 0, 1.2, 0, '#F3F0E9'], [1.04, 0.5, 0.6, 0, 1.25, 0.35, '#2C2A29'], [1.04, 0.42, 0.45, 0, 1.3, -0.55, '#2C2A29'],
+    [0.5, 0.5, 0.62, 0, 1.45, 1.15, '#F3F0E9'], [0.44, 0.28, 0.2, 0, 1.3, 1.5, '#E7B5A8'], [0.75, 0.1, 0.14, 0, 1.62, 1.05, '#2C2A29'], [0.5, 0.07, 0.07, 0, 1.74, 1.1, '#E6DDC8'],
+    [0.34, 0.2, 0.38, 0, 0.72, -0.35, '#E8A8A0'], [0.07, 0.7, 0.07, 0, 1.0, -0.98, '#2C2A29']],
+  cow: [...legs4(0.2, 0.8, 0.32, 0.66, '#A8692F'), [1, 0.85, 1.9, 0, 1.2, 0, '#C2803F'], [0.5, 0.5, 0.62, 0, 1.45, 1.15, '#C2803F'], [0.44, 0.28, 0.2, 0, 1.3, 1.5, '#3B2A20'],
+    [0.75, 0.1, 0.14, 0, 1.62, 1.05, '#A8692F'], [0.5, 0.07, 0.07, 0, 1.74, 1.1, '#E6DDC8'], [0.07, 0.7, 0.07, 0, 1.0, -0.98, '#3B2A20']],
+  buffalo: [...legs4(0.24, 0.78, 0.34, 0.68, '#36332F'), [1.1, 0.95, 2, 0, 1.24, 0, '#3D3A39'], [0.55, 0.5, 0.75, 0, 1.35, 1.2, '#45403E'],
+    [1.45, 0.12, 0.14, 0, 1.62, 1.05, '#D9CEB6'], [0.12, 0.35, 0.12, -0.72, 1.62, 1.0, '#D9CEB6'], [0.12, 0.35, 0.12, 0.72, 1.62, 1.0, '#D9CEB6'], [0.07, 0.6, 0.07, 0, 1.05, -1.02, '#36332F']],
+  horse: [...legs4(0.18, 1.05, 0.26, 0.62, '#6E4426'), [0.72, 0.8, 1.75, 0, 1.45, 0, '#7C4C2A'], [0.36, 0.9, 0.5, 0, 2.0, 0.85, '#7C4C2A', 'box', -0.5],
+    [0.32, 0.38, 0.75, 0, 2.4, 1.25, '#7C4C2A'], [0.12, 0.7, 0.5, 0, 2.15, 0.75, '#3A2A1E', 'box', -0.5], [0.12, 0.8, 0.12, 0, 1.3, -0.95, '#3A2A1E']],
+  sheep: [...legs4(0.12, 0.45, 0.22, 0.36, '#2E2A28'), [0.95, 0.8, 1.15, 0, 0.85, 0, '#F4F1EA', 'ball'], [0.3, 0.34, 0.4, 0, 1.0, 0.66, '#2E2A28'], [0.6, 0.08, 0.12, 0, 1.08, 0.6, '#2E2A28']],
+  goat: [...legs4(0.1, 0.55, 0.16, 0.34, '#D9D0C0'), [0.42, 0.45, 0.9, 0, 0.75, 0, '#ECE6DA'], [0.24, 0.3, 0.4, 0, 1.05, 0.55, '#ECE6DA'],
+    [0.05, 0.28, 0.05, -0.07, 1.3, 0.48, '#B9AE98'], [0.05, 0.28, 0.05, 0.07, 1.3, 0.48, '#B9AE98'], [0.06, 0.14, 0.06, 0, 0.86, 0.72, '#F4F0E6'], [0.06, 0.18, 0.06, 0, 0.98, -0.46, '#ECE6DA']],
+  pig: [...legs4(0.14, 0.32, 0.22, 0.38, '#E8A6A0'), [0.7, 0.62, 1.15, 0, 0.6, 0, '#F0B7B0'], [0.5, 0.46, 0.4, 0, 0.68, 0.72, '#F0B7B0'], [0.24, 0.18, 0.14, 0, 0.62, 0.97, '#E39B95'], [0.5, 0.08, 0.18, 0, 0.94, 0.66, '#E8A6A0']],
+  chicken: [[0.04, 0.18, 0.04, -0.05, 0.09, 0, '#E3A33A'], [0.04, 0.18, 0.04, 0.05, 0.09, 0, '#E3A33A'], [0.28, 0.28, 0.36, 0, 0.32, 0, '#F6F2E8'], [0.16, 0.22, 0.12, 0, 0.42, -0.2, '#F6F2E8'],
+    [0.15, 0.18, 0.15, 0, 0.52, 0.17, '#F6F2E8'], [0.04, 0.08, 0.12, 0, 0.64, 0.17, '#D8322B'], [0.06, 0.05, 0.08, 0, 0.5, 0.28, '#E3A33A']],
+  duck: [[0.34, 0.24, 0.52, 0, 0.12, 0, '#F7F4EC'], [0.18, 0.32, 0.18, 0, 0.32, 0.22, '#F7F4EC'], [0.1, 0.06, 0.14, 0, 0.4, 0.36, '#F0A030']],
+};
+// đàn: loài, số con, vùng đi lại [x0, x1, z0, z1]; tốc độ đi, thời gian đứng gặm cỏ, có đổ bóng không; tint: màu pha cho từng con (gà, dê nâu trắng xen kẽ)
+const HERDS = [
+  { kind: 'dairy', n: 5, area: [96, 118, -186, -165], speed: 0.45, rest: [4, 10] },
+  { kind: 'cow', n: 4, area: [96, 118, -186, -165], speed: 0.45, rest: [4, 10] },
+  { kind: 'horse', n: 3, area: [98, 117, -184, -168], speed: 0.7, rest: [3, 7] },
+  { kind: 'buffalo', n: 3, area: [84, 97, -214, -205], speed: 0.35, rest: [6, 12] },
+  { kind: 'sheep', n: 7, area: [128, 150, -183, -165], speed: 0.4, rest: [3, 8] },
+  { kind: 'goat', n: 5, area: [128, 150, -183, -165], speed: 0.55, rest: [2, 6], tint: ['#FFFFFF', '#9C7A5E'] },
+  { kind: 'pig', n: 5, area: [129, 139, -207, -199], speed: 0.3, rest: [5, 12] },
+  { kind: 'chicken', n: 14, area: [112, 132, -190, -185], speed: 1.1, rest: [0.6, 2.2], tint: ['#FFFFFF', '#C98A4E'], small: true },
+  { kind: 'duck', n: 6, pond: true, small: true },
+];
+function farmAnimals(scene) {
+  const herds = HERDS.map((hd, hi) => {
+    const im = new THREE.InstancedMesh(animalGeo(SPECIES[hd.kind]), ANIMAL_MAT, hd.n); im.castShadow = !hd.small; im.receiveShadow = true; im.userData.noAO = !!hd.small; scene.add(im);
+    const r = rng(900 + hi), [x0, x1, z0, z1] = hd.area || [0, 0, 0, 0];
+    const pick = () => [x0 + (x1 - x0) * r(), z0 + (z1 - z0) * r()];
+    const herd = Array.from({ length: hd.n }, (_, i) => { const [x, z] = hd.pond ? [POND.x, POND.z] : pick(); return { x, z, tx: x, tz: z, yaw: r() * 6.28, rest: r() * 4, ph: r() * 6.28, dir: r() < 0.5 ? -1 : 1 }; });
+    if (hd.tint) herd.forEach((a, i) => im.setColorAt(i, new THREE.Color(hd.tint[i % hd.tint.length])));
+    return { hd, im, herd, pick };
+  });
+  // mỗi khung: con nào đang đứng thì gặm cỏ (cúi người nhẹ), hết giờ thì chọn chỗ mới trong vùng và đi tới; vịt bơi vòng trên ao
+  const step = (t, dt) => {
+    for (const { hd, im, herd, pick } of herds) {
+      herd.forEach((a, i) => {
+        let pitch = 0, y;
+        if (hd.pond) {
+          const ang = a.ph + t * 0.12 * a.dir, k = 0.55 + 0.15 * Math.sin(a.ph * 3);
+          a.x = POND.x + Math.cos(ang) * POND.rx * k; a.z = POND.z + Math.sin(ang) * POND.rz * k; a.yaw = Math.atan2(-Math.sin(ang) * a.dir * POND.rx, Math.cos(ang) * a.dir * POND.rz);
+          y = POND.y - 0.04 + Math.sin(t * 1.7 + a.ph) * 0.02;
+        } else {
+          const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
+          if (a.rest > 0) { a.rest -= dt; pitch = (hd.small ? 0.5 : 0.16) * (0.6 + 0.4 * Math.sin(t * (hd.small ? 9 : 1.3) + a.ph)); if (a.rest <= 0) [a.tx, a.tz] = pick(); }
+          else if (d < 0.3) a.rest = hd.rest[0] + (hd.rest[1] - hd.rest[0]) * ((Math.sin(a.ph * 7 + t) + 1) / 2);
+          else {
+            const want = Math.atan2(dx, dz); let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += Math.max(-dt * 1.5, Math.min(dt * 1.5, dy));
+            if (Math.abs(dy) < 0.8) { const st = Math.min(d, hd.speed * dt); a.x += Math.sin(a.yaw) * st; a.z += Math.cos(a.yaw) * st; }
+          }
+          y = H(a.x, a.z) - 0.02;
+        }
+        _m.compose(_v.set(a.x, y, a.z), _q.setFromEuler(_e.set(pitch, a.yaw, 0)), _s.set(1, 1, 1)); im.setMatrixAt(i, _m);
+      });
+      im.instanceMatrix.needsUpdate = true;
+    }
+  };
+  step(0, 0); ambient.push(step);
+}
+
+// ---- cảnh chân núi: trang trại, đồi ngắm cảnh, cầu gỗ và lau sậy ở hồ, rào và động vật
+function buildCountryside(scene, cityStatic) {
+  // trang trại: chuồng đỏ, tháp chứa thóc, nhà, đống rơm, cuộn rơm, máng ăn (gộp chung với khối đứng yên của thành phố)
+  const fy = H(FARM.x, FARM.z - 4), g = new THREE.Group(); g.position.set(FARM.x, fy, FARM.z - 4); scene.add(g);
+  box(g, 10, 5.2, 7, '#A8432F', 0, 0, -2); hipRoof(g, 10.8, 7.8, 3, '#5B3A2E', 0, 5.2, -2);
+  box(g, 3.6, 3.6, 0.15, '#F1EDE4', 0, 0, 1.55); box(g, 3, 3.2, 0.2, '#6A2C22', 0, 0, 1.6); box(g, 1.4, 1.2, 0.2, '#F1EDE4', 0, 3.7, 1.56);
+  cyl(g, 1.7, 9, '#CFC8BB', 7.6, 0, -3); cone(g, 1.85, 1.7, '#8E9AA3', 7.6, 9, -3);
+  box(g, 6, 3.3, 5, '#EFE4CF', -11, 0, -1); hipRoof(g, 6.8, 5.8, 2.2, '#B65A3C', -11, 3.3, -1); box(g, 1.1, 2.1, 0.15, '#6B4A32', -11, 0, 1.55);
+  for (const sx of [-13, -9]) box(g, 1, 1, 0.15, '#9CC6E0', sx, 1.4, 1.55);
+  for (const [hx, hz] of [[-4, 5], [-6, 6.5], [9, 3]]) cone(g, 1.4, 2.3, '#D8B35A', hx, 0, hz, 9);
+  for (const [hx, hz] of [[5, 5.5], [6.6, 6.2]]) { const b = cyl(g, 0.75, 1.3, '#D9B55C', hx, 0.75, hz); b.rotation.z = Math.PI / 2; b.position.y = 0.75; }
+  box(g, 3, 0.55, 0.8, '#7B5A3C', -14, 0, 8); box(g, 3, 0.55, 0.8, '#7B5A3C', 20, 0, -6);
+  mergeStatic(g, [], cityStatic);
+  // rào gỗ quanh các bãi chăn thả (cột theo mặt đất, hai thanh ngang)
+  const fence = (x0, x1, z0, z1, gate) => {
+    const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+    for (let e = 0; e < 4; e++) {
+      const [ax, az] = pts[e], [bx, bz] = pts[e + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 2.4)), ry = Math.atan2(bx - ax, bz - az);
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (gate && e === gate[0] && Math.abs(u - gate[1]) < 0.06) continue;
+        inst('fpost', BOX, mat('#8B6B4A'), x, H(x, z) + 0.55, z, ry, 0.16, 1.1, 0.16);
+        if (i < n && !(gate && e === gate[0] && Math.abs((i + 0.5) / n - gate[1]) < 0.08)) {
+          const mx = ax + (bx - ax) * (i + 0.5) / n, mz = az + (bz - az) * (i + 0.5) / n, my = (H(x, z) + H(ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n)) / 2;
+          for (const ry0 of [0.45, 0.9]) inst('frail', BOX, mat('#9C7A55'), mx, my + ry0, mz, ry, 0.07, 0.09, L / n);
+        }
+      }
+    }
+  };
+  fence(95, 119, -187, -164, [2, 0.5]); fence(127, 151, -184, -164, [0, 0.5]); fence(128, 140, -208, -198, [0, 0.5]);
+  farmAnimals(scene);
+  // đồi ngắm cảnh: chòi gỗ, ghế, cây cổ thụ, nhìn ra hồ và thung lũng
+  const vy = H(VIEW.x, VIEW.z), v = new THREE.Group(); v.position.set(VIEW.x, vy - 0.1, VIEW.z); v.rotation.y = 0.6; scene.add(v);
+  box(v, 4.2, 0.3, 4.2, '#8A6A4C', 0, 0, 0);
+  for (const [px, pz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) box(v, 0.24, 2.6, 0.24, '#6B4A32', px, 0.3, pz);
+  hipRoof(v, 5, 5, 1.7, '#8E4B32', 0, 2.9, 0); box(v, 2.4, 0.12, 0.55, '#7B5A3C', 0, 0.75, 3.4);
+  for (const lx of [-1, 1]) box(v, 0.12, 0.75, 0.45, '#5F4430', lx, 0, 3.4);
+  mergeStatic(v, [], cityStatic);
+  { const tx = VIEW.x + 5, tz = VIEW.z - 3, ty = H(tx, tz) - 0.1, s = 2.3; inst('trunk', TRUNK, mat('#8A6440'), tx, ty, tz, 0, s, s * 1.2, s); inst('cluster', CLUSTER, WHITE, tx, ty + s * 1.75, tz, 0.4, s, s * 0.9, s, '#4C8A42'); }
+  // hồ: cầu gỗ nhỏ, thuyền chèo, lau sậy quanh bờ
+  const j = new THREE.Group(); j.position.set(LAKE.x - 6, LAKE.y, LAKE.z + LAKE.rz * 0.92); j.rotation.y = 0.1; scene.add(j);
+  box(j, 1.8, 0.22, 9, '#8A6A4C', 0, 0.25, -3.5); for (const [px, pz] of [[-0.8, -7.6], [0.8, -7.6], [-0.8, -3.5], [0.8, -3.5]]) box(j, 0.2, 1.2, 0.2, '#5F4430', px, -0.8, pz);
+  box(j, 1.1, 0.4, 3, '#9C5B34', 2.2, 0.02, -6.5, 0.4); mergeStatic(j, [], cityStatic);
+  for (let k = 0; k < 160; k++) {
+    const a = fr(0, 6.283), e = fr(0.96, 1.16), x = LAKE.x + Math.cos(a) * LAKE.rx * e, z = LAKE.z + Math.sin(a) * LAKE.rz * e;
+    if (fbm(x * 0.2, z * 0.2) < 0.42 || Math.abs(x - (LAKE.x - 6)) < 3 && z > LAKE.z) continue;
+    inst('reed', REED, mat('#6E8F3E'), x, LAKE.y - 0.2, z, fr(0, 6), fr(0.8, 1.3), fr(0.8, 1.4), fr(0.8, 1.3), null, false);
   }
 }
 function seaDecor(scene) {
@@ -1373,16 +1574,20 @@ export async function buildWorld(scene, progress = () => {}) {
   const hs = new Float32Array(NX * NZ), pos = new Float32Array(NX * NZ * 3), col = new Float32Array(NX * NZ * 3), pad = new Float32Array(NX * NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, h = H(xs[i], zs[j]); hs[k] = h; pos[k * 3] = xs[i]; pos[k * 3 + 1] = h; pos[k * 3 + 2] = zs[j]; }
   const C = { sand: new THREE.Color('#E6D3A3'), wet: new THREE.Color('#B9A57A'), g1: new THREE.Color('#A9CE7C'), g2: new THREE.Color('#93C26B'), g3: new THREE.Color('#7DAE5C'),
-    plain: new THREE.Color('#A4C978'), rock: new THREE.Color('#9A968C'), forest: new THREE.Color('#6F9B56'), forest2: new THREE.Color('#5A8848'), high: new THREE.Color('#8D9886'), haze: new THREE.Color('#93A6B9') }, c = new THREE.Color();
+    plain: new THREE.Color('#A4C978'), rock: new THREE.Color('#9A968C'), forest: new THREE.Color('#6F9B56'), forest2: new THREE.Color('#5A8848'), high: new THREE.Color('#8D9886'), haze: new THREE.Color('#93A6B9'),
+    meadow: new THREE.Color('#9CC873'), meadow2: new THREE.Color('#B7D47F'), wood: new THREE.Color('#4F8245'), wood2: new THREE.Color('#5E9150'), alpine: new THREE.Color('#90A374'), cliff: new THREE.Color('#8A8479') }, c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i, x = xs[i], z = zs[j], h = hs[k];
     const i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(NZ - 1, j + 1);
     const sl = Math.max(Math.abs(hs[j * NX + i1] - hs[j * NX + i0]) / (xs[i1] - xs[i0]), Math.abs(hs[j1 * NX + i] - hs[j0 * NX + i]) / (zs[j1] - zs[j0]));
     const n = fbm(x * 0.12, z * 0.12), mk = mountainK(x, z);
     if (h < 0.95 && z > shoreZ(x) - 9) c.copy(h < 0 ? C.wet : C.sand).lerp(C.wet, Math.min(1, Math.max(0, -h / 2)));
-    else if (mk > 0.04 && h > plainH(x, z) + 2.2) {   // núi: rừng xanh ở chân, đá xám xanh trên cao, càng xa càng ngả lam
-      c.copy(C.forest).lerp(C.forest2, n).lerp(C.high, Math.min(0.75, smooth(30, 95, h) * 0.75 + (sl > 1.25 ? 0.22 : 0)));
-      c.lerp(C.haze, Math.min(0.6, (smooth(-230, -560, z) + smooth(300, 700, Math.abs(x))) * 0.6));
+    else if (mk > 0.04 && h > plainH(x, z) + 1.6) {   // núi: đồng cỏ loang ở chân, rừng đậm ở sườn, cỏ ô-liu trên cao, đá ở vách dốc; càng xa càng ngả lam
+      const rel = h - plainH(x, z), wn = fbm(x * 0.05 + 11, z * 0.05 + 3);
+      c.copy(C.meadow).lerp(C.meadow2, wn).lerp(n > 0.45 ? C.wood : C.wood2, smooth(7, 24, rel) * (0.6 + 0.4 * wn));
+      c.lerp(C.wood, forestDens(x, z) * smooth(1.2, 7, rel) * (1 - smooth(100, 160, rel)) * 0.8);   // chỗ rừng dày thì nền đất sẫm, nhìn xa vẫn thấy cả khoảng rừng
+      c.lerp(C.alpine, smooth(60, 120, rel)).lerp(C.cliff, Math.min(0.85, smooth(0.8, 1.4, sl) * (0.55 + 0.45 * wn) + smooth(130, 190, rel) * 0.45));
+      c.lerp(C.haze, Math.min(0.65, (smooth(-260, -700, z) + smooth(330, 800, Math.abs(x))) * 0.65));
     }
     else if (h > 11 || sl > 1.1) c.copy(C.g3).lerp(C.rock, Math.min(1, Math.max(0, (h - 11) / 16) + (sl > 1.1 ? 0.45 : 0)));
     else c.copy(C.g1).lerp(C.g2, n).lerp(C.g3, Math.min(1, Math.max(0, (h - 4) / 6))).lerp(C.plain, plainK(x, z) * 0.6);
@@ -1394,6 +1599,10 @@ export async function buildWorld(scene, progress = () => {}) {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3)); tg.setAttribute('aField', new THREE.BufferAttribute(pad, 1)); tg.setIndex(new THREE.BufferAttribute(idx, 1)); tg.computeVertexNormals();
   const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }); addFieldShader(terrainMat);
   const terrain = new THREE.Mesh(tg, terrainMat); terrain.receiveShadow = true; scene.add(terrain); surfaces.terrain = terrainMat;
+  // độ cao đọc thẳng từ lưới địa hình vừa dựng (nhanh, khớp với mặt đất đang vẽ): dùng để rải rừng
+  const gIdx = (v, a) => { let lo = 0, hi = a.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m; else hi = m; } return lo; };
+  const gridH = (x, z) => { const i = gIdx(x, xs), j = gIdx(z, zs), fx = (x - xs[i]) / (xs[i + 1] - xs[i]), fz = (z - zs[j]) / (zs[j + 1] - zs[j]), k = j * NX + i;
+    return (hs[k] * (1 - fx) + hs[k + 1] * fx) * (1 - fz) + (hs[k + NX] * (1 - fx) + hs[k + NX + 1] * fx) * fz; };
 
   await step(0.22, 'Đổ nước biển và sông');
   // ---- biển tới chân trời, sông
@@ -1403,6 +1612,10 @@ export async function buildWorld(scene, progress = () => {}) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 4000), seaMat); sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0, 15 + 2000); sea.receiveShadow = true; scene.add(sea);
   const riverMat = seaMat.clone(); riverMat.color.set('#2A86B8'); riverMat.opacity = 0.9; riverMat.normalMap = wn.clone(); riverMat.normalMap.repeat.set(1, 1); riverMat.normalScale.set(0.22, 0.22); riverMat.side = THREE.DoubleSide;
   surfaces.water.push(seaMat, riverMat);
+  // mặt hồ, mặt ao: phẳng, đúng mực nước đã đào trong hBase
+  const lakeMat = riverMat.clone(); lakeMat.normalMap = wn.clone(); lakeMat.normalMap.repeat.set(7, 4); lakeMat.color.set('#2F8AB8'); surfaces.water.push(lakeMat);
+  for (const b of [LAKE, POND]) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), lakeMat); m.rotation.x = -Math.PI / 2; m.scale.set(b.rx * 1.06, b.rz * 1.06, 1); m.position.set(b.x, b.y, b.z); m.receiveShadow = true; scene.add(m); markRect(b.x, b.z, b.rx * 2.5, b.rz * 2.5); }
+  ambient.push((t) => { lakeMat.normalMap.offset.set(t * 0.006, t * 0.004); });
   const rs = sampleCurve(RIVER, 1.0).map((r) => ({ ...r, y: riverLevel(r.x, r.z) - 0.05 }));
   const riverMesh = ribbon(rs, 3.6, riverMat, 0); riverMesh.receiveShadow = true; scene.add(riverMesh);
   for (const r of rs) for (let u = -3.4; u <= 3.4; u += 0.4) mark(r.x + r.nx * u, r.z + r.nz * u);
@@ -1436,9 +1649,17 @@ export async function buildWorld(scene, progress = () => {}) {
     });
   }
   const ts = sampleCurve(TRACK, 0.8); ts.forEach((p) => { p.y = H(p.x, p.z); });
+  // phía đông, đường ray chui vào chân núi qua một cửa hầm thay vì leo lên sườn đồi
+  const tCut = ts.findIndex((p) => p.x > 150 && p.y > ts[0].y + 4.5); if (tCut > 0) ts.length = tCut + 1;
   { const tm = rm('#8A8275'); tm.polygonOffsetFactor = -1; tm.polygonOffsetUnits = -1; scene.add(ribbon(ts, 2.6, tm)); }
   ts.forEach((p, i) => { const ry = Math.atan2(p.tx, p.tz); inst('sleeper', BOX, mat('#6B5140'), p.x, p.y + 0.1, p.z, ry, 2.0, 0.08, 0.25, null, false); if (i % 2 === 0) for (const o of [-0.55, 0.55]) inst('rail', BOX, mat('#7C838C', { metalness: 0.5, roughness: 0.4 }), p.x + p.nx * o, p.y + 0.18, p.z + p.nz * o, ry, 0.1, 0.1, 1.7, null, false); for (let u = -2; u <= 2; u += 0.5) mark(p.x + p.nx * u, p.z + p.nz * u); });
   { const p = ts[0], g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = Math.atan2(p.tx, p.tz); scene.add(g); box(g, 2.4, 0.9, 0.6, '#8E3B2E', 0, 0, -0.2); }   // trụ chắn cuối ray
+  if (tCut > 0) {   // cửa hầm đá: khung đá, lòng hầm tối, hai cánh tường chắn đất
+    const p = ts[ts.length - 1], g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = Math.atan2(p.tx, p.tz); scene.add(g);
+    box(g, 6.2, 5.6, 2.2, '#8C8478', 0, -0.3, 0.8); box(g, 3.2, 3.9, 2.4, '#1E2227', 0, -0.3, 0.6); box(g, 6.8, 0.7, 2.6, '#7A7267', 0, 5.3, 0.8);
+    for (const sd of [-1, 1]) box(g, 5, 3.6, 1, '#8C8478', sd * 5, -0.3, 2.4, sd * 0.5);
+    mergeStatic(g, [], cityStatic);
+  }
 
   await step(0.5, 'Dựng công trình');
   for (const l of LOTS) {
@@ -1466,13 +1687,15 @@ export async function buildWorld(scene, progress = () => {}) {
     for (let q = 0; q < n; q++) { const x = cx + between(-3, 3), z = cz + between(-3, 3); if (occ(x, z) || fieldMask(x, z) < 0.5) continue; tree(x, z, between(0.8, 1.2), R() < 0.3 ? 'cypress' : 'round'); mark(x, z); }
   }
 
+  buildCountryside(scene, cityStatic);
+
   await step(0.82, 'Thả thuyền');
   for (let k = 0; k < 3; k++) {
     const b = boat('#FFFFFF', true), x0b = [-150, 40, 200][k], zb = 128 + k * 14, sp = (k % 2 ? -1 : 1) * 1.1;
     b.position.set(x0b, 0, zb); b.rotation.y = sp > 0 ? 0 : Math.PI; b.scale.setScalar(1.4); scene.add(b);
     ambient.push((t) => { let x = x0b + t * sp; x = ((x + 260) % 520 + 520) % 520 - 260; b.position.x = x; b.position.y = Math.sin(t * 1.4 + k) * 0.06; });
   }
-  seaDecor(scene); mountainForest(); buildHalos(scene);
+  seaDecor(scene); wildForest(gridH); buildHalos(scene);
 
   flushInst(scene);
 
