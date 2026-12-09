@@ -33,7 +33,7 @@ Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùn
 
 ## 4. Việc kỹ thuật để sau
 
-- **Núi còn thô**, sửa sau.
+- **Núi:** đã làm lại (09/12/2026): chân núi là dải đồi thoải, thung lũng sông rộng, rừng phủ sườn núi, hồ, đồi ngắm cảnh, trang trại có động vật, cửa hầm cho đường ray (chi tiết ở ARCHITECTURE.md).
 - **Trang chưa mượt trên máy yếu:**
   1. Đã đo (05/12/2026, Intel Iris Xe, cửa sổ 1440×900): mức Thấp khoảng 18–23 hình mỗi giây, mức Vừa khoảng 16. Nguyên nhân chính là số lần vẽ mỗi khung hình (khoảng 890 lần, kể cả bóng đổ). Chi tiết trong [ARCHITECTURE.md](ARCHITECTURE.md), mục 6.
   2. Đã sửa (05/12/2026): ở chế độ "Tự động", card Intel (trừ Intel Arc) bắt đầu ở mức Thấp, không còn giật khoảng 15 giây đầu rồi mới tự hạ.

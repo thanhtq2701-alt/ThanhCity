@@ -1,6 +1,6 @@
 // Thanh's City: điều phối thế giới 3D, bầu trời, thời tiết, camera, hậu kỳ và giao diện.
 import * as THREE from 'three';
-import { buildWorld, night, ambient, H, lotPos, WIND, islands } from './world.js';
+import { buildWorld, night, ambient, H, lotPos, WIND, islands, SCENERY, forestDetail } from './world.js';
 import { SkySystem, skyGradientStops, dayPhase } from './sky.js';
 import { Weather, ORDER, PRESETS, windLabel } from './weather.js';
 import { solarTimes, skyHour, nowAt } from './sun.js';
@@ -19,6 +19,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 const BOUNDS = (() => { const b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
   for (const l of LOTS) { const [x, z] = lotPos(l), hw = l.fp[0] / 2, hd = l.fp[1] / 2; b.x0 = Math.min(b.x0, x - hw); b.x1 = Math.max(b.x1, x + hw); b.z0 = Math.min(b.z0, z - hd); b.z1 = Math.max(b.z1, z + hd); }
   return { x0: b.x0 - 5, x1: b.x1 + 5, z0: b.z0 - 5, z1: b.z1 + 5 }; })();
+// camera được đi xa hơn bản đồ nhỏ một chút: tới cả hồ, đồi ngắm cảnh, trang trại ở chân núi (bản đồ nhỏ vẫn vẽ vùng có công trình)
+const MAP_BOUNDS = { ...BOUNDS }; for (const s of SCENERY) { BOUNDS.x0 = Math.min(BOUNDS.x0, s.x - s.r); BOUNDS.x1 = Math.max(BOUNDS.x1, s.x + s.r); BOUNDS.z0 = Math.min(BOUNDS.z0, s.z - s.r); BOUNDS.z1 = Math.max(BOUNDS.z1, s.z + s.r); }
 const HOME = { target: new THREE.Vector3(14, 1, 4), dist: 300, polar: 1.0, az: 0.2 };
 // điện thoại dựng đứng: thành phố trải ngang nên lùi xa hơn, nhìn từ trên cao hơn, dời tâm vào đất liền cho bớt biển
 const PHONE_HOME = { target: new THREE.Vector3(16, 1, -16), dist: 430, polar: 0.58, az: 0.2 };
@@ -98,7 +100,7 @@ async function start() {
   // ---------- giao diện ----------
   ui.buildPlaces(pickables); ui.buildMarkers(pickables);
   ui.setStats(pickables.length, pickables.reduce((n, p) => n + productsOf(p.lot).length, 0));
-  const mmCfg = { bounds: BOUNDS, shoreZ, river: RIVER, roads: ROADS, track: TRACK, islands, mountainZ: -128, lots: pickables.map((p) => ({ id: p.lot.id, x: p.center.x, z: p.center.z, color: CATS[p.lot.cat].color })) };
+  const mmCfg = { bounds: MAP_BOUNDS, shoreZ, river: RIVER, roads: ROADS, track: TRACK, islands, mountainZ: -128, lots: pickables.map((p) => ({ id: p.lot.id, x: p.center.x, z: p.center.z, color: CATS[p.lot.cat].color })) };
   ui.initMinimap(mmCfg);
   ui.setWeather(state.mode === 'live' ? null : state.preset); weather.set(state.preset, true); ui.setLive(state.mode === 'live');
   ui.buildLocations(LOCATIONS, state.loc.id);
@@ -111,7 +113,7 @@ async function start() {
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName) || touch || small) return 'low';
     if (/intel/i.test(gpuName) && !/\barc\b/i.test(gpuName)) return 'low';
     return cores <= 4 ? 'medium' : 'high'; };
-  const applyQuality = (tier) => { state.tier = tier; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
+  const applyQuality = (tier) => { state.tier = tier; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); forestDetail(tier === 'low'); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
   const qp = params.get('q'); if (['high', 'medium', 'low'].includes(qp)) state.quality = qp;
   applyQuality(state.quality === 'auto' ? autoTier() : state.quality);
 
@@ -417,7 +419,7 @@ async function start() {
     monitor(dt);
   }
   frame();
-  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, state, weather, rig, camera, renderer, post, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
+  window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, MAP_BOUNDS, SCENERY, state, weather, rig, camera, renderer, post, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
     setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
     setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
     goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
