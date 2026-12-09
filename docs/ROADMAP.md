@@ -8,13 +8,13 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (cách gắn sản ph
 
 ## 1. Mỗi công trình chứa 9–10 sản phẩm
 
-- Hiện mỗi công trình chỉ gắn được **một** sản phẩm (trường `product` trong `src/lots.js`). Sau này mỗi công trình sẽ chứa **9–10 sản phẩm**.
+- Mỗi công trình sẽ chứa **9–10 sản phẩm**. Từ 09/12/2026 phần mã đã sẵn sàng: mỗi công trình có danh sách `products` trong `src/lots.js`, thẻ công trình hiện nhiều sản phẩm.
 - Danh sách đề xuất **290 sản phẩm** đang nằm trong một Sheet trên claude.ai. Thanh đang chấm hai cột:
   - **Mức muốn làm:** A tới Z.
   - **Cỡ:** Lớn / Vừa / Nhỏ.
 - Khi Thanh duyệt xong danh sách:
   1. Xuất Sheet thành file CSV, đưa vào repo.
-  2. Sửa thẻ công trình để chứa được nhiều sản phẩm (hiện thẻ chỉ có một nút "Mở …").
+  2. Đã làm trước (09/12/2026): thẻ công trình chứa được nhiều sản phẩm. Khi có CSV, chỉ cần thêm sản phẩm vào `products`.
 
 ## 2. Bộ máy dùng chung
 

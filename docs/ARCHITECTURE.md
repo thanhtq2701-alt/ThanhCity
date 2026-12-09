@@ -61,16 +61,19 @@ Không bao giờ sửa tay `dist/` hay `src/*.gen.js`: lần build sau sẽ ghi 
 
 ## 3. Cách gắn một sản phẩm
 
-Trong `src/lots.js`, thêm `product` vào công trình muốn gắn (ví dụ chỉ để minh họa cú pháp):
+Trong `src/lots.js`, thêm sản phẩm vào danh sách `products` của công trình muốn gắn. Một công trình chứa được nhiều sản phẩm (ví dụ chỉ để minh họa cú pháp):
 
 ```js
 { id: 'quang-truong', name: 'Quảng trường', ...,
-  product: { name: 'Cờ Chill', url: 'https://cochill.vn/' } },
+  products: [
+    { name: 'Cờ Chill', url: 'https://cochill.vn/' },
+    { name: 'Sản phẩm thứ hai', url: 'https://...' },
+  ] },
 ```
 
-Rồi chạy `npm run build`. Thẻ của công trình có nút "Mở Cờ Chill" (mở thẻ mới), danh sách ghi tên sản phẩm thay cho "Chưa xây", bộ đếm "đã gắn sản phẩm" tăng lên, và sản phẩm tự có mặt trong mục "Sản phẩm đang chạy" của bảng Giới thiệu. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
+Rồi chạy `npm run build`. Thẻ của công trình có mỗi sản phẩm một nút "Mở …" (mở thẻ mới); từ sản phẩm thứ tư trở đi được gói vào nút "+N sản phẩm", bấm thì hiện hết, để thẻ không quá cao trên điện thoại. Danh sách Các điểm ghi tên sản phẩm (hoặc "N sản phẩm" khi có từ hai trở lên) thay cho "Chưa xây", bộ đếm sản phẩm ở góc trái tăng lên, và sản phẩm tự có mặt trong mục "Sản phẩm đang chạy" của bảng Giới thiệu. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
 
-Ghi chú: chú thích đầu `src/lots.js` có nhắc thêm trường `desc`, nhưng giao diện hiện chỉ dùng `name` và `url`.
+Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/lots.js`. Lệnh build dừng và báo lỗi nếu một công trình còn dùng trường `product` kiểu cũ (một sản phẩm), hoặc `products` không phải danh sách `{ name, url }`.
 
 ## 4. Cách sửa thành phố
 
@@ -152,4 +155,4 @@ Ngày 08/12/2026 đo thời gian tải, mỗi lần một trình duyệt mới c
 ## 8. Bước tiếp theo
 
 1. Viết bản tin thật đầu tiên trong `news/today.json`.
-2. Chốt danh sách công trình, rồi gắn sản phẩm dần cho 24 công trình còn trống bằng trường `product`.
+2. Chốt danh sách công trình, rồi gắn sản phẩm dần vào danh sách `products` của từng công trình.

@@ -11,7 +11,7 @@ Hướng dẫn cho Claude Code khi làm việc với repo này.
 
 ## Dự án
 
-Thanh's City là trang web tĩnh: một thành phố 3D thu nhỏ (Three.js) trình bày như màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là chỗ để sau này gắn một sản phẩm của Thanh. esbuild đóng gói mọi thứ (mã, CSS, phông, biểu tượng) thành một file `dist/index.html` mở trực tiếp được. Lần gọi mạng duy nhất là xin thời tiết từ Open-Meteo.
+Thanh's City là trang web tĩnh: một thành phố 3D thu nhỏ (Three.js) trình bày như màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là chỗ để gắn các sản phẩm của Thanh, mỗi công trình chứa được nhiều sản phẩm. esbuild đóng gói mọi thứ (mã, CSS, phông, biểu tượng) thành một file `dist/index.html` mở trực tiếp được. Lần gọi mạng duy nhất là xin thời tiết từ Open-Meteo.
 
 Tài liệu chi tiết: `docs/FEATURES.md` (màn hình, điều khiển, 29 công trình), `docs/ARCHITECTURE.md` (cấu trúc, luồng build, gắn sản phẩm), `docs/NEWS.md` (bản tin), `docs/DEPLOY.md` (Render), `docs/ROADMAP.md` (lộ trình dài hạn).
 

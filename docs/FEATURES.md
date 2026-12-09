@@ -10,14 +10,14 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 
 | Vị trí | Thành phần | Dùng để làm gì |
 |---|---|---|
-| Góc trên trái | Logo **Thanh's City** | Số công trình và số chỗ đã gắn sản phẩm |
+| Góc trên trái | Logo **Thanh's City** | Số công trình và số sản phẩm |
 | Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
 | Dưới logo | **Phát bản tin** | Bản tin tuần: thời tiết thật, rồi từng tin trong `news/today.json` |
 | Dưới logo | **Giới thiệu** | Giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (bấm để mở ở tab mới) |
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
 | Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
 | Cạnh đồng hồ | Nhà, Cài đặt | Về toàn cảnh; chỉnh chất lượng, nhãn, chớp sáng |
-| Góc dưới trái | Thẻ thông tin | Nhóm, số thứ tự, tên, mô tả, chỗ gắn sản phẩm, nút trước/sau/lại gần/đóng |
+| Góc dưới trái | Thẻ thông tin | Nhóm, số thứ tự, tên, mô tả, các sản phẩm (tối đa 3 nút "Mở …", còn lại trong nút "+N sản phẩm"), nút trước/sau/lại gần/đóng |
 | Góc dưới phải | Bản đồ nhỏ | Vùng camera đang nhìn, các đảo. Bấm vào bản đồ để bay tới chỗ đó |
 | Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
 | Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |

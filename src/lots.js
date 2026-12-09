@@ -1,13 +1,16 @@
 // =====================================================================
 //  CÔNG TRÌNH CỦA THANH'S CITY
 //  Sửa ở đây để đổi tên, mô tả, vị trí hoặc gắn sản phẩm sau này.
-//  product: null  -> "Chưa xây"
-//  product: { name: 'Cờ Chill', url: 'https://cochill.vn/', desc: '...' } -> hiện nút mở sản phẩm
+//  products: bỏ trống hoặc []  -> "Chưa xây"
+//  products: [{ name: 'Cờ Chill', url: 'https://cochill.vn/' }, ...] -> mỗi sản phẩm một nút "Mở …" (một công trình chứa được nhiều sản phẩm)
 //  at: [x, z] vị trí (x hướng đông, z hướng nam); coast: k = cách bờ biển k đơn vị (số dương là ra biển)
 //  fp: [rộng theo x, sâu theo z]; sign: chữ trên biển tên gắn ở tòa nhà
 //  icon: tên biểu tượng (bộ Lucide); shot: góc quay riêng khi bay tới { az, polar, dist } (tùy chọn)
 //  Sau khi đổi vị trí, chạy: npm run check
 // =====================================================================
+
+// danh sách sản phẩm của một công trình (chưa có thì rỗng); mọi chỗ hiện sản phẩm đều đọc qua hàm này
+export const productsOf = (l) => l.products || [];
 
 export const CATS = {
   hanhchinh:  { name: 'Hành chính',          color: '#3E6FD6' },
@@ -22,18 +25,18 @@ export const CATS = {
 };
 
 export const LOTS = [
-  { id: 'quang-truong',  name: 'Quảng trường',         cat: 'vanhoa',     at: [0, 0],      fp: [14, 12], build: 'square', icon: 'coffee',     desc: 'Quảng trường lát đá ở trung tâm, có đài phun nước và quán cà phê ngoài trời.' , shot: { az: 0.42, polar: 0.98, dist: 44 }, product: { name: 'Cờ Chill', url: 'https://cochill.vn/' } },
+  { id: 'quang-truong',  name: 'Quảng trường',         cat: 'vanhoa',     at: [0, 0],      fp: [14, 12], build: 'square', icon: 'coffee',     desc: 'Quảng trường lát đá ở trung tâm, có đài phun nước và quán cà phê ngoài trời.' , shot: { az: 0.42, polar: 0.98, dist: 44 }, products: [{ name: 'Cờ Chill', url: 'https://cochill.vn/' }] },
   { id: 'toa-thi-chinh', name: 'Tòa thị chính',        cat: 'hanhchinh',  at: [0, -15],    fp: [14, 9],  build: 'townHall', icon: 'landmark',   desc: 'Tòa nhà hành chính với tháp đồng hồ, nhìn ra quảng trường.', sign: 'TÒA THỊ CHÍNH' },
   { id: 'tttm',          name: 'Trung tâm thương mại', cat: 'kinhte',     at: [30, -6],    fp: [18, 12], build: 'mall', icon: 'shopping-bag',       desc: 'Trung tâm mua sắm lớn với sảnh kính, nhiều tầng cửa hàng.', sign: 'TRUNG TÂM THƯƠNG MẠI' },
   { id: 'cho',           name: 'Chợ trung tâm',        cat: 'kinhte',     at: [2, 20],     fp: [12, 7],  build: 'market', icon: 'shopping-basket',     desc: 'Nhà chợ mái vòm kính, sạp hàng bày ra phía trước.', sign: 'CHỢ' },
-  { id: 'khu-lam-viec',  name: 'Khu làm việc',         cat: 'kinhte',     at: [26, -22],   fp: [12, 10], build: 'offices', icon: 'briefcase',    desc: 'Các tòa văn phòng hiện đại, mái phủ cây xanh.', product: { name: 'Quote Sim', url: 'https://quote-sim.onrender.com/' } },
+  { id: 'khu-lam-viec',  name: 'Khu làm việc',         cat: 'kinhte',     at: [26, -22],   fp: [12, 10], build: 'offices', icon: 'briefcase',    desc: 'Các tòa văn phòng hiện đại, mái phủ cây xanh.', products: [{ name: 'Quote Sim', url: 'https://quote-sim.onrender.com/' }] },
   { id: 'benh-vien',     name: 'Bệnh viện',            cat: 'yte',        at: [58, -6],    fp: [16, 14], build: 'hospital', icon: 'hospital',   desc: 'Bệnh viện lớn của thành phố, có bãi đáp trực thăng trên mái.', sign: 'BỆNH VIỆN' },
-  { id: 'truong-hoc',    name: 'Trường học',           cat: 'giaoduc',    at: [54, -28],   fp: [12, 12], build: 'school', icon: 'school',     desc: 'Trường học xây gạch, sân bóng ở phía trước.', sign: 'TRƯỜNG HỌC', product: { name: 'Khoa học 12', url: 'https://science-phenomenons.onrender.com/' } },
+  { id: 'truong-hoc',    name: 'Trường học',           cat: 'giaoduc',    at: [54, -28],   fp: [12, 12], build: 'school', icon: 'school',     desc: 'Trường học xây gạch, sân bóng ở phía trước.', sign: 'TRƯỜNG HỌC', products: [{ name: 'Khoa học 12', url: 'https://science-phenomenons.onrender.com/' }] },
   { id: 'dai-hoc',       name: 'Trường đại học',       cat: 'giaoduc',    at: [-36, -12],  fp: [16, 12], build: 'university', icon: 'graduation-cap', desc: 'Khuôn viên cổ quanh một bãi cỏ, có tháp mái vòm.', sign: 'ĐẠI HỌC' },
   { id: 'thu-vien',      name: 'Thư viện',             cat: 'giaoduc',    at: [-32, 18],   fp: [10, 8],  build: 'library', icon: 'library',    desc: 'Thư viện kiểu cổ điển với hàng cột phía trước.', sign: 'THƯ VIỆN' },
   { id: 'bao-tang',      name: 'Bảo tàng',             cat: 'vanhoa',     at: [-30, -36],  fp: [11, 9],  build: 'museum', icon: 'palette',     desc: 'Bảo tàng hiện đại, có khối kính và tượng ngoài sân.', sign: 'BẢO TÀNG' },
   { id: 'lau-dai',       name: 'Lâu đài trên đồi',     cat: 'vanhoa',     at: [-50, -38],  fp: [12, 12], build: 'castle', icon: 'castle',     desc: 'Lâu đài cổ trên đỉnh đồi, nhìn xuống toàn thành phố.' , shot: { az: 0.62, polar: 0.98, dist: 50 } },
-  { id: 'khu-vui-choi',  name: 'Cầu tàu vui chơi',     cat: 'vanhoa',     at: [-30], coast: 6, fp: [12, 18], build: 'pier', icon: 'ferris-wheel', desc: 'Cầu tàu vươn ra biển với vòng quay và đu quay ngựa gỗ.' , shot: { az: 0.18, polar: 1.06, dist: 54 }, product: { name: 'Dual Face', url: 'https://dualface.onrender.com/' } },
+  { id: 'khu-vui-choi',  name: 'Cầu tàu vui chơi',     cat: 'vanhoa',     at: [-30], coast: 6, fp: [12, 18], build: 'pier', icon: 'ferris-wheel', desc: 'Cầu tàu vươn ra biển với vòng quay và đu quay ngựa gỗ.' , shot: { az: 0.18, polar: 1.06, dist: 54 }, products: [{ name: 'Dual Face', url: 'https://dualface.onrender.com/' }] },
   { id: 'san-the-thao',  name: 'Sân thể thao',         cat: 'vanhoa',     at: [36, 19],    fp: [14, 9],  build: 'sports', icon: 'trophy',     desc: 'Sân bóng có khán đài một bên và đèn chiếu sáng.' },
   { id: 'cong-vien',     name: 'Công viên và hồ',      cat: 'thiennhien', at: [-58, 16],   fp: [16, 12], build: 'park', icon: 'trees',       desc: 'Hồ nước, đường dạo, chòi nghỉ và nhiều cây xanh.' },
   { id: 'bai-bien',      name: 'Bãi biển',             cat: 'thiennhien', at: [-58], coast: 0.5, fp: [14, 6], build: 'beach', icon: 'umbrella', desc: 'Bãi cát với ô dù, nhà thay đồ sơn màu và chòi cứu hộ.' },
@@ -55,7 +58,7 @@ export const LOTS = [
   { id: 'dien-gio',      name: 'Cánh đồng điện gió',   cat: 'hatang',     at: [190], coast: 9, fp: [56, 8], build: 'windFarm', icon: 'fan',
     desc: 'Hàng tua-bin gió trắng đứng ngoài khơi phía đông, cánh quay nhanh hay chậm theo sức gió.', shot: { az: 0.1, polar: 1.12, dist: 84 } },
   { id: 'cong-vien-giai-tri', name: 'Công viên giải trí', cat: 'vanhoa', at: [-138, -20], fp: [30, 24], build: 'themePark', icon: 'roller-coaster',
-    desc: 'Tàu lượn siêu tốc, đu quay dây văng và tháp rơi tự do ở phía tây thành phố.', shot: { az: 0.45, polar: 1.0, dist: 66 }, product: { name: 'The Oval', url: 'https://fleet-council.onrender.com/' } },
+    desc: 'Tàu lượn siêu tốc, đu quay dây văng và tháp rơi tự do ở phía tây thành phố.', shot: { az: 0.45, polar: 1.0, dist: 66 }, products: [{ name: 'The Oval', url: 'https://fleet-council.onrender.com/' }] },
   { id: 'dai-ngam-canh', name: 'Đài ngắm cảnh',        cat: 'vanhoa',     at: [-108, 18],  fp: [10, 10], build: 'lookout', icon: 'binoculars',
     desc: 'Tháp ngắm cảnh trên gò đất sát biển, nhìn ra quần đảo và toàn thành phố.', shot: { az: 0.2, polar: 1.06, dist: 52 } },
   // ---- biển đảo

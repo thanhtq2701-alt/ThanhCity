@@ -151,8 +151,11 @@ body.live .mode-tag { color: #FFE1DE; background: rgba(214, 54, 44, 0.28); }
 .lt-nav { display: flex; gap: 6px; }
 .slot { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13.5px; border: 1px dashed rgba(255, 255, 255, 0.32); color: var(--ink-2); }
 .slot b { color: var(--ink); font-weight: 600; }
-.slot a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; margin-left: -12px; margin-right: -12px; border-radius: 10px; background: var(--c); color: #fff; font-weight: 600; text-decoration: none; }
-.slot.has { border-style: solid; padding: 0 12px; }
+/* có sản phẩm: mỗi sản phẩm một nút (viền nằm trên nút để nhiều nút tự xuống dòng), nút "+N sản phẩm" mở rộng thêm */
+.slot a { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 10px; background: var(--c); color: #fff; font-weight: 600; text-decoration: none; }
+.slot.has { flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
+.slot .slot-more { height: 38px; padding: 0 12px; border: 1px dashed rgba(255, 255, 255, 0.32); border-radius: 10px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.slot .slot-more:hover { color: var(--ink); border-style: solid; }
 .lt-progress { position: absolute; left: 7px; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
 .lt-progress i { display: block; height: 100%; width: 0; background: var(--c, var(--teal)); }
 .lower:not(.touring) .lt-progress { display: none; }
