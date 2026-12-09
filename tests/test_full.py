@@ -76,7 +76,12 @@ with sync_playwright() as p:
     if part in ('all', 'A'):
         # ---------- A: mở đầu, danh sách, 29 thẻ, phím tắt, giờ, thời tiết, cài đặt, giới thiệu, bản đồ nhỏ, thu phóng ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 1280, 'height': 800})
-        check('A1 intro hiện sau khi tải', pg.evaluate("!document.getElementById('intro').hidden && document.body.classList.contains('intro')"))
+        # màn chờ "Sắp lên sóng": tải xong thì nút LÊN SÓNG sáng và nhận con trỏ bàn phím; đoạn mở đầu chỉ chạy sau khi bấm
+        sb = pg.evaluate("[!document.getElementById('loading').classList.contains('done'), document.getElementById('sb-go').disabled, document.activeElement && document.activeElement.id, document.querySelectorAll('#sb-list .sb-seg').length, document.getElementById('sb-name').textContent.trim() !== '', document.body.classList.contains('intro')]")
+        nprod = pg.evaluate("+document.getElementById('stat-linked').textContent")
+        check('A0 màn chờ: còn hiện sau khi tải, nút LÊN SÓNG sáng và được chọn sẵn, đủ sản phẩm, có tên người dẫn, chưa chạy mở đầu', sb == [True, False, 'sb-go', nprod, True, False], f'{sb} / {nprod} sản phẩm')
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        check('A1 nhấn Enter ở LÊN SÓNG: màn chờ tắt, đoạn mở đầu chạy', pg.evaluate("document.getElementById('loading').classList.contains('done') && !document.getElementById('intro').hidden && document.body.classList.contains('intro')"))
         pg.evaluate("(() => { const i = document.getElementById('intro'); if (!i.hidden) document.getElementById('intro-skip').click(); })()")   # nút đang chạy hiệu ứng nên bấm bằng mã
         pg.wait_for_timeout(400)
         check('A2 bỏ qua intro', pg.evaluate("document.getElementById('intro').hidden && !document.body.classList.contains('intro')"))
@@ -321,6 +326,7 @@ with sync_playwright() as p:
         # ---------- D: liên kết sâu, giảm chuyển động, sản phẩm, mất mạng, biểu tượng tab, thẻ chia sẻ ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce#benh-vien', viewport={'width': 1440, 'height': 900}); pg.wait_for_timeout(1500)
         check('D1 ?reduce bỏ intro bay', pg.evaluate("document.getElementById('intro').hidden"))
+        check('D1b mở thẳng #benh-vien: bỏ qua màn chờ', pg.evaluate("document.getElementById('loading').classList.contains('done')"))
         pg.wait_for_function("__city.state.selected && __city.state.selected.lot.id === 'benh-vien'", timeout=60000)
         check('D2 #benh-vien mở đúng thẻ', pg.inner_text('#lt-name') == 'Bệnh viện')
         check('D3 giảm chuyển động: tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false && document.getElementById('opt-flash').disabled"))
@@ -371,6 +377,10 @@ with sync_playwright() as p:
         progs = pg.evaluate("__city.renderer.info.programs.length")
         check('D14 tải ở mức Vừa: không biên dịch shader hai lần (tối đa 60 chương trình)', progs <= 60 and not errs_of(logs), str(progs))
         pg.close()
+        pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 1280, 'height': 800})
+        pg.click('#sb-list .sb-seg[data-go="khu-lam-viec"]'); pg.wait_for_timeout(300); pg.wait_for_function('!__city.rig.flying', timeout=90000)
+        check('D15 bấm một sản phẩm trên màn chờ: bay tới đúng công trình, mở thẻ, giao diện hiện', pg.evaluate("[__city.state.selected && __city.state.selected.lot.id, document.getElementById('lt-name').textContent, document.body.classList.contains('booting') || document.body.classList.contains('intro')]") == ['khu-lam-viec', 'Khu làm việc', False] and not errs_of(logs))
+        pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -413,6 +423,13 @@ with sync_playwright() as p:
             bad = pg.evaluate(OVERLAP_JS); check(f'M9 {w}x{h}: không đè nhau, không tràn', not bad and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), str(bad))
             pg.screenshot(path=str(OUT / f'f_m_{w}.png'))
         check('M10 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+        # màn chờ trên điện thoại: thẻ gọn trong chiều ngang, nút LÊN SÓNG nằm trong màn hình
+        pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        r = pg.evaluate("(() => { const c = document.querySelector('.sb-card').getBoundingClientRect(), g = document.getElementById('sb-go').getBoundingClientRect(); return [c.left >= 0 && c.right <= innerWidth + 1, g.bottom <= innerHeight, document.documentElement.scrollWidth <= innerWidth, !document.getElementById('sb-go').disabled]; })()")
+        check('M11 màn chờ trên điện thoại gọn trong màn hình, nút LÊN SÓNG bấm được', all(r), str(r))
+        pg.tap('#sb-go'); pg.wait_for_timeout(300)
+        check('M12 chạm LÊN SÓNG trên điện thoại thì vào thành phố', pg.evaluate("document.getElementById('loading').classList.contains('done')") and not errs_of(logs))
         pg.close()
     b.close()
     if part in ('all', 'N'):

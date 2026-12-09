@@ -115,7 +115,7 @@ Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/l
 | Tham số | Tác dụng |
 |---|---|
 | `?q=high`, `?q=medium`, `?q=low` | Ép mức chất lượng, tắt tự hạ |
-| `?nointro` | Bỏ đoạn mở đầu |
+| `?nointro` | Bỏ màn chờ "Sắp lên sóng" và đoạn mở đầu |
 | `?reduce` | Giả lập "giảm chuyển động" |
 | `?sim` | Mở ở chế độ mô phỏng thay vì trực tiếp |
 | `#<mã>` | Mở thẳng một công trình, ví dụ `#benh-vien` |
