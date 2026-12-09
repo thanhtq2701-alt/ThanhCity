@@ -104,7 +104,8 @@ export class UI {
       const c = $('#clock'), anchor = c.getClientRects().length ? c : $('#btn-wx'); p.style.top = Math.round(anchor.getBoundingClientRect().bottom + 8) + 'px';
     }
     p.hidden = !open; for (const b of this._btns(id)) b.setAttribute('aria-expanded', String(open));
-    if (open) { const first = p.querySelector('button[aria-checked="true"], button.sel, button, input, a[href]'); if (first) first.focus({ preventScroll: true }); }
+    // con trỏ bàn phím vào lựa chọn đang dùng, rồi mục đang chọn, rồi mới tới nút đầu tiên (querySelector với danh sách bộ chọn chỉ lấy phần tử đứng đầu trang)
+    if (open) { const first = ['button[aria-checked="true"]', 'button.sel', 'button, input, a[href]'].map((q) => p.querySelector(q)).find(Boolean); if (first) first.focus({ preventScroll: true }); }
   }
   closePanels() { for (const id of PANELS) this.togglePanel(id, false); }
   anyPanelOpen() { return PANELS.some((id) => !$('#' + id).hidden); }
