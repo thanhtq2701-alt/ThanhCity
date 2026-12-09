@@ -1,6 +1,6 @@
 // Phần giao diện phủ trên bản đồ: nhãn nổi, dải tên công trình, danh sách, bản đồ thu nhỏ, đồng hồ, thanh thời gian, cài đặt.
 import { icon } from './icons.gen.js';
-import { CATS, LOTS } from './lots.js';
+import { CATS, LOTS, productsOf } from './lots.js';
 import { ABOUT } from './about.js';
 import { PRESETS, ORDER } from './weather.js';
 import { skyGradientStops } from './sky.js';
@@ -24,15 +24,15 @@ export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u)
 export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
 // màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
 const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
-// nội dung bảng Giới thiệu (dùng cả cho màn hình không có WebGL): chữ lấy từ about.js, sản phẩm lấy từ trường product trong lots.js.
+// nội dung bảng Giới thiệu (dùng cả cho màn hình không có WebGL): chữ lấy từ about.js, sản phẩm lấy từ trường products trong lots.js.
 // Địa chỉ email lưu hai mảnh, chỉ ghép lúc chạy, để trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt.
 export function aboutHtml() {
   const row = (href, ic, name, sub, c) => `<a class="pitem" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}${c ? ` style="--c:${c}"` : ''}>` +
     `<span class="pico">${icon(ic)}</span><span class="pname">${esc(name)}</span>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}</a>`;
-  const prods = LOTS.filter((l) => l.product);
+  const prods = LOTS.flatMap((l) => productsOf(l).map((q) => [l, q]));
   return `<h2>${esc(ABOUT.name)}</h2><p class="ab-sub">${esc(ABOUT.sub)}</p><p class="ab-intro">${esc(ABOUT.intro)}</p>` +
     '<h3>Liên hệ</h3>' + ABOUT.links.map((k) => { const mail = k.email && k.email.join('@'); return mail ? row('mailto:' + mail, k.icon, k.name, mail) : row(safeUrl(k.url), k.icon, k.name); }).join('') +
-    `<h3>Sản phẩm đang chạy (${prods.length})</h3>` + prods.map((l) => row(safeUrl(l.product.url), l.icon, l.product.name, l.name, CATS[l.cat].color)).join('') +
+    `<h3>Sản phẩm đang chạy (${prods.length})</h3>` + prods.map(([l, q]) => row(safeUrl(q.url), l.icon, q.name, l.name, CATS[l.cat].color)).join('') +
     `<p class="credit">${esc(ABOUT.note)}</p>`;
 }
 
@@ -109,7 +109,8 @@ export class UI {
       g.innerHTML = `<h4><i></i>${esc(c.name)}</h4>`;
       for (const p of items) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
-        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${p.lot.product ? ' on' : ''}">${p.lot.product ? esc(p.lot.product.name) : 'Chưa xây'}</span>`;
+        const ps = productsOf(p.lot), badge = ps.length > 1 ? `${ps.length} sản phẩm` : ps.length ? ps[0].name : 'Chưa xây';
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(badge)}</span>`;
         b.addEventListener('click', () => { this._call('pick', p.lot.id); this.togglePanel('places', false); });
         g.appendChild(b);
       }
@@ -205,10 +206,17 @@ export class UI {
     $('#lt-idx').textContent = total ? `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}` : '';
     $('#lt-name').textContent = p ? p.lot.name : (tour.title || '');
     $('#lt-desc').textContent = p ? p.lot.desc : (tour.desc || '');
-    const slot = $('#lt-slot'), prod = p && p.lot.product;
-    slot.hidden = !p; slot.className = prod ? 'slot has' : 'slot';
-    if (prod) slot.innerHTML = `<a href="${esc(safeUrl(prod.url))}" target="_blank" rel="noopener">${icon('square-play')}Mở ${esc(prod.name)}</a>`;
-    else slot.innerHTML = `${icon('info')}<span><b>Chưa xây.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
+    // sản phẩm: tối đa 3 nút "Mở …", còn nhiều hơn thì nút "+N sản phẩm" mở rộng ngay trong thẻ (để thẻ không quá cao trên điện thoại)
+    const slot = $('#lt-slot'), prods = p ? productsOf(p.lot) : [], SHOW = 3;
+    slot.hidden = !p; slot.className = prods.length ? 'slot has' : 'slot';
+    if (prods.length) {
+      slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}Mở ${esc(q.name)}</a>`).join('') +
+        (prods.length > SHOW ? `<button type="button" class="slot-more" aria-expanded="false" aria-controls="lt-slot">+${prods.length - SHOW} sản phẩm</button>` : '');
+      const more = slot.querySelector('.slot-more');
+      if (more) more.addEventListener('click', () => { const open = more.getAttribute('aria-expanded') !== 'true';
+        for (const a of slot.querySelectorAll('a[data-more]')) a.hidden = !open;
+        more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Thu gọn' : `+${prods.length - SHOW} sản phẩm`; });
+    } else slot.innerHTML = `${icon('info')}<span><b>Chưa xây.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
     const touring = !!tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
     document.body.classList.add('has-lower');

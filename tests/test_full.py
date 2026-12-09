@@ -194,7 +194,7 @@ with sync_playwright() as p:
           const m = /^Sản phẩm đang chạy \\((\\d+)\\)$/.exec(h[1] ? h[1].textContent : '');
           return [!p.hidden, document.getElementById('btn-about').getAttribute('aria-expanded'), !!p.querySelector('h2').textContent.trim(), h[0] && h[0].textContent,
             count(h[0]) > 0, m ? +m[1] : -1, count(h[1]), +document.getElementById('stat-linked').textContent]; }""")
-        check('A30b mở Giới thiệu: Liên hệ ở trên, số sản phẩm khớp số "đã gắn sản phẩm"', ab[:5] == [True, 'true', True, 'Liên hệ', True] and ab[5] == ab[6] == ab[7], str(ab))
+        check('A30b mở Giới thiệu: Liên hệ ở trên, số sản phẩm khớp số sản phẩm ở góc trái', ab[:5] == [True, 'true', True, 'Liên hệ', True] and ab[5] == ab[6] == ab[7], str(ab))
         check('A30c mở bảng thì con trỏ bàn phím vào liên kết đầu', pg.evaluate("document.activeElement === document.querySelector('#about a[href]')"))
         bad = pg.evaluate("""() => [...document.querySelectorAll('#about a')].map(a => [a.getAttribute('href') || '', a.getAttribute('target'), a.getAttribute('rel') || ''])
           .filter(([h, t, r]) => !(/^https?:\\/\\//.test(h) ? t === '_blank' && r.includes('noopener') : /^mailto:[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(h) && t === null)).map(([h]) => h)""")
@@ -324,11 +324,18 @@ with sync_playwright() as p:
         pg.wait_for_function("__city.state.selected && __city.state.selected.lot.id === 'benh-vien'", timeout=60000)
         check('D2 #benh-vien mở đúng thẻ', pg.inner_text('#lt-name') == 'Bệnh viện')
         check('D3 giảm chuyển động: tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false && document.getElementById('opt-flash').disabled"))
-        pg.evaluate("__city.byId.get('quang-truong').lot.product = { name: 'Thử', url: 'https://example.com/' }; __city.select('quang-truong', {fly:false})")
+        pg.evaluate("__city.byId.get('quang-truong').lot.products = [{ name: 'Thử', url: 'https://example.com/' }]; __city.select('quang-truong', {fly:false})")
         a = pg.evaluate("[document.querySelector('#lt-slot a') && document.querySelector('#lt-slot a').getAttribute('href'), document.getElementById('lt-slot').textContent]")
         check('D5 thẻ có sản phẩm hiện nút Mở', a[0] == 'https://example.com/' and 'Mở Thử' in a[1], str(a))
-        pg.evaluate("__city.byId.get('quang-truong').lot.product = { name: 'X', url: 'javascript:alert(1)' }; __city.select('quang-truong', {fly:false})")
+        pg.evaluate("__city.byId.get('quang-truong').lot.products = [{ name: 'X', url: 'javascript:alert(1)' }]; __city.select('quang-truong', {fly:false})")
         check('D6 chặn liên kết javascript:', pg.evaluate("document.querySelector('#lt-slot a').getAttribute('href')") == '#')
+        # một công trình chứa nhiều sản phẩm: thẻ hiện 3 nút, còn lại gói trong nút "+N sản phẩm"; danh sách Các điểm ghi số sản phẩm
+        pg.evaluate("__city.byId.get('quang-truong').lot.products = [1, 2, 3, 4, 5].map((i) => ({ name: 'SP' + i, url: 'https://example.com/' + i })); __city.select('quang-truong', {fly:false}); __city.ui.buildPlaces(__city.pickables)")
+        vis = "[[...document.querySelectorAll('#lt-slot a')].filter((a) => !a.hidden).map((a) => a.textContent), document.querySelector('.slot-more') && document.querySelector('.slot-more').textContent, document.querySelector('.slot-more') && document.querySelector('.slot-more').getAttribute('aria-expanded')]"
+        m0 = pg.evaluate(vis); pg.click('.slot-more'); m1 = pg.evaluate(vis); pg.click('.slot-more'); m2 = pg.evaluate(vis)
+        badge = pg.evaluate("document.querySelector('#places .pitem[data-id=\"quang-truong\"] .pstate').textContent")
+        check('D6b 5 sản phẩm: thẻ hiện 3 nút và +2, mở rộng đủ 5, thu gọn lại 3; danh sách ghi 5 sản phẩm',
+              m0 == [['Mở SP1', 'Mở SP2', 'Mở SP3'], '+2 sản phẩm', 'false'] and len(m1[0]) == 5 and m1[1:] == ['Thu gọn', 'true'] and m2 == m0 and badge == '5 sản phẩm', f'{m0} | {m1} | {m2} | {badge}')
         pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000)
         wst['mode'] = 'abort'; pg.evaluate("__city.refreshWeather()"); pg.wait_for_function("__city.state.wxStatus === 'stale'", timeout=120000)
         settle(pg, "document.getElementById('wx-temp').textContent === '23°' && document.getElementById('wx-status').textContent.includes('Chưa cập nhật được')")
@@ -387,6 +394,10 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'f_m_select.png'))
         check('M5 chọn trên điện thoại', pg.inner_text('#lt-name') == 'Trung tâm thương mại')
         bad = pg.evaluate(OVERLAP_JS); check('M6 390: khung giao diện không đè nhau (có thẻ)', not bad, str(bad))
+        pg.evaluate("__city.byId.get('tttm').lot.products = [1, 2, 3, 4, 5].map((i) => ({ name: 'Sản phẩm ' + i, url: 'https://example.com/' + i })); __city.select('tttm', {fly:false})")
+        pg.tap('.slot-more'); pg.wait_for_timeout(300)
+        bad = pg.evaluate(OVERLAP_JS); check('M6b 390: thẻ có 5 sản phẩm đã mở rộng vẫn không đè khung khác', not bad and pg.evaluate("[...document.querySelectorAll('#lt-slot a')].filter((a) => !a.hidden).length") == 5, str(bad))
+        pg.evaluate("delete __city.byId.get('tttm').lot.products; __city.select('tttm', {fly:false})")
         pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'f_m_tour.png'))
         bad = pg.evaluate(OVERLAP_JS); check('M7 390: không đè nhau khi phát bản tin', not bad, str(bad)); pg.evaluate("__city.stopTour(false)")
         pg.tap('#wx-seg [data-w="rain"]'); pg.wait_for_timeout(200); pg.tap('#tl-clock'); pg.wait_for_timeout(200)

@@ -33,6 +33,11 @@ function loadNews(path = 'news/today.json') {
   return { date: j.date, sample: !!j.sample, items: j.items.map((it) => ({ title: it.title.trim(), detail: (it.detail || '').trim(), place: it.place || null, tag: (it.tag || '').trim() })) };
 }
 const NEWS = loadNews();
+// 0b) sản phẩm của công trình: products là danh sách { name, url }; trường product (một sản phẩm, kiểu cũ) không còn được đọc nên báo lỗi
+for (const l of LOTS) {
+  if ('product' in l) throw new Error(`src/lots.js: công trình "${l.id}" còn dùng trường "product" kiểu cũ. Đổi thành products: [{ name: '...', url: 'https://...' }]`);
+  if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || typeof q.url !== 'string'))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }`);
+}
 writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n`);
 
 // 1) biểu tượng (bộ Lucide, giấy phép ISC): chỉ lấy những cái được dùng

@@ -12,7 +12,7 @@ A living 3D city where every building is a product I build.
 
 ## What is this
 
-Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building is a slot reserved for one real product, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open a product I have built: Cờ Chill, Khoa học 12, Quote Sim, Dual Face and The Oval. The other 24 are still empty.
+Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building can hold several real products, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open a product I have built: Cờ Chill, Khoa học 12, Quote Sim, Dual Face and The Oval. The other 24 are still empty.
 
 ## Highlights
 
@@ -20,7 +20,7 @@ Thanh's City is my portfolio, built as a small 3D city that runs in the browser.
 - **Real sunrise and sunset.** Sunrise and sunset are calculated for the selected place and date, to within a few minutes, so shadows are longer in winter.
 - **Simulation mode.** Scrub through the 24-hour timeline and switch between five weather types.
 - **Weekly news broadcast.** A broadcast built from `news/today.json`: the camera flies to the building each story is about. The file is checked at build time, so a broken entry never reaches the live site.
-- **29 clickable buildings.** Each has an info card and a slot for its product, and can be opened directly by link (for example `#benh-vien`).
+- **29 clickable buildings.** Each has an info card with its products, and can be opened directly by link (for example `#benh-vien`).
 - **Camera tour.** A flight past all 29 buildings, plus smooth pan, rotate and zoom.
 - **Works on phones.** The layout adapts to small screens, with touch controls.
 

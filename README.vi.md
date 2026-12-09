@@ -8,7 +8,7 @@
 
 ![Toàn cảnh Thanh's City buổi sáng](docs/images/hero.jpg)
 
-Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt, trình bày theo kiểu màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là một "chỗ" để sau này gắn với một sản phẩm thật của Thanh. Khung thành phố được dựng trước, sản phẩm được ghép vào sau, từng chỗ một.
+Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt, trình bày theo kiểu màn hình dự báo thời tiết trên bản tin truyền hình. Mỗi công trình là một "chỗ" để gắn các sản phẩm thật của Thanh. Khung thành phố được dựng trước, sản phẩm được ghép vào sau, từng chỗ một.
 
 **Trạng thái (01/12/2026):** bản 1.3. Có 29 công trình bấm được, **đã gắn 5 sản phẩm**: Cờ Chill, Khoa học 12, Quote Sim, Dual Face, The Oval. Giờ và thời tiết chạy theo thời gian thực. Bản tin đọc từ file `news/today.json` (hiện là bản tin mẫu).
 

@@ -10,7 +10,7 @@ import { Rig } from './rig.js';
 import { Post, QUALITY } from './post.js';
 import { UI, safeUrl, aboutHtml } from './ui.js';
 import { icon } from './icons.gen.js';
-import { LOTS, CATS, TOUR } from './lots.js';
+import { LOTS, CATS, TOUR, productsOf } from './lots.js';
 import { ROADS, RIVER, TRACK, shoreZ } from './layout.js';
 
 const params = new URLSearchParams(location.search);
@@ -51,7 +51,7 @@ function noGL() {
     const items = LOTS.filter((l) => l.cat === k && l.click !== false); if (!items.length) return '';
     return `<div class="pgroup" style="--c:${c.color}"><h4><i></i>${esc(c.name)}</h4>` + items.map((l) =>
       `<div class="pitem" style="--c:${c.color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(l.name)}</b><br><small>${esc(l.desc)}</small></span>` +
-      (l.product ? `<a class="pstate on" href="${esc(safeUrl(l.product.url))}" target="_blank" rel="noopener">${esc(l.product.name)}</a>` : '<span class="pstate">Chưa xây</span>') + '</div>').join('') + '</div>';
+      (productsOf(l).length ? productsOf(l).map((q) => `<a class="pstate on" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join('') : '<span class="pstate">Chưa xây</span>') + '</div>').join('') + '</div>';
   }).join('');
   box.insertAdjacentHTML('beforeend', `<section class="about" aria-label="Giới thiệu và liên hệ">${aboutHtml()}</section>`);   // giới thiệu và liên hệ, giống bảng "Giới thiệu"
 }
@@ -94,7 +94,7 @@ async function start() {
 
   // ---------- giao diện ----------
   ui.buildPlaces(pickables); ui.buildMarkers(pickables);
-  ui.setStats(pickables.length, pickables.filter((p) => p.lot.product).length);
+  ui.setStats(pickables.length, pickables.reduce((n, p) => n + productsOf(p.lot).length, 0));
   const mmCfg = { bounds: BOUNDS, shoreZ, river: RIVER, roads: ROADS, track: TRACK, islands, mountainZ: -128, lots: pickables.map((p) => ({ id: p.lot.id, x: p.center.x, z: p.center.z, color: CATS[p.lot.cat].color })) };
   ui.initMinimap(mmCfg);
   ui.setWeather(state.mode === 'live' ? null : state.preset); weather.set(state.preset, true); ui.setLive(state.mode === 'live');
