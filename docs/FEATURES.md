@@ -8,6 +8,8 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 
 ## 1. Màn hình
 
+**Màn chờ "Sắp lên sóng":** mở trang là thấy ngay, trong lúc thành phố đang dựng. Kiểu màn chờ phát sóng của đài truyền hình: sọc màu, thanh đỏ "SẮP LÊN SÓNG" kèm giờ Việt Nam, mục **Dẫn chương trình** (tên, dòng phụ, lời giới thiệu lấy từ `src/about.js`) và mục **Trong số này** (mọi sản phẩm đang chạy, kèm tên công trình). Dựng xong thì nút **LÊN SÓNG** sáng lên và được chọn sẵn (nhấn Enter cũng được): bấm thì chạy đoạn bay mở đầu. Bấm một sản phẩm thì vào thẳng và bay tới công trình của sản phẩm đó. Mở đường dẫn thẳng tới một công trình (ví dụ `#benh-vien`) hoặc thêm `?nointro` thì bỏ qua màn chờ.
+
 | Vị trí | Thành phần | Dùng để làm gì |
 |---|---|---|
 | Góc trên trái | Logo **Thanh's City** | Số công trình và số sản phẩm |

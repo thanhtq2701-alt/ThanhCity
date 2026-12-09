@@ -49,6 +49,15 @@ export class UI {
   // ---------- đang tải, mở đầu ----------
   loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text) $('#load-text').textContent = text; }
   doneLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 700); }
+  // màn chờ "Sắp lên sóng": người dẫn chương trình (about.js) và các sản phẩm (lots.js); mỗi sản phẩm là một nút bay thẳng tới công trình
+  standby(time) {
+    $('#sb-name').textContent = ABOUT.name; $('#sb-sub').textContent = ABOUT.sub; $('#sb-intro').textContent = ABOUT.intro; $('#sb-time').textContent = time;
+    const rows = LOTS.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
+    $('#sb-count').textContent = `TRONG SỐ NÀY · ${rows.length} SẢN PHẨM`;
+    $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}" disabled><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(l.name)}</span></button>`).join('');
+  }
+  standbyTime(time) { $('#sb-time').textContent = time; }
+  standbyReady() { for (const b of document.querySelectorAll('#loading [data-go]')) b.disabled = false; $('#loading').classList.add('ready'); $('#sb-go').focus(); }
   intro(on) { $('#intro').hidden = !on; document.body.classList.toggle('intro', on); document.body.classList.remove('booting'); }
 
   // ---------- khung, nút ----------
@@ -67,6 +76,7 @@ export class UI {
     $('#tr-play').addEventListener('click', () => this._call('tourPause'));
     $('#tr-stop').addEventListener('click', () => this._call('tourStop'));
     $('#intro-skip').addEventListener('click', () => this._call('skipIntro'));
+    $('#loading').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) this._call('onAir', b.dataset.go || null); });
     $('#tl-play').addEventListener('click', () => this._call('timePlay'));
     $('#tl-live').addEventListener('click', () => this._call('live'));
     $('#tl-clock').addEventListener('click', () => this._call('live'));

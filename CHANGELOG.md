@@ -6,6 +6,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thêm
 
+- Màn chờ "Sắp lên sóng" thay cho màn hình tải: hiện ngay khi mở trang, kiểu màn chờ phát sóng truyền hình, giới thiệu người dẫn chương trình (tên, dòng phụ, lời giới thiệu từ `src/about.js`) và các sản phẩm đang chạy. Dựng xong thì nút "LÊN SÓNG" sáng lên (nhấn Enter cũng được); bấm một sản phẩm thì bay thẳng tới công trình đó. Đường dẫn thẳng tới công trình (`#id`) và `?nointro` bỏ qua màn chờ.
 - Một công trình chứa được nhiều sản phẩm: trường `products` (danh sách `{ name, url }`) trong `src/lots.js` thay cho `product`. Thẻ công trình hiện tối đa 3 nút "Mở …", còn lại gói trong nút "+N sản phẩm" mở rộng ngay trong thẻ; danh sách Các điểm ghi "N sản phẩm" khi có từ hai trở lên; bảng Giới thiệu liệt kê mọi sản phẩm. Lệnh build báo lỗi nếu còn trường `product` kiểu cũ. 5 sản phẩm hiện có giữ nguyên tên và link.
 - `docs/ROADMAP.md`: lộ trình dài hạn (9–10 sản phẩm mỗi công trình, danh sách 290 sản phẩm đang chấm, bộ máy dùng chung, mục tiêu tới 6/2027, việc kỹ thuật để sau).
 - `CLAUDE.md`: mục "Việc đang dở".
@@ -23,6 +24,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `tests/test_full.py`: 3 bài kiểm bản tin tuần (còn mới, đã cũ, nhãn tin không có tag). Tổng 120 bài.
 - `tests/test_full.py`: 1 bài kiểm tải ở mức Vừa không biên dịch shader hai lần (tối đa 60 chương trình). Tổng 121 bài.
 - `tests/test_full.py`: 2 bài kiểm công trình nhiều sản phẩm (thẻ 3 nút và "+N", mở rộng, thu gọn, danh sách; trên điện thoại không đè khung). Tổng 123 bài.
+- `tests/test_full.py`: 5 bài kiểm màn chờ "Sắp lên sóng" (nút sáng khi dựng xong, Enter vào thành phố, bấm sản phẩm bay tới công trình, đường dẫn thẳng bỏ qua, điện thoại gọn và chạm được). Tổng 128 bài.
 
 ### Thay đổi
 
@@ -34,6 +36,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Vẽ nhanh hơn: các khối đứng yên của mọi công trình và các cây cầu được gộp chung theo vật liệu cho cả thành phố (trước đây chỉ gộp trong từng công trình). Nhà có cửa sổ và biển tên được tách theo vật liệu để gộp được. Hộp bấm chọn vô hình không còn được vẽ. Số lần vẽ mỗi khung hình ở mức Thấp giảm từ 893 xuống 459. Đo trên Intel Iris Xe (cửa sổ 1440×900, 06/12/2026): mức Thấp từ khoảng 20–29 lên khoảng 38–40 hình mỗi giây; mức Vừa gần như không đổi (nghẽn ở hậu kỳ).
 - Điện thoại dựng đứng có góc toàn cảnh riêng: lùi xa, nhìn từ trên cao hơn, dời tâm vào đất liền. Trước đây hai bên thành phố bị cắt và gần nửa dưới màn hình là biển. Số công trình có tâm nằm giữa thanh nút và thanh thời gian: 390×844 từ 13 lên 20, 360×800 từ 11 lên 20. Màn hình ngang giữ góc cũ; ở giữa thì chuyển dần.
 - Tải nhanh hơn ở mức Vừa và Cao: bước "Chuẩn bị hình ảnh" giờ biên dịch shader đúng loại cho bộ đệm hậu kỳ, khung đầu không phải biên dịch lại. Mở trang lần đầu (Intel Iris Xe, 08/12/2026): mức Vừa từ khoảng 6,4 còn 3,3 giây, mức Cao từ 6,1 còn 3,2 giây; số chương trình shader từ 77–80 còn 51–54. Mức Thấp không đổi.
+- Lời giới thiệu (`src/about.js`): "Mỗi công trình là chỗ dành cho các sản phẩm của mình" (trước đây "cho một sản phẩm").
 - Bộ đếm ở góc trái đếm số sản phẩm ("29 công trình · 5 sản phẩm") thay vì số công trình đã gắn sản phẩm.
 - Bản tin chuyển từ hằng ngày sang hằng tuần (đăng Chủ nhật). Bản tin được coi là mới trong 7 ngày kể từ `date`; thẻ mở đầu ghi "N tin trong tuần của Thanh", quá hạn thì "Chưa có bản tin mới. Đây là bản tin gần nhất". Nút và bảng phím tắt ghi "Phát bản tin tuần", tin không có `tag` mang nhãn "Tuần này". Tên file `news/today.json` giữ nguyên.
 - Chế độ chất lượng Tự động: tới mức Thấp mà vẫn dưới 34 hình mỗi giây thì tự giảm độ phân giải của hình 3D (85%, rồi 75%); trên 50 hình mỗi giây trong 6 giây thì nâng lại từng bậc. Chữ, nút vẫn nét; Cài đặt ghi độ phân giải đang dùng khi dưới 100%. Máy chạy đủ nhanh thì không đổi gì. Người tự chọn một mức thì giữ đủ độ phân giải.

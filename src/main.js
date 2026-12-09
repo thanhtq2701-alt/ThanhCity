@@ -57,6 +57,9 @@ function noGL() {
 }
 
 async function start() {
+  // màn chờ "Sắp lên sóng" hiện ngay trong lúc dựng thành phố; giờ theo giờ Việt Nam như đồng hồ của trang
+  const hhmm = () => { const h = nowAt(TZ).hour; return `${pad2(Math.floor(h))}:${pad2(Math.floor((h % 1) * 60))}`; };
+  let standbyOn = false; ui.standby(hhmm()); const sbClock = setInterval(() => ui.standbyTime(hhmm()), 15000);
   const canvas = document.getElementById('scene');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { noGL(); return; }
@@ -298,7 +301,7 @@ async function start() {
 
   // ---------- bàn phím ----------
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || standbyOn) return;   // đang ở màn chờ: chỉ dùng nút trên màn chờ
     const tag = e.target && e.target.tagName, onRange = e.target && e.target.id === 'tl-range', onButton = tag === 'BUTTON' || tag === 'A' || tag === 'INPUT';
     hideHint();
     if (e.key === 'Escape') { if (introActive) return skipIntro(); if (ui.anyPanelOpen()) return ui.closePanels(); if (tour.on) return stopTour(false); if (state.selected) return clearSelection(true); return; }
@@ -347,9 +350,16 @@ async function start() {
   // biên dịch shader đúng loại khung đầu sẽ dùng: mức có hậu kỳ vẽ cảnh vào bộ đệm của nó (không chỉnh màu ở bước này), khác loại vẽ thẳng ra màn hình;
   // biên dịch nhầm loại thì khung đầu phải biên dịch lại hết (tải lần đầu ở mức Vừa, Cao lâu gần gấp đôi)
   try { renderer.setRenderTarget(post.composer ? post.composer.renderTarget1 : null); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); /* bỏ qua: sẽ biên dịch ở khung đầu */ }
-  ui.loading(1, 'Sẵn sàng'); ui.doneLoading();
-  if (reduceMotion || params.has('nointro')) { ui.intro(false); afterIntro(); }
-  else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(homeShot(), { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
+  function startShow() {
+    if (reduceMotion || params.has('nointro')) { rig.apply(homeShot()); ui.intro(false); afterIntro(); }
+    else { introActive = true; ui.intro(true); setTimeout(() => { if (introActive) rig.flyTo(homeShot(), { duration: 4.6 }); }, 300); introTimer = setTimeout(endIntro, 3000); }
+  }
+  // bấm "LÊN SÓNG": chạy đoạn mở đầu; bấm một sản phẩm: vào thẳng toàn cảnh rồi bay tới công trình đó
+  ui.on('onAir', (id) => { if (!standbyOn) return; standbyOn = false; clearInterval(sbClock); ui.doneLoading();
+    if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow(); });
+  // mở thẳng một công trình (#id) hoặc ?nointro: bỏ qua màn chờ
+  if (params.has('nointro') || byId.has(decodeURIComponent(location.hash.slice(1)))) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
+  else { ui.loading(1, 'Sẵn sàng lên sóng'); standbyOn = true; ui.standbyReady(); }
 
   // dữ liệu hiển thị trên đồng hồ
   function clockData(ch, sh, w, night) {
