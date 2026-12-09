@@ -160,12 +160,22 @@ with sync_playwright() as p:
         ncalls = len(calls); pg.click('#loc-list button[data-loc="hue"]'); pg.wait_for_function("__city.state.wxStatus === 'ok' && __city.state.loc.id === 'hue'", timeout=120000)
         settle(pg, "document.getElementById('loc-name').textContent === 'Huế'")
         check('A23 đổi sang Huế: gọi đúng toạ độ, đồng hồ ghi Huế', len(calls) > ncalls and 'latitude=16.4637' in calls[-1] and pg.inner_text('#loc-name') == 'Huế', calls[-1][:90])
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150); pg.click('#btn-loc'); pg.wait_for_timeout(300)
+        fl = pg.evaluate("document.activeElement && document.activeElement.dataset.loc")
+        check('A23b mở lại bảng thời tiết: con trỏ bàn phím ở nơi đang xem (Huế), không phải nơi đầu danh sách', fl == 'hue', str(fl))
         pg.click('#loc-list button[data-loc="ha-noi"]'); pg.wait_for_function("__city.state.loc.id === 'ha-noi' && __city.state.wxStatus === 'ok'", timeout=120000)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
         check('A24 Esc đóng bảng thời tiết', pg.evaluate("document.getElementById('wxpanel').hidden"))
+        # mở Các điểm khi đang chọn một công trình: con trỏ bàn phím ở công trình đó
+        pg.evaluate("__city.select('benh-vien', {fly:false})"); pg.click('#btn-places'); pg.wait_for_timeout(200)
+        fp = pg.evaluate("document.activeElement && document.activeElement.dataset.id")
+        check('A24b mở Các điểm khi đang chọn Bệnh viện: con trỏ bàn phím ở Bệnh viện', fp == 'benh-vien', str(fp))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150); pg.evaluate("__city.view(null)"); pg.wait_for_timeout(300)
         # cài đặt + chất lượng
         pg.click('#btn-settings'); pg.wait_for_timeout(200)
         check('A25 mở cài đặt', pg.evaluate("!document.getElementById('settings').hidden && document.getElementById('places').hidden"))
+        fq = pg.evaluate("document.activeElement && document.activeElement.dataset.q")
+        check('A25b mở Cài đặt: con trỏ bàn phím ở mức đang dùng (Thấp), không phải Tự động', fq == 'low', str(fq))
         for q in ['medium', 'high', 'low', 'auto']:
             pg.click(f'#q-seg [data-q="{q}"]'); pg.wait_for_timeout(1200)
             st = pg.evaluate("[__city.state.quality, __city.state.tier]")

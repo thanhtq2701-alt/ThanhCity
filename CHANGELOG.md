@@ -25,6 +25,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `tests/test_full.py`: 1 bài kiểm tải ở mức Vừa không biên dịch shader hai lần (tối đa 60 chương trình). Tổng 121 bài.
 - `tests/test_full.py`: 2 bài kiểm công trình nhiều sản phẩm (thẻ 3 nút và "+N", mở rộng, thu gọn, danh sách; trên điện thoại không đè khung). Tổng 123 bài.
 - `tests/test_full.py`: 5 bài kiểm màn chờ "Sắp lên sóng" (nút sáng khi dựng xong, Enter vào thành phố, bấm sản phẩm bay tới công trình, đường dẫn thẳng bỏ qua, điện thoại gọn và chạm được). Tổng 128 bài.
+- `tests/test_full.py`: 3 bài kiểm con trỏ bàn phím khi mở bảng (Cài đặt, thời tiết, Các điểm). Tổng 131 bài.
 
 ### Thay đổi
 
@@ -36,6 +37,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Vẽ nhanh hơn: các khối đứng yên của mọi công trình và các cây cầu được gộp chung theo vật liệu cho cả thành phố (trước đây chỉ gộp trong từng công trình). Nhà có cửa sổ và biển tên được tách theo vật liệu để gộp được. Hộp bấm chọn vô hình không còn được vẽ. Số lần vẽ mỗi khung hình ở mức Thấp giảm từ 893 xuống 459. Đo trên Intel Iris Xe (cửa sổ 1440×900, 06/12/2026): mức Thấp từ khoảng 20–29 lên khoảng 38–40 hình mỗi giây; mức Vừa gần như không đổi (nghẽn ở hậu kỳ).
 - Điện thoại dựng đứng có góc toàn cảnh riêng: lùi xa, nhìn từ trên cao hơn, dời tâm vào đất liền. Trước đây hai bên thành phố bị cắt và gần nửa dưới màn hình là biển. Số công trình có tâm nằm giữa thanh nút và thanh thời gian: 390×844 từ 13 lên 20, 360×800 từ 11 lên 20. Màn hình ngang giữ góc cũ; ở giữa thì chuyển dần.
 - Tải nhanh hơn ở mức Vừa và Cao: bước "Chuẩn bị hình ảnh" giờ biên dịch shader đúng loại cho bộ đệm hậu kỳ, khung đầu không phải biên dịch lại. Mở trang lần đầu (Intel Iris Xe, 08/12/2026): mức Vừa từ khoảng 6,4 còn 3,3 giây, mức Cao từ 6,1 còn 3,2 giây; số chương trình shader từ 77–80 còn 51–54. Mức Thấp không đổi.
+- Mở bảng (Cài đặt, thời tiết, Các điểm) thì con trỏ bàn phím nằm ở lựa chọn đang dùng hoặc mục đang chọn. Trước đây luôn rơi vào nút đầu tiên (ví dụ đang dùng mức Thấp nhưng con trỏ ở "Tự động"), người dùng bàn phím và trình đọc màn hình nghe sai lựa chọn hiện tại.
 - Lời giới thiệu (`src/about.js`): "Mỗi công trình là chỗ dành cho các sản phẩm của mình" (trước đây "cho một sản phẩm").
 - Bộ đếm ở góc trái đếm số sản phẩm ("29 công trình · 5 sản phẩm") thay vì số công trình đã gắn sản phẩm.
 - Bản tin chuyển từ hằng ngày sang hằng tuần (đăng Chủ nhật). Bản tin được coi là mới trong 7 ngày kể từ `date`; thẻ mở đầu ghi "N tin trong tuần của Thanh", quá hạn thì "Chưa có bản tin mới. Đây là bản tin gần nhất". Nút và bảng phím tắt ghi "Phát bản tin tuần", tin không có `tag` mang nhãn "Tuần này". Tên file `news/today.json` giữ nguyên.
