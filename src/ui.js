@@ -56,20 +56,28 @@ export class UI {
   _call(name, ...a) { if (this.h[name]) this.h[name](...a); }
 
   // ---------- đang tải, mở đầu ----------
-  loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text) $('#load-text').textContent = text; }
+  loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text && !this._pick) $('#load-text').textContent = text; }   // đã chọn sớm thì giữ dòng "Dựng xong sẽ …"
   doneLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 700); }
   // màn chờ "Sắp lên sóng": người dẫn chương trình (about.js) và các sản phẩm (lots.js); mỗi sản phẩm là một nút bay thẳng tới công trình
   standby(time) {
     $('#sb-name').textContent = ABOUT.name; $('#sb-sub').textContent = ABOUT.sub; $('#sb-intro').textContent = ABOUT.intro; $('#sb-time').textContent = time;
     const rows = LOTS.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
     $('#sb-count').textContent = `TRONG SỐ NÀY · ${rows.length} SẢN PHẨM`;
-    $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}" disabled><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(l.name)}</span></button>`).join('');
+    $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}"><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(l.name)}</span></button>`).join('');
     // người đã ghé từ lần trước: chào lại kèm số công trình đã ghé (lấy từ thẻ cư dân)
     const n = Object.keys(this.visits).length, back = $('#sb-back'); back.hidden = !n;
     if (n) back.innerHTML = `${icon('id-card')}<span>Chào mừng trở lại · bạn đã ghé ${n}/${RESIDENT_LOTS.length} công trình</span>`;
   }
   standbyTime(time) { $('#sb-time').textContent = time; }
-  standbyReady() { for (const b of document.querySelectorAll('#loading [data-go]')) b.disabled = false; $('#loading').classList.add('ready'); $('#sb-go').focus(); }
+  // dựng xong: người xem đã bấm từ lúc đang dựng thì vào luôn theo lựa chọn đó, chưa bấm thì nút LÊN SÓNG sáng lên và được chọn sẵn
+  standbyReady() { this._ready = true; $('#loading').classList.add('ready'); if (this._pick) this._call('onAir', this._pick.id); else $('#sb-go').focus(); }
+  picked() { return !!this._pick; }   // main.js hỏi: người xem đã bấm trên màn chờ lúc đang dựng chưa
+  // bấm LÊN SÓNG hay một sản phẩm khi thành phố còn đang dựng: ghi lại (lần bấm sau cùng được tính), nút đó sáng lên, dòng trạng thái báo sẽ làm gì
+  _pickEarly(b) {
+    this._pick = { id: b.dataset.go || null };
+    for (const x of document.querySelectorAll('#loading [data-go]')) if (x === b) x.setAttribute('aria-pressed', 'true'); else x.removeAttribute('aria-pressed');
+    $('#load-text').textContent = this._pick.id ? `Dựng xong sẽ bay tới ${b.querySelector('b').textContent}` : 'Dựng xong sẽ tự lên sóng';
+  }
   intro(on) { $('#intro').hidden = !on; document.body.classList.toggle('intro', on); document.body.classList.remove('booting'); }
 
   // ---------- khung, nút ----------
@@ -95,7 +103,7 @@ export class UI {
     $('#tr-play').addEventListener('click', () => this._call('tourPause'));
     $('#tr-stop').addEventListener('click', () => this._call('tourStop'));
     $('#intro-skip').addEventListener('click', () => this._call('skipIntro'));
-    $('#loading').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) this._call('onAir', b.dataset.go || null); });
+    $('#loading').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (!b) return; if (this._ready) this._call('onAir', b.dataset.go || null); else this._pickEarly(b); });
     $('#tl-play').addEventListener('click', () => this._call('timePlay'));
     $('#tl-live').addEventListener('click', () => this._call('live'));
     $('#tl-clock').addEventListener('click', () => this._call('live'));
