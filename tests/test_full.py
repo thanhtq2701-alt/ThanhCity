@@ -233,18 +233,22 @@ with sync_playwright() as p:
         pg.mouse.click(box['x'] + box['width'] * 0.25, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(100)
         fl = pg.evaluate("__city.rig.flying"); wait_still(pg); tgt1 = pg.evaluate("[__city.rig.target.x, __city.rig.target.z]")
         check('A31 bấm bản đồ nhỏ → bay tới', fl and abs(tgt1[0] - tgt0[0]) > 10, f'{tgt0}→{tgt1}')
-        # thu phóng bằng con lăn: mượt, không nhảy cóc
+        # thu phóng bằng con lăn: mượt, không nhảy cóc. Khoảng cách camera được ghi ngay trong trang ở từng khung hình, từ trước khi lăn tới lúc zoom dừng
+        # (trước đây Python hỏi 60 ms một lần, mỗi lần phải chờ trang vẽ xong khung đang dở; máy bận thì lấy được quá ít mẫu, bài hỏng lúc được lúc không)
         pg.evaluate("__city.view(null)"); pg.wait_for_timeout(500)
         free = pg.evaluate("""() => { for (let y = 0.35; y < 0.65; y += 0.05) for (let x = 0.35; x < 0.65; x += 0.05) { const e = document.elementFromPoint(x * innerWidth, y * innerHeight); if (e && e.id === 'scene') return [x * innerWidth, y * innerHeight]; } return null; }""")
-        pg.mouse.move(free[0], free[1]); dA = pg.evaluate("__city.rig.shot().dist")
-        pg.mouse.wheel(0, -240)
-        samples = []
-        for _ in range(40):
-            samples.append(pg.evaluate("__city.rig.shot().dist"))
-            if not pg.evaluate("!!__city.rig.zoom"): break
-            pg.wait_for_timeout(60)
-        dB = pg.evaluate("__city.rig.shot().dist"); jumps = [abs(samples[i + 1] - samples[i]) for i in range(len(samples) - 1)]; total = abs(dA - dB)
-        check('A32 con lăn: thu phóng mượt nhiều bước, không nhảy một lần', total > 40 and len(samples) >= 4 and max(jumps + [0]) < 0.6 * total, f'{dA:.0f}→{dB:.0f}, {len(samples)} mẫu, bước lớn nhất {max(jumps + [0]):.0f}')
+        pg.mouse.move(free[0], free[1])
+        pg.evaluate("""() => { const c = __city, t0 = performance.now(), z = window.__zs = { on: true, seen: false, d: [] };
+          const rec = () => { if (!z.on) return; const zm = !!c.rig.zoom; z.d.push([c.rig.shot().dist, zm]);
+            if (zm) z.seen = true; else if (z.seen || performance.now() - t0 > 8000) z.on = false;   // zoom xong thì dừng; không thấy zoom sau 8 giây cũng dừng
+            requestAnimationFrame(rec); };
+          requestAnimationFrame(rec); }""")
+        dA = pg.evaluate("__city.rig.shot().dist"); pg.mouse.wheel(0, -240)
+        settle(pg, '!window.__zs.on', 15000)
+        zs = pg.evaluate("window.__zs.on = false, window.__zs.d")
+        d = [s[0] for s in zs]; frames = sum(1 for s in zs if s[1]); dB = d[-1] if d else dA
+        jumps = [abs(d[i + 1] - d[i]) for i in range(len(d) - 1)]; total = abs(dA - dB)
+        check('A32 con lăn: thu phóng mượt qua nhiều khung hình, không nhảy một lần', total > 40 and frames >= 4 and max(jumps + [0]) < 0.6 * total, f'{dA:.0f}→{dB:.0f}, {frames} khung hình, bước lớn nhất {max(jumps + [0]):.0f}')
         # không đi ra ngoài vùng có công trình
         pg.evaluate("""() => { const s = __city.rig.shot(); s.target.set(900, 1, -900); __city.rig.apply(s); }"""); pg.wait_for_timeout(400)
         tg = pg.evaluate("[__city.rig.target.x, __city.rig.target.z, __city.BOUNDS]")
