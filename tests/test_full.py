@@ -456,6 +456,35 @@ with sync_playwright() as p:
         r = pg.evaluate("[document.querySelector('#resident .rs-count').firstChild.textContent, document.querySelector('#resident .credit').textContent]")
         check('D26 trình duyệt chặn lưu: vẫn đóng dấu trong lần mở trang này, thẻ báo không giữ được, không lỗi', r[0] == '1/29' and 'chặn lưu' in r[1] and not logs, f'{r} {logs}')
         ctx.close()
+        # màn chờ: bấm khi thành phố còn đang dựng. Để chắc chắn bấm lúc còn đang dựng, giữ thành phố đứng ở bước dựng đầu tiên: hoãn mọi
+        # requestAnimationFrame của trang tới khi gọi __release() (Playwright bấm và kiểm tra nút trong thế giới JS riêng nên không bị ảnh hưởng)
+        HOLD_JS = """(() => { const raf = window.requestAnimationFrame.bind(window), q = []; let hold = true;
+          window.requestAnimationFrame = (cb) => { if (hold) { q.push(cb); return 0; } return raf(cb); };
+          window.__release = () => { hold = false; for (const cb of q.splice(0)) raf(cb); }; })()"""
+        def heldpage(url):
+            ctx = b.new_context(viewport={'width': 1280, 'height': 800}); ctx.add_init_script(HOLD_JS); pg = ctx.new_page(); logs = []
+            pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
+            pg.route('https://api.open-meteo.com/**', lambda route: route.fulfill(status=200, body=FIX, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}))
+            pg.goto(url); return ctx, pg, logs
+        EARLY = """(sel) => { const b = document.querySelector(sel), n = b.querySelector('b');
+          return [document.getElementById('loading').classList.contains('ready'), b.getAttribute('aria-pressed'), document.getElementById('load-text').textContent, n ? n.textContent : '']; }"""
+        SEG = '#sb-list .sb-seg[data-go="khu-lam-viec"]'
+        ctx, pg, logs = heldpage(URL + '?q=low'); pg.click(SEG); early = pg.evaluate(EARLY, SEG)
+        pg.evaluate('__release()'); pg.wait_for_function('window.__city !== undefined && !!__city.state.selected', timeout=180000)
+        r = pg.evaluate("[__city.state.selected.lot.id, document.getElementById('loading').classList.contains('done')]")
+        check('D27 bấm sản phẩm lúc thành phố còn đang dựng: nút sáng, báo sẽ bay tới sản phẩm đó; dựng xong tự vào đúng công trình',
+              early[0] is False and early[1] == 'true' and early[2] == f'Dựng xong sẽ bay tới {early[3]}' and r == ['khu-lam-viec', True] and not errs_of(logs), f'{early} {r}')
+        ctx.close()
+        ctx, pg, logs = heldpage(URL + '?q=low'); pg.click('#sb-go'); early = pg.evaluate(EARLY, '#sb-go')
+        pg.evaluate('__release()'); pg.wait_for_function("window.__city !== undefined && document.getElementById('loading').classList.contains('done')", timeout=180000)
+        intro = pg.evaluate("document.body.classList.contains('intro') && !document.getElementById('intro').hidden")
+        check('D28 bấm LÊN SÓNG lúc còn đang dựng: báo sẽ tự lên sóng; dựng xong tự chạy đoạn mở đầu', early[0] is False and early[1] == 'true' and early[2] == 'Dựng xong sẽ tự lên sóng' and intro and not errs_of(logs), f'{early} {intro}')
+        ctx.close()
+        ctx, pg, logs = heldpage(URL + '?q=low#benh-vien'); pg.click(SEG); early = pg.evaluate(EARLY, SEG)
+        pg.evaluate('__release()'); pg.wait_for_function('window.__city !== undefined && !!__city.state.selected', timeout=180000)
+        r = pg.evaluate("[__city.state.selected.lot.id, location.hash]")
+        check('D29 mở bằng đường dẫn #benh-vien nhưng bấm một sản phẩm lúc đang dựng: làm theo lần bấm', early[0] is False and early[1] == 'true' and r == ['khu-lam-viec', '#khu-lam-viec'] and not errs_of(logs), f'{early} {r}')
+        ctx.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)

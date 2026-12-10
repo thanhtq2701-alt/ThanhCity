@@ -263,14 +263,15 @@ body.has-lower .hint { display: none; }
 .sb-name { margin: 0; font-size: 19px; font-weight: 700; } .sb-sub { margin: 3px 0 10px; font-size: 13px; color: var(--ink-2); } .sb-intro { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
 .sb-seg { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; margin-bottom: 6px; padding: 8px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .sb-seg i { flex: none; width: 8px; height: 26px; border-radius: 3px; background: var(--c); } .sb-seg b { font-size: 14.5px; } .sb-seg span { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
-.sb-seg:not(:disabled):hover, .sb-seg:focus-visible { background: rgba(255, 255, 255, 0.11); }
-.sb-seg:disabled { cursor: default; }
+.sb-seg:hover, .sb-seg:focus-visible { background: rgba(255, 255, 255, 0.11); }
+.sb-seg[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 2px var(--c); }   /* đã chọn từ lúc đang dựng */
 .sb-foot { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); }
 .load-bar { flex: 1; min-width: 60px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), #2A66D9); transition: width 0.3s ease; }
 #load-text { margin: 0; min-width: 140px; font-size: 13px; color: var(--ink-2); }
 .sb-go { flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #D93A31; color: #fff; font: 700 16px/1 var(--display); letter-spacing: 0.12em; cursor: pointer; }
-.sb-go:disabled { opacity: 0.35; cursor: default; }
+.loading:not(.ready) .sb-go { opacity: 0.55; }   /* đang dựng: mờ hơn nhưng vẫn bấm được, dựng xong tự lên sóng */
+.loading:not(.ready) .sb-go[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 198, 90, 0.75); }
 .loading.ready .sb-go { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0.6); animation: sbPulse 1.8s infinite; }
 @keyframes sbPulse { 70% { box-shadow: 0 0 0 12px rgba(217, 58, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0); } }
 @media (max-width: 700px) {

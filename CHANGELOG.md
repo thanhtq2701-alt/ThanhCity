@@ -30,6 +30,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `tests/test_full.py`: 3 bài kiểm con trỏ bàn phím khi mở bảng (Cài đặt, thời tiết, Các điểm). Tổng 131 bài.
 - `tests/test_full.py`: 3 bài kiểm cảnh chân núi (camera tới được hồ, đồi, trang trại; rừng bớt ở mức Thấp; động vật tự đi lại); A8b kiểm vùng của bản đồ nhỏ; D13 nâng ngưỡng lên 400 lần vẽ (thêm rừng, hồ, động vật). Tổng 134 bài.
 - `tests/test_full.py`: 10 bài kiểm thẻ cư dân (đóng dấu, chọn lại không cộng lượt, bản tin không tính, bấm ô bay tới, mở lại trang, xoá, trình duyệt chặn lưu, điện thoại); kiểm tra đè khung tính cả hai nút mới. Tổng 144 bài.
+- `tests/test_full.py`: 3 bài kiểm bấm trên màn chờ khi thành phố còn đang dựng (một sản phẩm, LÊN SÓNG, mở bằng đường dẫn thẳng `#mã`); bài kiểm giữ thành phố ở bước dựng đầu tiên để chắc chắn bấm lúc còn đang dựng. Tổng 147 bài.
 
 ### Thay đổi
 
@@ -54,6 +55,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Bấm chọn đúng công trình đang thấy dưới con trỏ khi các hộp bấm chồng nhau. Trước đây từ góc máy của Thư viện, bấm vào giữa Thư viện lại trúng Cầu tàu vui chơi (hộp bấm của cầu tàu cao vì bao cả vòng quay và nằm chắn phía trước). Giờ khi tia trúng nhiều hộp, trang chọn công trình có khối thật gần camera nhất. Đo theo từng điểm ảnh ở góc máy của 29 công trình: chọn đúng từ 93,6% lên 99,9% (Thư viện từ 58% lên 100%, Cánh đồng điện gió từ 69% lên 99,6%).
 - Vùng bấm và nhãn của Đồi nho giờ bao cả căn nhà trang trại (trước đây thiếu móng và mái nên nhãn nằm ngang lưng nhà).
 - Thông báo nhỏ ở đầu màn hình rộng theo chữ, tối đa bằng bề ngang màn hình. Trước đây trên điện thoại nó chỉ được rộng nửa màn hình, nên câu dài gãy thành ba dòng.
+- Màn chờ "Sắp lên sóng": bấm **LÊN SÓNG** hoặc một sản phẩm được ngay cả khi thành phố còn đang dựng; nút đó sáng lên, dòng trạng thái báo sẽ làm gì, dựng xong là tự vào. Trước đây các nút bị khoá tới khi dựng xong (trên điện thoại có khi vài giây), người xem phải chờ rồi bấm lại.
 
 ## [1.3.0] - 2026-12-01
 

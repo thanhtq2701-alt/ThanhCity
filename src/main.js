@@ -382,8 +382,8 @@ async function start() {
   // bấm "LÊN SÓNG": chạy đoạn mở đầu; bấm một sản phẩm: vào thẳng toàn cảnh rồi bay tới công trình đó
   ui.on('onAir', (id) => { if (!standbyOn) return; standbyOn = false; clearInterval(sbClock); ui.doneLoading();
     if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow(); });
-  // mở thẳng một công trình (#id) hoặc ?nointro: bỏ qua màn chờ
-  if (params.has('nointro') || byId.has(decodeURIComponent(location.hash.slice(1)))) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
+  // mở thẳng một công trình (#id) hoặc ?nointro: bỏ qua màn chờ, trừ khi người xem đã bấm một nút trên màn chờ lúc đang dựng (làm theo lần bấm đó)
+  if ((params.has('nointro') || byId.has(decodeURIComponent(location.hash.slice(1)))) && !ui.picked()) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
   else { ui.loading(1, 'Sẵn sàng lên sóng'); standbyOn = true; ui.standbyReady(); }
 
   // dữ liệu hiển thị trên đồng hồ
