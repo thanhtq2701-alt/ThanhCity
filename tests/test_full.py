@@ -28,7 +28,7 @@ def settle(pg, js, ms=10000):
 OVERLAP_JS = """async () => {
   // chờ các hiệu ứng trượt vào chạy xong rồi mới đo (bỏ qua hiệu ứng lặp vô hạn)
   await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
-  const ids = ['brand', 'btn-places', 'btn-tour', 'btn-about', 'clock', 'btn-home', 'btn-settings', 'btn-wx', 'timeline', 'minimap', 'lower'];
+  const ids = ['brand', 'btn-places', 'btn-tour', 'btn-about', 'btn-resident', 'clock', 'btn-home', 'btn-settings', 'btn-wx', 'btn-resident-m', 'timeline', 'minimap', 'lower'];
   const vis = (e) => e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const R = ids.map((id) => [id, document.getElementById(id)]).filter(([, e]) => vis(e)).map(([id, e]) => [id, e.getBoundingClientRect()]);
   const bad = [];
@@ -408,6 +408,54 @@ with sync_playwright() as p:
         pg.click('#sb-list .sb-seg[data-go="khu-lam-viec"]'); pg.wait_for_timeout(300); pg.wait_for_function('!__city.rig.flying', timeout=90000)
         check('D15 bấm một sản phẩm trên màn chờ: bay tới đúng công trình, mở thẻ, giao diện hiện', pg.evaluate("[__city.state.selected && __city.state.selected.lot.id, document.getElementById('lt-name').textContent, document.body.classList.contains('booting') || document.body.classList.contains('intro')]") == ['khu-lam-viec', 'Khu làm việc', False] and not errs_of(logs))
         pg.close()
+        # thẻ cư dân: đóng dấu công trình người xem tự mở; lần đầu, lần gần nhất, số lượt chỉ lưu trong trình duyệt (localStorage, khoá tc.visits)
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1280, 'height': 800}); pg.wait_for_timeout(500)
+        VIS = "JSON.parse(localStorage.getItem('tc.visits') || 'null')"
+        RS = """(() => { const p = document.getElementById('resident'), c = p.querySelector('.rs-count');
+          return [!p.hidden, c ? c.firstChild.textContent : '', [...p.querySelectorAll('.rs-stamp.on')].map((s) => s.dataset.id), p.querySelectorAll('.rs-stamp').length, !!document.getElementById('rs-clear')]; })()"""
+        pg.click('#btn-resident'); pg.wait_for_timeout(200); r0 = pg.evaluate(RS)
+        check('D18 thẻ cư dân khi chưa ghé đâu: 0/29, đủ 29 ô dấu, chưa có nút xoá, chưa lưu gì', r0 == [True, '0/29', [], 29, False] and pg.evaluate(VIS) is None, str(r0))
+        pg.keyboard.press('Escape'); pg.click('#btn-places'); pg.wait_for_timeout(200); pg.click('#places .pitem[data-id="benh-vien"]'); pg.wait_for_timeout(300)
+        v1, t1 = pg.evaluate(VIS), pg.inner_text('#toast')
+        pg.evaluate("__city.select('benh-vien', {fly:false})"); v2 = pg.evaluate(VIS)
+        mark = pg.evaluate("document.querySelector('#places .pitem[data-id=\"benh-vien\"]').classList.contains('visited')")
+        check('D19 chọn Bệnh viện: đóng dấu (báo 1/29), lưu lần đầu và số lượt; chọn lại trong cùng lần mở trang không cộng lượt; danh sách có dấu đã ghé',
+              v1 is not None and list(v1) == ['benh-vien'] and v1['benh-vien']['n'] == 1 and 'Bệnh viện' in t1 and '1/29' in t1 and v2 == v1 and mark, f'{v1} | {t1} | {v2} | {mark}')
+        pg.evaluate("""() => { const c = __city; c.startTour('city'); c.goStep(3); c.stopTour(false);
+          c.startTour('news'); const i = c.tour.steps.findIndex((s) => s.kind === 'item'); if (i >= 0) c.goStep(i); c.stopTour(false); }""")
+        check('D20 Bay qua tất cả và Phát bản tin đi qua công trình không tính là đã ghé', list(pg.evaluate(VIS)) == ['benh-vien'], str(pg.evaluate(VIS)))
+        pg.click('#btn-resident'); pg.wait_for_timeout(200); r1 = pg.evaluate(RS)
+        when = pg.evaluate("document.querySelector('#resident .rs-stamp.on .rs-when').textContent")
+        check('D21 thẻ sau khi ghé: 1/29, ô Bệnh viện đã đóng dấu kèm ngày và số lượt, có nút xoá', r1 == [True, '1/29', ['benh-vien'], 29, True] and when.endswith('1 lượt'), f'{r1} {when}')
+        pg.click('#resident .rs-stamp[data-id="cho"]'); pg.wait_for_timeout(300)
+        r = pg.evaluate("[document.getElementById('resident').hidden, __city.state.selected && __city.state.selected.lot.id]")
+        check('D22 bấm một ô trên thẻ: thẻ đóng, bay tới công trình đó và đóng dấu luôn', r == [True, 'cho'] and sorted(pg.evaluate(VIS)) == ['benh-vien', 'cho'], f'{r} {pg.evaluate(VIS)}')
+        # mở lại trang trong cùng trình duyệt: màn chờ chào lại; ghé lại thì thêm một lượt, giữ lần đầu
+        pg.goto(URL + '?q=low'); pg.wait_for_function('window.__city !== undefined', timeout=180000)
+        back = pg.evaluate("[!document.getElementById('sb-back').hidden, document.getElementById('sb-back').textContent]")
+        pg.click('#sb-go'); pg.wait_for_timeout(300)
+        pg.evaluate("(() => { const i = document.getElementById('intro'); if (!i.hidden) document.getElementById('intro-skip').click(); })()"); pg.wait_for_timeout(400)
+        pg.evaluate("__city.select('benh-vien', {fly:false})"); v3 = pg.evaluate(VIS)
+        check('D23 mở lại trang: màn chờ chào lại kèm số công trình đã ghé (2/29); ghé lại Bệnh viện thì thêm một lượt, giữ lần đầu',
+              back[0] and '2/29' in back[1] and v3['benh-vien']['n'] == 2 and v3['benh-vien']['first'] == v1['benh-vien']['first'] and v3['benh-vien']['last'] >= v1['benh-vien']['last'], f'{back} {v3}')
+        pg.click('#btn-resident'); pg.wait_for_timeout(200); pg.click('#rs-clear'); armed = pg.inner_text('#rs-clear'); kept = pg.evaluate(VIS) is not None
+        pg.click('#rs-clear'); pg.wait_for_timeout(200); r2 = pg.evaluate(RS)
+        left = pg.evaluate("document.querySelectorAll('#places .pitem.visited').length")
+        check('D24 xoá lịch sử: bấm lần đầu chỉ hỏi lại, bấm lần hai thì xoá hết (thẻ 0/29, danh sách hết dấu, bộ nhớ trống)',
+              'lần nữa' in armed and kept and r2[:3] == [True, '0/29', []] and pg.evaluate(VIS) is None and left == 0, f'{armed} {kept} {r2} {left}')
+        pg.keyboard.press('Escape')
+        check('D25 không lỗi (thẻ cư dân)', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
+        pg.close()
+        # trình duyệt chặn lưu (đọc localStorage là báo lỗi): vẫn đóng dấu trong lần mở trang này, thẻ báo rõ là không giữ được
+        ctx = b.new_context(viewport={'width': 1280, 'height': 800})
+        ctx.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Bị chặn', 'SecurityError'); } })")
+        pg = ctx.new_page(); logs = []; pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
+        pg.route('https://api.open-meteo.com/**', lambda route: route.fulfill(status=200, body=FIX, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}))
+        pg.goto(URL + '?q=low&nointro'); pg.wait_for_function('window.__city !== undefined', timeout=180000)
+        pg.evaluate("__city.select('benh-vien', {fly:false})"); pg.click('#btn-resident'); pg.wait_for_timeout(200)
+        r = pg.evaluate("[document.querySelector('#resident .rs-count').firstChild.textContent, document.querySelector('#resident .credit').textContent]")
+        check('D26 trình duyệt chặn lưu: vẫn đóng dấu trong lần mở trang này, thẻ báo không giữ được, không lỗi', r[0] == '1/29' and 'chặn lưu' in r[1] and not logs, f'{r} {logs}')
+        ctx.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -427,6 +475,12 @@ with sync_playwright() as p:
           return [getComputedStyle(b.lastElementChild).display === 'none', !!(b.getAttribute('aria-label') || '').trim(), !p.hidden, q.left >= 0, q.right <= innerWidth + 1, q.top >= 0, q.bottom <= innerHeight + 1]; }""")
         check('M4b nút Giới thiệu chỉ còn biểu tượng (vẫn có tên cho trình đọc màn hình), bảng gọn trong màn hình', all(r), str(r))
         pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.tap('#btn-about'); pg.wait_for_timeout(200)
+        # thẻ cư dân trên điện thoại: hàng nút trên cùng hết chỗ nên nút nằm ở cột bên phải; bảng gọn trong màn hình
+        r = pg.evaluate("[getComputedStyle(document.getElementById('btn-resident')).display, getComputedStyle(document.getElementById('btn-resident-m')).display]")
+        pg.tap('#btn-resident-m'); pg.wait_for_timeout(400)
+        q = pg.evaluate("(() => { const p = document.getElementById('resident'), q = p.getBoundingClientRect(); return [!p.hidden, q.left >= 0, q.right <= innerWidth + 1, q.top >= 0, q.bottom <= innerHeight + 1]; })()")
+        check('M4c thẻ cư dân trên điện thoại: nút ở cột bên phải, bảng gọn trong màn hình', r[0] == 'none' and r[1] != 'none' and all(q), f'{r} {q}')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
         pg.tap('#btn-places'); pg.wait_for_timeout(300); pg.tap('#places .pitem[data-id="tttm"]'); pg.wait_for_timeout(500); pg.wait_for_function('!__city.rig.flying', timeout=90000); pg.wait_for_timeout(400)
         pg.screenshot(path=str(OUT / 'f_m_select.png'))
         check('M5 chọn trên điện thoại', pg.inner_text('#lt-name') == 'Trung tâm thương mại')

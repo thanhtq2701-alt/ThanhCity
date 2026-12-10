@@ -6,6 +6,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thêm
 
+- **Thẻ cư dân:** nút cạnh "Giới thiệu" (từ 720 px trở xuống thì ở cột nút bên phải) mở thẻ ghi các công trình người xem đã tự mở: 29 ô dấu theo màu nhóm, mỗi ô ghi ngày và số lượt, bấm một ô để bay tới. Lần đầu ghé một công trình có thông báo "Đã đóng dấu … vào thẻ cư dân (3/29)"; công trình đã ghé có dấu tích trong "Các điểm"; màn chờ chào lại người đã ghé ("Chào mừng trở lại · bạn đã ghé 3/29 công trình"). Mỗi lần mở trang mỗi công trình tính một lượt; "Phát bản tin" và "Bay qua tất cả" không tính. Chỉ lưu trong trình duyệt của người xem (`localStorage`, khoá `tc.visits`), không gửi đi đâu; nút "Xoá lịch sử ghé thăm" (bấm hai lần) xoá hết.
 - Làm lại núi và chân núi: núi mọc lên dần sau một dải đồi nhấp nhô (trước đây dựng đứng như vách hộp), thung lũng sông rộng và thoải, dãy đông, tây và mũi đất thoai thoải; màu theo độ cao và độ dốc, xa thì ngả lam. Rừng phủ sườn núi thành từng đám (khoảng 2.300 cây gần có thân, đổ bóng, đung đưa; khoảng 17.000 cây xa rẻ). Thêm hồ trong thung lũng sông phía bắc (cầu gỗ, thuyền, lau sậy), đồi ngắm cảnh (chòi gỗ, ghế, cây cổ thụ), trang trại (chuồng, tháp thóc, nhà, đống rơm, rào gỗ, ao vịt) có 52 con vật tự đi lại (bò vàng, bò sữa, trâu, ngựa, cừu, dê, lợn, gà, vịt), cửa hầm cho đường ray phía đông. Camera đi tới được các chỗ này; bản đồ nhỏ giữ nguyên. Mức Thấp vẽ bớt rừng (gần 60%, không đổ bóng; xa 50%).
 - Màn chờ "Sắp lên sóng" thay cho màn hình tải: hiện ngay khi mở trang, kiểu màn chờ phát sóng truyền hình, giới thiệu người dẫn chương trình (tên, dòng phụ, lời giới thiệu từ `src/about.js`) và các sản phẩm đang chạy. Dựng xong thì nút "LÊN SÓNG" sáng lên (nhấn Enter cũng được); bấm một sản phẩm thì bay thẳng tới công trình đó. Đường dẫn thẳng tới công trình (`#id`) và `?nointro` bỏ qua màn chờ.
 - Một công trình chứa được nhiều sản phẩm: trường `products` (danh sách `{ name, url }`) trong `src/lots.js` thay cho `product`. Thẻ công trình hiện tối đa 3 nút "Mở …", còn lại gói trong nút "+N sản phẩm" mở rộng ngay trong thẻ; danh sách Các điểm ghi "N sản phẩm" khi có từ hai trở lên; bảng Giới thiệu liệt kê mọi sản phẩm. Lệnh build báo lỗi nếu còn trường `product` kiểu cũ. 5 sản phẩm hiện có giữ nguyên tên và link.
@@ -28,6 +29,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - `tests/test_full.py`: 5 bài kiểm màn chờ "Sắp lên sóng" (nút sáng khi dựng xong, Enter vào thành phố, bấm sản phẩm bay tới công trình, đường dẫn thẳng bỏ qua, điện thoại gọn và chạm được). Tổng 128 bài.
 - `tests/test_full.py`: 3 bài kiểm con trỏ bàn phím khi mở bảng (Cài đặt, thời tiết, Các điểm). Tổng 131 bài.
 - `tests/test_full.py`: 3 bài kiểm cảnh chân núi (camera tới được hồ, đồi, trang trại; rừng bớt ở mức Thấp; động vật tự đi lại); A8b kiểm vùng của bản đồ nhỏ; D13 nâng ngưỡng lên 400 lần vẽ (thêm rừng, hồ, động vật). Tổng 134 bài.
+- `tests/test_full.py`: 10 bài kiểm thẻ cư dân (đóng dấu, chọn lại không cộng lượt, bản tin không tính, bấm ô bay tới, mở lại trang, xoá, trình duyệt chặn lưu, điện thoại); kiểm tra đè khung tính cả hai nút mới. Tổng 144 bài.
 
 ### Thay đổi
 
@@ -51,6 +53,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Góc máy từng công trình trên điện thoại dựng đứng: lùi xa hơn (tới 1,8 lần) và dời tâm nhìn về phía camera để công trình nằm phía trên thẻ thông tin. Trước đây hai bên công trình bị cắt và nửa dưới bị thẻ che. Phần công trình nằm lọt giữa thanh nút và thẻ thông tin (trung bình 29 công trình): 390×844 từ 49% lên 97%, 360×800 từ 43% lên 95%. Nút Lại gần tính lại theo khoảng cách mới. Màn hình ngang giữ nguyên góc cũ (đã so từng con số với bản trước).
 - Bấm chọn đúng công trình đang thấy dưới con trỏ khi các hộp bấm chồng nhau. Trước đây từ góc máy của Thư viện, bấm vào giữa Thư viện lại trúng Cầu tàu vui chơi (hộp bấm của cầu tàu cao vì bao cả vòng quay và nằm chắn phía trước). Giờ khi tia trúng nhiều hộp, trang chọn công trình có khối thật gần camera nhất. Đo theo từng điểm ảnh ở góc máy của 29 công trình: chọn đúng từ 93,6% lên 99,9% (Thư viện từ 58% lên 100%, Cánh đồng điện gió từ 69% lên 99,6%).
 - Vùng bấm và nhãn của Đồi nho giờ bao cả căn nhà trang trại (trước đây thiếu móng và mái nên nhãn nằm ngang lưng nhà).
+- Thông báo nhỏ ở đầu màn hình rộng theo chữ, tối đa bằng bề ngang màn hình. Trước đây trên điện thoại nó chỉ được rộng nửa màn hình, nên câu dài gãy thành ba dòng.
 
 ## [1.3.0] - 2026-12-01
 
