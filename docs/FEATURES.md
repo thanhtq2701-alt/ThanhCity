@@ -16,6 +16,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
 | Dưới logo | **Phát bản tin** | Bản tin tuần: thời tiết thật, rồi từng tin trong `news/today.json` |
 | Dưới logo | **Giới thiệu** | Giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (bấm để mở ở tab mới) |
+| Dưới logo | **Thẻ cư dân** | Các công trình người xem đã ghé: mỗi công trình một ô dấu, ghi ngày và số lượt; bấm một ô để bay tới. Chỉ lưu trong trình duyệt của người xem |
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
 | Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
 | Cạnh đồng hồ | Nhà, Cài đặt | Về toàn cảnh; chỉnh chất lượng, nhãn, chớp sáng |
@@ -24,7 +25,9 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
 | Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |
 
-Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ và nút **Giới thiệu** chỉ còn biểu tượng; dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
+**Thẻ cư dân:** người xem tự mở một công trình (bấm vào, chọn trong **Các điểm**, phím mũi tên, nút trước sau trên thẻ thông tin, đường dẫn `#mã`) thì thẻ đóng dấu công trình đó, ghi lần ghé đầu, lần gần nhất và số lượt; mỗi lần mở trang, mỗi công trình chỉ tính một lượt. **Phát bản tin** và **Bay qua tất cả** đi qua công trình thì không tính. Lần đầu ghé một công trình có thông báo nhỏ "Đã đóng dấu … vào thẻ cư dân (3/29)". Thẻ có 29 ô dấu theo màu nhóm (rê chuột lên ô để xem giờ ghé), bấm một ô để bay tới công trình đó. Công trình đã ghé có dấu tích trong **Các điểm**; người quay lại thấy dòng "Chào mừng trở lại · bạn đã ghé 3/29 công trình" trên màn chờ. Dữ liệu chỉ nằm trong trình duyệt của người xem, không gửi đi đâu; nút **Xoá lịch sử ghé thăm** (bấm hai lần) xoá hết. Trình duyệt chặn lưu thì dấu chỉ còn tới khi đóng trang, thẻ có ghi rõ.
+
+Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết chỉ còn biểu tượng; dưới 900 px nút **Trực tiếp** chỉ còn chấm đỏ, nút **Giới thiệu** và **Thẻ cư dân** chỉ còn biểu tượng; từ 720 px trở xuống nút **Thẻ cư dân** chuyển xuống cột nút bên phải (hàng nút trên cùng hết chỗ); dưới 680 px (điện thoại) ẩn bản đồ nhỏ, đồng hồ chuyển xuống thanh thời gian (bấm vào để về trực tiếp) và bảng thời tiết mở bằng nút mây ở cột nút bên phải.
 
 Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nhìn từ trên cao hơn để thấy đủ bề ngang thành phố, bớt phần biển phía dưới. Máy tính bảng dựng đứng hay cửa sổ hẹp nằm giữa hai góc. Xoay máy xong thì bấm **Về toàn cảnh** (nút nhà) để lấy góc hợp với chiều mới; camera không tự bay khi xoay máy. Góc máy từng công trình trên màn hình dọc cũng lùi xa hơn và đặt công trình cao hơn, nằm trọn phía trên thẻ thông tin; muốn nhìn kỹ thì bấm **Lại gần** (kính lúp) trên thẻ.
 

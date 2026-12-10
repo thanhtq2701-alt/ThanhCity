@@ -9,7 +9,7 @@ import { describe, compass, WEEKDAY } from './live.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // chỉ cho phép liên kết http(s), tránh lỡ tay gắn javascript: hay data: vào lots.js
-const PANELS = ['places', 'settings', 'wxpanel', 'about'];
+const PANELS = ['places', 'settings', 'wxpanel', 'about', 'resident'];
 // ô dự báo một ngày (chữ đặt bằng textContent, không ghép HTML từ dữ liệu)
 function dayCell(d, i) {
   const c = document.createElement('div'), w = describe(d.code); c.className = 'wx-day'; c.title = w.label;
@@ -24,6 +24,14 @@ export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u)
 export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
 // màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
 const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
+// thẻ cư dân: các công trình bấm vào được, xếp theo nhóm như danh sách Các điểm; giờ ghé theo giờ trên máy người xem
+const RESIDENT_LOTS = Object.keys(CATS).flatMap((k) => LOTS.filter((l) => l.cat === k && l.click !== false));
+const pad2 = (n) => String(n).padStart(2, '0');
+// ngày dd/mm/yyyy; short: bỏ năm nếu là năm nay, năm khác thì ghi hai số cuối
+const dayOf = (ms, short = false) => { const d = new Date(ms), y = d.getFullYear(); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}` + (!short ? `/${y}` : y === new Date().getFullYear() ? '' : `/${String(y).slice(2)}`); };
+const timeOf = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+// độ nghiêng của con dấu theo mã công trình: cố định, để vẽ lại thẻ không bị xoay khác đi
+const tiltOf = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h % 15) - 7; };
 // nội dung bảng Giới thiệu (dùng cả cho màn hình không có WebGL): chữ lấy từ about.js, sản phẩm lấy từ trường products trong lots.js.
 // Địa chỉ email lưu hai mảnh, chỉ ghép lúc chạy, để trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt.
 export function aboutHtml() {
@@ -39,6 +47,7 @@ export function aboutHtml() {
 export class UI {
   constructor() {
     this.h = {}; // các hàm xử lý do main.js gắn vào
+    this.visits = {}; this.visitsSaved = true;   // thẻ cư dân, main.js gửi sang qua setVisits()
     for (const el of document.querySelectorAll('[data-icon]')) { el.innerHTML = icon(el.dataset.icon); el.classList.add('icw'); }
     this._buildTimeline(); this._buildWeather(); $('#about-body').innerHTML = aboutHtml(); this._wire();
     this._clock = { hh: '', mm: '', wx: '', phase: '', wind: '' };
@@ -55,6 +64,9 @@ export class UI {
     const rows = LOTS.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
     $('#sb-count').textContent = `TRONG SỐ NÀY · ${rows.length} SẢN PHẨM`;
     $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}" disabled><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(l.name)}</span></button>`).join('');
+    // người đã ghé từ lần trước: chào lại kèm số công trình đã ghé (lấy từ thẻ cư dân)
+    const n = Object.keys(this.visits).length, back = $('#sb-back'); back.hidden = !n;
+    if (n) back.innerHTML = `${icon('id-card')}<span>Chào mừng trở lại · bạn đã ghé ${n}/${RESIDENT_LOTS.length} công trình</span>`;
   }
   standbyTime(time) { $('#sb-time').textContent = time; }
   standbyReady() { for (const b of document.querySelectorAll('#loading [data-go]')) b.disabled = false; $('#loading').classList.add('ready'); $('#sb-go').focus(); }
@@ -64,6 +76,13 @@ export class UI {
   _wire() {
     $('#btn-places').addEventListener('click', () => this.togglePanel('places'));
     $('#btn-about').addEventListener('click', () => this.togglePanel('about'));
+    $('#btn-resident').addEventListener('click', () => this.togglePanel('resident'));
+    $('#btn-resident-m').addEventListener('click', () => this.togglePanel('resident'));
+    // thẻ cư dân: bấm một ô dấu thì đóng thẻ rồi bay tới công trình đó; nút xoá phải bấm hai lần
+    $('#resident').addEventListener('click', (e) => {
+      const s = e.target.closest('[data-id]'); if (s) { this.togglePanel('resident', false); this._call('pick', s.dataset.id); return; }
+      const c = e.target.closest('#rs-clear'); if (c) this._clearClick(c);
+    });
     $('#btn-settings').addEventListener('click', () => this.togglePanel('settings'));
     $('#btn-tour').addEventListener('click', () => this._call('tour'));
     $('#btn-home').addEventListener('click', () => this._call('home'));
@@ -96,13 +115,14 @@ export class UI {
       for (const id of PANELS) { const p = $('#' + id); if (!p.hidden && !p.contains(e.target) && !this._btns(id).some((b) => b.contains(e.target))) this.togglePanel(id, false); }
     });
   }
-  _btns(id) { return id === 'places' ? [$('#btn-places')] : id === 'about' ? [$('#btn-about')] : id === 'settings' ? [$('#btn-settings')] : [$('#btn-loc'), $('#btn-wx')]; }
+  _btns(id) { return id === 'places' ? [$('#btn-places')] : id === 'about' ? [$('#btn-about')] : id === 'resident' ? [$('#btn-resident'), $('#btn-resident-m')] : id === 'settings' ? [$('#btn-settings')] : [$('#btn-loc'), $('#btn-wx')]; }
   togglePanel(id, force) {
     const p = $('#' + id), open = force ?? p.hidden;
     if (open) for (const o of PANELS) if (o !== id && !$('#' + o).hidden) this.togglePanel(o, false);
     if (open && id === 'wxpanel') {   // bảng thời tiết mở ngay dưới đồng hồ (điện thoại: dưới cột nút)
       const c = $('#clock'), anchor = c.getClientRects().length ? c : $('#btn-wx'); p.style.top = Math.round(anchor.getBoundingClientRect().bottom + 8) + 'px';
     }
+    if (open && id === 'resident') this._renderResident();   // vẽ lại lúc mở để ngày giờ luôn mới
     p.hidden = !open; for (const b of this._btns(id)) b.setAttribute('aria-expanded', String(open));
     // con trỏ bàn phím vào lựa chọn đang dùng, rồi mục đang chọn, rồi mới tới nút đầu tiên (querySelector với danh sách bộ chọn chỉ lấy phần tử đứng đầu trang)
     if (open) { const first = ['button[aria-checked="true"]', 'button.sel', 'button, input, a[href]'].map((q) => p.querySelector(q)).find(Boolean); if (first) first.focus({ preventScroll: true }); }
@@ -121,7 +141,8 @@ export class UI {
       for (const p of items) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
         const ps = productsOf(p.lot), badge = ps.length > 1 ? `${ps.length} sản phẩm` : ps.length ? ps[0].name : 'Chưa xây';
-        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}</span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(badge)}</span>`;
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}<span class="pvis">${icon('check')}<span class="vh">Đã ghé</span></span></span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(badge)}</span>`;
+        b.classList.toggle('visited', !!this.visits[p.lot.id]);
         b.addEventListener('click', () => { this._call('pick', p.lot.id); this.togglePanel('places', false); });
         g.appendChild(b);
       }
@@ -129,6 +150,34 @@ export class UI {
     }
   }
   markListSelected(id) { for (const b of document.querySelectorAll('.pitem')) b.classList.toggle('sel', b.dataset.id === id); }
+
+  // ---------- thẻ cư dân ----------
+  // visits = { mã công trình: { first, last, n } } (lần đầu, lần gần nhất tính bằng mili giây, số lượt); saved = false khi trình duyệt chặn lưu
+  setVisits(visits, saved = true) {
+    this.visits = visits; this.visitsSaved = saved;
+    for (const b of document.querySelectorAll('#places .pitem')) b.classList.toggle('visited', !!visits[b.dataset.id]);
+    const p = $('#resident'); if (p.hidden) return;
+    const had = p.contains(document.activeElement); this._renderResident();
+    if (had && !p.contains(document.activeElement)) { const f = p.querySelector('button'); if (f) f.focus({ preventScroll: true }); }   // nút vừa bấm bị vẽ lại: giữ con trỏ bàn phím trong thẻ
+  }
+  _renderResident() {
+    const v = this.visits, ids = Object.keys(v), n = ids.length, total = RESIDENT_LOTS.length, laps = ids.reduce((s, id) => s + v[id].n, 0);
+    const meta = n ? `${laps} lượt ghé · cấp ngày ${dayOf(Math.min(...ids.map((id) => v[id].first)))}` : 'Chưa có dấu nào. Bấm vào một công trình để đóng dấu đầu tiên.';
+    const cells = RESIDENT_LOTS.map((l) => { const s = v[l.id];
+      const tip = s ? `${l.name}: đã ghé ${s.n} lượt, lần đầu ${timeOf(s.first)} ngày ${dayOf(s.first)}, gần nhất ${timeOf(s.last)} ngày ${dayOf(s.last)}` : `${l.name}: chưa ghé`;
+      return `<button type="button" class="rs-stamp${s ? ' on' : ''}" data-id="${esc(l.id)}" style="--c:${CATS[l.cat].color};--r:${tiltOf(l.id)}deg" title="${esc(tip)}">` +
+        `<span class="rs-seal">${icon(l.icon)}</span><span class="rs-name">${esc(l.name)}</span><span class="rs-when">${s ? `${dayOf(s.last, true)} · ${s.n} lượt` : 'Chưa ghé'}</span></button>`; }).join('');
+    const note = this.visitsSaved ? 'Thẻ chỉ lưu trong trình duyệt này của bạn, không gửi đi đâu.' : 'Trình duyệt đang chặn lưu dữ liệu, nên các dấu chỉ còn tới khi đóng trang.';
+    $('#resident-body').innerHTML = `<div class="rs-card"><div class="rs-band">${icon('id-card')}<div><b>THẺ CƯ DÂN</b><small>THANH'S CITY</small></div></div>` +
+      `<div class="rs-meta"><p class="rs-count">${n}/${total}<span>công trình đã ghé</span></p><div class="rs-bar"><i style="width:${(n / total * 100).toFixed(1)}%"></i></div><p>${esc(meta)}</p></div></div>` +
+      `<h3>Dấu các công trình</h3><div class="rs-grid">${cells}</div>` +
+      `<div class="rs-foot"><p class="credit">${esc(note)}</p>${n ? '<button type="button" id="rs-clear" class="pill small">Xoá lịch sử ghé thăm</button>' : ''}</div>`;
+  }
+  _clearClick(b) {
+    if (b.classList.contains('armed')) { clearTimeout(this._clearT); this._call('clearVisits'); return; }
+    b.classList.add('armed'); b.textContent = 'Bấm lần nữa để xoá hết';
+    clearTimeout(this._clearT); this._clearT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Xoá lịch sử ghé thăm'; }, 4000);
+  }
 
   // ---------- nhãn nổi ----------
   buildMarkers(pickables) {

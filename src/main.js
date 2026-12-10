@@ -31,9 +31,19 @@ const homeShot = () => { const k = portraitK(), L = THREE.MathUtils.lerp;
   return { target: HOME.target.clone().lerp(PHONE_HOME.target, k), dist: L(HOME.dist, PHONE_HOME.dist, k), polar: L(HOME.polar, PHONE_HOME.polar, k), az: L(HOME.az, PHONE_HOME.az, k) }; };
 const INTRO = { target: new THREE.Vector3(6, 1, -2), dist: 640, polar: 0.42, az: 0.95 };
 const HOURS_PER_SEC = 24 / 40;                  // chạy hết một ngày trong 40 giây
-// lưu vài lựa chọn nhỏ của người xem (nơi xem thời tiết, số liệu gần nhất); trình duyệt chặn thì bỏ qua
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } } };
+// lưu vài thứ nhỏ của người xem trong trình duyệt của họ (nơi xem thời tiết, số liệu gần nhất, thẻ cư dân); trình duyệt chặn thì bỏ qua (set trả về false)
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  remove(k) { try { localStorage.removeItem(k); } catch { /* bỏ qua */ } } };
 const findLoc = (id) => LOCATIONS.find((l) => l.id === id);
+// thẻ cư dân (khoá tc.visits): { mã công trình: { first, last, n } }, lần đầu và lần gần nhất tính bằng mili giây, n là số lượt ghé.
+// Chỉ nằm trong trình duyệt của người xem, không gửi đi đâu. Dữ liệu hỏng, hay của công trình đã đổi mã, thì bỏ qua.
+const VISIT_IDS = new Set(LOTS.filter((l) => l.click !== false).map((l) => l.id));
+function loadVisits() {
+  let raw = null; try { raw = JSON.parse(store.get('tc.visits') || 'null'); } catch { /* hỏng: coi như chưa ghé đâu */ }
+  const out = {}; if (!raw || typeof raw !== 'object') return out;
+  for (const [id, s] of Object.entries(raw)) if (VISIT_IDS.has(id) && s && Number.isFinite(s.first) && Number.isFinite(s.last) && Number.isInteger(s.n) && s.n > 0) out[id] = { first: s.first, last: s.last, n: s.n };
+  return out;
+}
 // mode 'live': giờ và thời tiết thật; 'sim': người xem tự chỉnh giờ, thời tiết (state.hour là giờ hiển thị)
 const state = { hour: 15.5, playing: false, preset: 'clear', labels: true, quality: 'auto', tier: 'high', selected: null, hovered: null,
   mode: params.has('sim') ? 'sim' : 'live', loc: findLoc(store.get('tc.loc')) || findLoc(DEFAULT_LOC), wx: null, wxStatus: 'loading' };
@@ -61,6 +71,7 @@ function noGL() {
 async function start() {
   // màn chờ "Sắp lên sóng" hiện ngay trong lúc dựng thành phố; giờ theo giờ Việt Nam như đồng hồ của trang
   const hhmm = () => { const h = nowAt(TZ).hour; return `${pad2(Math.floor(h))}:${pad2(Math.floor((h % 1) * 60))}`; };
+  let visits = loadVisits(), visitsSaved = true; ui.setVisits(visits);   // trước màn chờ, để màn chờ chào lại người đã ghé
   let standbyOn = false; ui.standby(hhmm()); const sbClock = setInterval(() => ui.standbyTime(hhmm()), 15000);
   const canvas = document.getElementById('scene');
   let renderer;
@@ -124,13 +135,25 @@ async function start() {
     const p = byId.get(id); if (!p) return;
     if (tour.on) stopTour(false);
     state.selected = p; placeRing(selRing, p); ui.markListSelected(id);
-    ui.showPlace(p, { index: tourIndex(p), total: TOUR.length }); setHash(id); ui.hint(false);
+    ui.showPlace(p, { index: tourIndex(p), total: TOUR.length }); setHash(id); ui.hint(false); stamp(p);
     if (fly) rig.flyTo(placeShot(p));
   }
   function clearSelection(goHome = false) {
     state.selected = null; placeRing(selRing, null); ui.hidePlace(); ui.markListSelected(null); setHash(null);
     if (goHome) rig.flyTo(homeShot());
   }
+  // ---------- thẻ cư dân ----------
+  // người xem tự mở một công trình (bấm vào, chọn trong danh sách, phím mũi tên, nút trước sau, đường dẫn #mã) thì đóng dấu; mỗi lần mở trang
+  // mỗi công trình tính một lượt. Bản tin và chuyến bay qua tất cả không gọi select() nên không tính. Đọc lại bộ nhớ trước khi ghi để hai tab không đè dấu của nhau.
+  const stamped = new Set();
+  function stamp(p) {
+    const id = p.lot.id; if (stamped.has(id)) return; stamped.add(id);
+    if (visitsSaved) visits = loadVisits();
+    const now = Date.now(), s = visits[id]; visits[id] = s ? { first: s.first, last: now, n: s.n + 1 } : { first: now, last: now, n: 1 };
+    visitsSaved = store.set('tc.visits', JSON.stringify(visits)); ui.setVisits(visits, visitsSaved);
+    if (!s) { const n = Object.keys(visits).length; ui.toast(n === VISIT_IDS.size ? `Thẻ cư dân đã đủ ${n}/${n} dấu` : `Đã đóng dấu ${p.lot.name} vào thẻ cư dân (${n}/${VISIT_IDS.size})`); }
+  }
+  ui.on('clearVisits', () => { visits = {}; visitsSaved = true; stamped.clear(); store.remove('tc.visits'); ui.setVisits(visits); ui.toast('Đã xoá lịch sử ghé thăm'); });
   const step = (d) => { const cur = state.selected ? TOUR.indexOf(state.selected.lot.id) : -1; const i = cur < 0 ? (d > 0 ? 0 : TOUR.length - 1) : (cur + d + TOUR.length) % TOUR.length; select(TOUR[i]); };
 
   // ---------- thời tiết thật ----------
