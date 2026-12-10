@@ -56,6 +56,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Vùng bấm và nhãn của Đồi nho giờ bao cả căn nhà trang trại (trước đây thiếu móng và mái nên nhãn nằm ngang lưng nhà).
 - Thông báo nhỏ ở đầu màn hình rộng theo chữ, tối đa bằng bề ngang màn hình. Trước đây trên điện thoại nó chỉ được rộng nửa màn hình, nên câu dài gãy thành ba dòng.
 - Màn chờ "Sắp lên sóng": bấm **LÊN SÓNG** hoặc một sản phẩm được ngay cả khi thành phố còn đang dựng; nút đó sáng lên, dòng trạng thái báo sẽ làm gì, dựng xong là tự vào. Trước đây các nút bị khoá tới khi dựng xong (trên điện thoại có khi vài giây), người xem phải chờ rồi bấm lại.
+- `tests/test_full.py`: bài A32 (thu phóng bằng con lăn) ghi khoảng cách camera ngay trong trang ở từng khung hình, thay vì hỏi từ Python 60 ms một lần. Trước đây máy bận thì lấy được quá ít mẫu (có lần 3 thay vì 4) nên bài hỏng lúc được lúc không.
 
 ## [1.3.0] - 2026-12-01
 
