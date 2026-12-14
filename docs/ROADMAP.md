@@ -6,32 +6,90 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (cách gắn sản ph
 
 ---
 
-## 1. Mỗi công trình chứa 9–10 sản phẩm
+## 1. Hướng chính
 
-- Mỗi công trình sẽ chứa **9–10 sản phẩm**. Từ 09/12/2026 phần mã đã sẵn sàng: mỗi công trình có danh sách `products` trong `src/lots.js`, thẻ công trình hiện nhiều sản phẩm.
-- Danh sách đề xuất **290 sản phẩm** đang nằm trong một Sheet trên claude.ai. Thanh đang chấm hai cột:
-  - **Mức muốn làm:** A tới Z.
-  - **Cỡ:** Lớn / Vừa / Nhỏ.
-- Khi Thanh duyệt xong danh sách:
-  1. Xuất Sheet thành file CSV, đưa vào repo.
-  2. Đã làm trước (09/12/2026): thẻ công trình chứa được nhiều sản phẩm. Khi có CSV, chỉ cần thêm sản phẩm vào `products`.
+Thành phố được nhớ đến vì **những trang luyện tập chỉ ra đúng chỗ mình sai rồi cho luyện lại đúng chỗ đó**: cờ tướng, Toán, lập trình.
 
-## 2. Bộ máy dùng chung
+Nguyên tắc:
 
-Những sản phẩm có chung cơ chế thì làm thành **một bộ máy dùng chung**, rồi đặt vào nhiều công trình, thay vì viết lại cho từng sản phẩm. Các cơ chế đã thấy:
+- Miễn phí cho người dùng, không quảng cáo.
+- Mỗi sản phẩm là một trang riêng: không dùng chung đăng nhập, cơ sở dữ liệu hay theo dõi người dùng. Thành phố chỉ dẫn đường tới.
+- Mỗi lúc chỉ làm **một sản phẩm mới**, có một nhóm nhỏ dùng thử thật rồi mới thêm tính năng.
+- Không đặt số lượng sản phẩm. Mục tiêu cũ (20–30 sản phẩm tới 6/2027) đã bỏ ngày 12/12/2026 vì không vừa thời gian. Địa điểm chưa có sản phẩm cứ hiện "Chưa xây".
+- Không làm: thu dữ liệu của trẻ em; tư vấn sức khoẻ, pháp lý, đầu tư; bản sao của app có sẵn mà không có dấu ấn riêng.
+- Tạm chưa làm khi còn một mình: nơi người lạ đăng bài, đăng ảnh cần người duyệt; có tiền thật đi qua; ghép người lạ gặp nhau.
 
-- tạo giải đấu
-- sổ thu chi minh bạch
-- bỏ phiếu
-- mô phỏng
+## 2. Thứ tự làm
 
-## 3. Mục tiêu tới tháng 6/2027
+| Thời gian | Việc chính | Xong khi |
+|---|---|---|
+| Tới 01/01/2027 | Cho 3–5 em đội cờ nhí dùng thử Cờ Chill; tự soạn câu hỏi cho Luyện đề | Có danh sách chỗ vướng |
+| 18/01–05/03/2027 | **Luyện đề đánh giá năng lực, tư duy**, bản đầu: một phần thi, bấm giờ, thống kê lỗi theo dạng | Thanh tự dùng được |
+| 22/03–07/05/2027 | Sửa theo góp ý; nếu rảnh thì làm Tìm lỗi trong lời giải | Không để việc dở |
+| Sau mùa thi | Lớp lập trình cho trẻ em, Ngân hàng bài Toán chuyên, Ký ức bàn cờ, từng cái một | Chọn lại thứ tự lúc đó |
 
-- Khoảng **20–30 sản phẩm** đã gắn vào thành phố.
-- Trong đó **2–3 sản phẩm lớn có người dùng thật**, Cờ Chill là sản phẩm đầu tiên.
-- Các chỗ còn lại hiện "Chưa xây" (giao diện đã ghi như vậy cho công trình chưa có sản phẩm).
+Các quãng trống là hai tuần trước mỗi đợt thi TSA: không làm dự án, chỉ sửa khi trang hỏng. Có lịch HSA chính thức thì thêm quãng nghỉ.
 
-## 4. Việc kỹ thuật để sau
+## 3. Danh sách sản phẩm
+
+- 290 đề xuất: 29 địa điểm, mỗi nơi 10, chấm mức muốn làm A–Z. Danh sách nằm trong file Excel Thanh giữ, **không đưa file đó vào repo** vì có thông tin cá nhân.
+- Đã duyệt 10 mục (12/12/2026); 280 mục còn lại xem sau mùa thi:
+  - Đang chạy: Cờ Chill (A), Khoa học 12 (B), Quote Sim (E).
+  - Sẽ làm: Luyện đề đánh giá năng lực, tư duy (A), Lớp lập trình cho trẻ em (B), Ngân hàng bài Toán chuyên (C), Tìm lỗi trong lời giải (C), Ký ức bàn cờ (D).
+  - Chưa làm riêng: Sổ lỗi sai cá nhân (C), thử ý này bằng phần thống kê lỗi trong Luyện đề; Nhịp ôn thi bền vững (K), dùng lịch có sẵn là đủ.
+- Sản phẩm nào chạy được thì thêm vào `products` của công trình trong `src/lots.js`.
+
+Khu và chủ đề của 29 địa điểm:
+
+| Khu | Địa điểm | Chủ đề |
+|---|---|---|
+| Học và luyện | Quảng trường | Gặp gỡ và rèn tư duy cùng nhau |
+| Học và luyện | Trường học | Học có phản hồi: Toán, khoa học, lập trình |
+| Học và luyện | Thư viện | Tự học có lộ trình và có nguồn |
+| Học và luyện | Lâu đài trên đồi | Câu đố và trò chơi trí tuệ |
+| Khám phá | Bảo tàng | Lịch sử, khoa học và nghệ thuật Việt |
+| Khám phá | Đài ngắm cảnh | Bầu trời và Trái Đất qua Toán và số liệu |
+| Khám phá | Vịnh đảo đá | Khoa học và địa lý biển đảo Việt Nam |
+| Khám phá | Bãi biển | Đi chơi tiết kiệm, an toàn, có trách nhiệm |
+| Khám phá | Nhà ga | Đi lại, bản đồ và thuật toán |
+| Khám phá | Cánh đồng lúa | Nông nghiệp Việt Nam qua mô phỏng và số liệu |
+| Khám phá | Cánh đồng điện gió | Năng lượng và khí hậu |
+| Khám phá | Công viên và hồ | Thiên nhiên trong thành phố, khoa học công dân |
+| Khám phá | Chùa | Tĩnh lặng, thời gian và di sản |
+| Phong cách và sáng tạo | Trung tâm thương mại | Phong cách và tiêu dùng thông minh |
+| Phong cách và sáng tạo | Đồi nho | Lớn lên từng mùa: thói quen, mục tiêu, tự đánh giá |
+| Phong cách và sáng tạo | Đảo nghỉ dưỡng | Nghỉ ngơi và sáng tác |
+| Cùng nhau | Tòa thị chính | Minh bạch và việc chung |
+| Cùng nhau | Chợ trung tâm | Trao đổi, chia sẻ, ăn uống |
+| Cùng nhau | Sân thể thao | Thi đấu công bằng và vận động |
+| Cùng nhau | Công viên giải trí | Trò chơi nhóm và học qua chơi |
+| Cùng nhau | Cầu tàu vui chơi | Trò chơi điện tử nhỏ cho mọi lứa tuổi |
+| Cùng nhau | Làng quê | Gia đình, quê hương, người cao tuổi |
+| Cùng nhau | Đình làng | Việc chung của cộng đồng và lễ hội |
+| Cùng nhau | Làng chài | Kinh tế gia đình và nghề biển |
+| Cùng nhau | Bệnh viện | Sức khỏe học sinh và gia đình, không chẩn đoán |
+| Tương lai | Khu làm việc | Kỹ năng đi làm và làm việc có quy trình |
+| Tương lai | Trường đại học | Du học, thi đại học, học sâu CS và Toán |
+| Tương lai | Bến cảng và hải đăng | Cửa ngõ ra thế giới: ngôn ngữ, giao lưu, dẫn đường |
+| Tương lai | Nhà máy | Sản xuất, tự động hóa và tối ưu |
+
+## 4. Tính năng của chính thành phố
+
+Chưa làm mục nào; mỗi mục lên kế hoạch riêng. Làm trước: gợi ý cho người mới.
+
+- **Gợi ý cho người mới:** lần đầu vào thành phố có gợi ý nên xem gì.
+- Trạng thái các sản phẩm: đèn xanh, đỏ trên từng công trình.
+- Nhật ký thay đổi chung: mục tin mới trong bản tin.
+- RSS cho bản tin tuần.
+- Nút góp ý chung.
+- Chế độ nhìn toàn cảnh.
+- Trang xếp hạng chung và sự kiện giải đấu game nhỏ, nếu sau này cần.
+
+## 5. Bộ máy dùng chung (hoãn)
+
+Những sản phẩm có chung cơ chế (tạo giải đấu, sổ thu chi minh bạch, bỏ phiếu, mô phỏng) có thể dùng chung một phần mã, nhưng vẫn là các trang riêng. Hoãn tới khi có sản phẩm thứ hai thật sự cần cùng một cơ chế.
+
+## 6. Việc kỹ thuật để sau
 
 - **Núi:** đã làm lại (09/12/2026): chân núi là dải đồi thoải, thung lũng sông rộng, rừng phủ sườn núi, hồ, đồi ngắm cảnh, trang trại có động vật, cửa hầm cho đường ray (chi tiết ở ARCHITECTURE.md).
 - **Trang chưa mượt trên máy yếu:**
