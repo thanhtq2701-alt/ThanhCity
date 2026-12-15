@@ -75,9 +75,9 @@ Khu và chủ đề của 29 địa điểm:
 
 ## 4. Tính năng của chính thành phố
 
-Chưa làm mục nào; mỗi mục lên kế hoạch riêng. Làm trước: gợi ý cho người mới.
+Mỗi mục lên kế hoạch riêng.
 
-- **Gợi ý cho người mới:** lần đầu vào thành phố có gợi ý nên xem gì.
+- **Gợi ý cho người mới:** đã làm (15/12/2026): công trình có sản phẩm mang biển ghi tên sản phẩm ngay từ toàn cảnh, thẻ công trình có câu nói sản phẩm là gì. Nếu người mới vẫn lạc thì làm thêm "số mở màn": một chuyến bay ngắn qua các sản phẩm.
 - Trạng thái các sản phẩm: đèn xanh, đỏ trên từng công trình.
 - Nhật ký thay đổi chung: mục tin mới trong bản tin.
 - RSS cho bản tin tuần.

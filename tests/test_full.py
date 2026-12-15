@@ -57,6 +57,15 @@ DRAWS_JS = """() => new Promise((res) => { const c = __city, r = c.renderer; c.t
   requestAnimationFrame(() => requestAnimationFrame(() => { const orig = r.renderBufferDirect; let n = 0, on = false;
     r.renderBufferDirect = function () { if (on) n++; return orig.apply(this, arguments); };
     requestAnimationFrame(() => { on = true; requestAnimationFrame(() => { on = false; r.renderBufferDirect = orig; res(n); }); }); })); })"""
+# biển tên sản phẩm trên bản đồ: [số biển, số công trình có sản phẩm, tên trên biển đúng tên sản phẩm đầu tiên, các biển đang ẩn, đang chỉ còn biểu tượng,
+#   ra ngoài màn hình, các cặp đè nhau, số biển đang dạt vào mép]; đợi hai khung hình để nhãn đã được xếp lại theo góc máy hiện tại
+SIGNS_JS = """() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const els = [...document.querySelectorAll('#markers .mk.sign')], lots = __city.pickables.filter((p) => (p.lot.products || []).length);
+  const names = lots.every((p) => p.el.classList.contains('sign') && p.el.querySelector('.mk-name').textContent.startsWith(p.lot.products[0].name));
+  const on = els.filter((e) => !e.classList.contains('off')), R = on.map((e) => [e.querySelector('.mk-name').textContent, e.querySelector('.mk-head').getBoundingClientRect()]);
+  const pairs = []; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i][1], b = R[j][1]; if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) pairs.push(R[i][0] + ' x ' + R[j][0]); }
+  res([els.length, lots.length, names, els.filter((e) => e.classList.contains('off')).map((e) => e.textContent), els.filter((e) => e.classList.contains('compact')).length,
+    R.filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).map(([n]) => n), pairs, on.filter((e) => e.classList.contains('away')).length]); })))"""
 def newpage(b, url, weather='ok', **kw):
     ctx = b.new_context(**kw); pg = ctx.new_page(); logs = []; calls = []
     pg.on('console', lambda m: logs.append(f'{m.type}: {m.text}')); pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
@@ -489,6 +498,21 @@ with sync_playwright() as p:
         r = pg.evaluate("[__city.state.selected.lot.id, location.hash]")
         check('D29 mở bằng đường dẫn #benh-vien nhưng bấm một sản phẩm lúc đang dựng: làm theo lần bấm', early[0] is False and early[1] == 'true' and r == ['khu-lam-viec', '#khu-lam-viec'] and not errs_of(logs), f'{early} {r}')
         ctx.close()
+        # biển tên sản phẩm: công trình có sản phẩm hiện tên sản phẩm ngay từ toàn cảnh, để người mới biết chỗ nào bấm vào là dùng được
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1280, 'height': 800}); pg.wait_for_timeout(500)
+        pg.evaluate("__city.view(null)"); s = pg.evaluate(SIGNS_JS)
+        hint = pg.evaluate("document.querySelector('#hint > span:last-child').textContent")
+        check('D30 toàn cảnh: mỗi công trình có sản phẩm mang biển ghi tên sản phẩm, đủ cả, hiện tên (không chỉ biểu tượng), nằm trong màn hình, không đè nhau; dòng hướng dẫn nhắc bấm biển',
+              s[0] == s[1] and s[1] >= 1 and s[2] and s[3:7] == [[], 0, [], []] and 'biển tên' in hint, f'{s} | {hint}')
+        pg.evaluate("__city.select('quang-truong', {fly:false})")
+        one = pg.evaluate("[document.querySelector('#lt-slot .what') && document.querySelector('#lt-slot .what').textContent, __city.byId.get('quang-truong').lot.products[0].about]")
+        pg.evaluate("__city.byId.get('quang-truong').lot.products = [{ name: 'A', url: 'https://example.com/a', about: 'Câu A' }, { name: 'B', url: 'https://example.com/b' }]; __city.select('quang-truong', {fly:false})")
+        two = pg.evaluate("[!!document.querySelector('#lt-slot .what'), [...document.querySelectorAll('#lt-slot a')].map((a) => a.title)]")
+        check('D31 thẻ công trình: một sản phẩm thì có câu giới thiệu cạnh nút mở; nhiều sản phẩm thì câu nằm ở chú thích của từng nút', one[0] and one[0] == one[1] and two == [False, ['Câu A', '']], f'{one} | {two}')
+        pg.evaluate("__city.view('truong-hoc')"); near = pg.evaluate(SIGNS_JS)
+        pg.evaluate("__city.view(null); __city.state.labels = false"); hidden = pg.evaluate(SIGNS_JS); pg.evaluate("__city.state.labels = true")
+        check('D32 đang chọn một công trình thì không biển nào dạt vào mép; tắt nhãn trong Cài đặt thì biển cũng ẩn', near[7] == 0 and not near[5] and len(hidden[3]) == hidden[0] and not errs_of(logs), f'{near} | {hidden}')
+        pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -496,6 +520,8 @@ with sync_playwright() as p:
         check('M1 điện thoại: không tràn ngang', pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         home = pg.evaluate(f"[__city.rig.shot().dist, __city.rig.shot().polar, __city.PHONE_HOME.dist, __city.PHONE_HOME.polar, {SEEN_JS}]")
         check('M1b toàn cảnh điện thoại: dùng góc riêng, thấy >= 16 công trình giữa thanh nút và thanh thời gian', abs(home[0] - home[2]) < 0.5 and abs(home[1] - home[3]) < 0.01 and home[4] >= 16, str(home))
+        s = pg.evaluate(SIGNS_JS)
+        check('M1c toàn cảnh điện thoại: đủ biển tên sản phẩm, kể cả công trình ngoài khung hình (biển dạt vào mép), nằm gọn trong màn hình, không đè nhau', s[0] == s[1] and s[3:7] == [[], 0, [], []], str(s))
         offs = pg.evaluate("""() => [...document.querySelectorAll('button, input')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className, r.left, r.right, r.top, r.bottom]; }).filter(a => a[1] < -1 || a[2] > innerWidth + 1 || a[3] < -1 || a[4] > innerHeight + 1)""")
         check('M2 mọi nút nằm trong màn hình', not offs, str(offs)[:400])
         small = pg.evaluate("""() => [...document.querySelectorAll('button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className || e.textContent.trim().slice(0, 12), Math.round(r.width), Math.round(r.height)]; }).filter(a => a[1] < 32 || a[2] < 32)""")
