@@ -34,6 +34,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- Sản phẩm ở Trường học đổi tên từ "Khoa học 12" thành "Science Lab" (`src/lots.js`, README, `docs/ROADMAP.md`); đường dẫn và mã công trình giữ nguyên.
 - `docs/ROADMAP.md`, `CLAUDE.md`: lộ trình theo danh sách sản phẩm v2 (12/12/2026): hướng chính là các trang luyện tập chỉ ra chỗ sai, thứ tự làm quanh mùa thi, 10 mục đã duyệt, khu và chủ đề của 29 địa điểm, tính năng của chính thành phố. Bỏ mục tiêu 20–30 sản phẩm tới 6/2027, hoãn bộ máy dùng chung.
 - Quy trình: mọi thay đổi đều qua pull request, không đẩy thẳng lên `main` (`CLAUDE.md`, `docs/DEPLOY.md`). Quay lại bản cũ cũng bằng `git revert` trên nhánh mới rồi qua pull request.
 - `CLAUDE.md`: quy ước tiêu đề commit và PR (tiếng Anh, nói đúng thay đổi, không đặt theo số phiên bản, không ghi tên Claude).
