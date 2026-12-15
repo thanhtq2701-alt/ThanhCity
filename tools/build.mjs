@@ -37,6 +37,7 @@ const NEWS = loadNews();
 for (const l of LOTS) {
   if ('product' in l) throw new Error(`src/lots.js: công trình "${l.id}" còn dùng trường "product" kiểu cũ. Đổi thành products: [{ name: '...', url: 'https://...' }]`);
   if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || typeof q.url !== 'string'))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }`);
+  for (const q of l.products || []) if (q.about !== undefined && (typeof q.about !== 'string' || !q.about.trim() || q.about.length > 60)) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": about phải là một câu, tối đa 60 ký tự`);
 }
 writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n`);
 

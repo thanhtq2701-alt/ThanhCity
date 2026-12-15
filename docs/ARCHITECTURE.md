@@ -66,14 +66,16 @@ Trong `src/lots.js`, thêm sản phẩm vào danh sách `products` của công t
 ```js
 { id: 'quang-truong', name: 'Quảng trường', ...,
   products: [
-    { name: 'Cờ Chill', url: 'https://cochill.vn/' },
+    { name: 'Cờ Chill', url: 'https://cochill.vn/', about: 'Chơi cờ tướng, học từ nước đi của mình' },
     { name: 'Sản phẩm thứ hai', url: 'https://...' },
   ] },
 ```
 
 Rồi chạy `npm run build`. Thẻ của công trình có mỗi sản phẩm một nút "Mở …" (mở thẻ mới); từ sản phẩm thứ tư trở đi được gói vào nút "+N sản phẩm", bấm thì hiện hết, để thẻ không quá cao trên điện thoại. Danh sách Các điểm ghi tên sản phẩm (hoặc "N sản phẩm" khi có từ hai trở lên) thay cho "Chưa xây", bộ đếm sản phẩm ở góc trái tăng lên, và sản phẩm tự có mặt trong mục "Sản phẩm đang chạy" của bảng Giới thiệu. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
 
-Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/lots.js`. Lệnh build dừng và báo lỗi nếu một công trình còn dùng trường `product` kiểu cũ (một sản phẩm), hoặc `products` không phải danh sách `{ name, url }`.
+Trên bản đồ, công trình có sản phẩm tự mang biển ghi tên sản phẩm đầu tiên (`buildMarkers`, `updateMarkers` trong `src/ui.js`). `about` (tùy chọn, tối đa 60 ký tự) là một câu nói sản phẩm là gì: công trình có một sản phẩm thì câu này hiện cạnh nút "Mở …", có nhiều sản phẩm thì hiện khi rê chuột lên từng nút. Viết câu bằng tiếng Việt như phần còn lại của trang.
+
+Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/lots.js`. Lệnh build dừng và báo lỗi nếu một công trình còn dùng trường `product` kiểu cũ (một sản phẩm), hoặc `products` không phải danh sách `{ name, url }`, hoặc `about` không phải một câu tối đa 60 ký tự.
 
 ## 4. Cách sửa thành phố
 

@@ -160,6 +160,7 @@ body.live .mode-tag { color: #FFE1DE; background: rgba(214, 54, 44, 0.28); }
 /* có sản phẩm: mỗi sản phẩm một nút (viền nằm trên nút để nhiều nút tự xuống dòng), nút "+N sản phẩm" mở rộng thêm */
 .slot a { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 10px; background: var(--c); color: #fff; font-weight: 600; text-decoration: none; }
 .slot.has { flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
+.slot .what { margin-left: 6px; font-size: 13.5px; line-height: 1.4; color: var(--ink); }   /* câu giới thiệu sản phẩm cạnh nút mở */
 .slot .slot-more { height: 38px; padding: 0 12px; border: 1px dashed rgba(255, 255, 255, 0.32); border-radius: 10px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
 .slot .slot-more:hover { color: var(--ink); border-style: solid; }
 .lt-progress { position: absolute; left: 7px; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
@@ -219,6 +220,18 @@ body.live .mode-tag { color: #FFE1DE; background: rgba(214, 54, 44, 0.28); }
 .mk.hot .mk-ico, .mk.sel .mk-ico { background: rgba(255, 255, 255, 0.22); }
 .mk.sel .mk-head { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 6px 18px rgba(0, 0, 0, 0.35); }
 .mk.off { visibility: hidden; }
+/* nhãn ở xa (chỉ còn biểu tượng) nhỏ và nhạt hơn một chút, để biển tên sản phẩm nổi lên */
+.mk.compact:not(.sel):not(.hot) .mk-head { transform: translateX(-50%) scale(0.8); transform-origin: 50% 100%; opacity: 0.78; }
+/* biển tên sản phẩm: công trình có sản phẩm luôn hiện tên sản phẩm; --dx dịch ngang cho biển nằm gọn trong màn hình, --lift nhích lên khi chạm biển khác */
+.mk.sign .mk-head { bottom: calc(22px + var(--lift, 0px)); transform: translateX(calc(-50% + var(--dx, 0px))); gap: 8px; padding: 3px 13px 3px 4px; background: var(--c); border: 1.5px solid #fff; font-size: 14px; font-weight: 700;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 20px rgba(0, 0, 0, 0.35); }
+.mk.sign .mk-ico { background: rgba(255, 255, 255, 0.22); }
+.mk.sign .mk-stem { height: calc(22px + var(--lift, 0px)); }
+.mk.sign.sel .mk-head { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45), 0 6px 20px rgba(0, 0, 0, 0.35); }
+/* công trình nằm ngoài màn hình: biển dạt vào mép, bỏ chân, hiện mũi tên chỉ hướng */
+.mk-arr { display: none; font-weight: 700; }
+.mk.awayL .mk-arr.l { display: inline; padding-left: 6px; } .mk.awayR .mk-arr.r { display: inline; }
+.mk.away .mk-stem { display: none; }
 body.touring #markers .mk:not(.sel) { opacity: 0.55; }
 
 /* ---------- thông báo, gợi ý ---------- */
@@ -357,6 +370,7 @@ body.has-lower .hint { display: none; }
   .wx-seg button { height: 38px; padding: 0 9px; }
   .lower { width: calc(100vw - var(--safe) * 2); padding: 12px 14px 12px 20px; }
   .lower h2 { font-size: 30px; } .lower p { font-size: 13.5px; }
+  .mk.sign .mk-head { padding: 2px 10px 2px 3px; gap: 6px; font-size: 13px; }
 }
 @media (max-width: 400px) { .wx-seg button { padding: 0 7px; } }
 @media (max-width: 380px) { .tl-clock .wx-icon { display: none; } .brand p { font-size: 10.5px; } .tl-clock { font-size: 24px; } }

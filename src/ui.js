@@ -188,37 +188,62 @@ export class UI {
   }
 
   // ---------- nhãn nổi ----------
+  // công trình có sản phẩm mang biển màu ghi tên sản phẩm (nhiều sản phẩm thì thêm "+N"), hiện ở mọi khoảng cách để người mới biết chỗ nào bấm vào là dùng được
   buildMarkers(pickables) {
     const layer = $('#markers');
     for (const p of pickables) {
-      const el = document.createElement('div'); el.className = 'mk'; el.style.setProperty('--c', CATS[p.lot.cat].color);
-      el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}"><span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(p.lot.name)}</span></span>`;
+      const ps = productsOf(p.lot), sign = ps.length > 0, label = sign ? ps[0].name + (ps.length > 1 ? ` +${ps.length - 1}` : '') : p.lot.name;
+      const el = document.createElement('div'); el.className = sign ? 'mk sign' : 'mk'; el.style.setProperty('--c', CATS[p.lot.cat].color);   // có class sign ngay để lần đo bề rộng đầu tiên đúng kiểu biển
+      el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}">${sign ? '<span class="mk-arr l">‹</span>' : ''}<span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(label)}</span>${sign ? '<span class="mk-arr r">›</span>' : ''}</span>`;
       const head = el.querySelector('.mk-head');
       head.addEventListener('click', () => this._call('pick', p.lot.id));
       head.addEventListener('pointerenter', () => this._call('hover', p)); head.addEventListener('pointerleave', () => this._call('hover', null));
-      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '' };
+      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '', sign, w: 0, pos: '' };
     }
   }
   // v: Vector3 tạm để chiếu điểm 3D lên màn hình
   updateMarkers(pickables, camera, w, h, sel, hov, labelsOn, v) {
+    // bề rộng biển đo lại khi đổi cỡ cửa sổ (cỡ chữ đổi theo màn hình); đo hết trước khi ghi để trình duyệt chỉ dàn trang một lần
+    if (this._signW !== w) { this._signW = w; for (const p of pickables) if (p._mk.sign) p._mk.w = p.el.querySelector('.mk-head').offsetWidth; }
     for (const p of pickables) { v.copy(p.top).project(camera); p._mk.x = (v.x * 0.5 + 0.5) * w; p._mk.y = (-v.y * 0.5 + 0.5) * h; p._mk.z = v.z; p._mk.d = camera.position.distanceTo(p.top); }
-    // nhãn gần camera được ưu tiên; nhãn xa hơn nếu đè lên thì chỉ còn biểu tượng
-    const order = pickables.slice().sort((a, b) => (b === sel || b === hov) - (a === sel || a === hov) || a._mk.d - b._mk.d), placed = [];
+    // biển xếp trước, rồi nhãn đang chọn hoặc đang rê chuột, rồi nhãn gần camera; nhãn xa hơn nếu đè lên nhãn khác thì chỉ còn biểu tượng, đè lên biển thì ẩn
+    const order = pickables.slice().sort((a, b) => b._mk.sign - a._mk.sign || (b === sel || b === hov) - (a === sel || a === hov) || a._mk.d - b._mk.d), placed = [], signs = [];
+    const hits = (list, r) => list.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
     for (const p of order) {
-      const { x, y, z, d } = p._mk, focus = p === sel || p === hov;
-      // nhãn thường bị cắt ở mép màn hình thì ẩn đi (hoặc chỉ còn biểu tượng) cho gọn; nhãn đang chọn vẫn giữ
-      const off = z > 1 || y > h + 20 || (!labelsOn && !focus) || (focus ? x < -90 || x > w + 90 || y < -40 : y < 64 || x < 21 || x > w - 21);
-      let compact = d > 235 && !focus;
-      if (!off) {
-        let half = compact ? 17 : 22 + p.lot.name.length * 3.7;
-        if (!focus && !compact && (x - half < 4 || x + half > w - 4)) { compact = true; half = 17; }
-        const r = { x0: x - half, x1: x + half, y0: y - 58, y1: y - 22 };
-        if (!focus && placed.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) { compact = true; r.x0 = x - 17; r.x1 = x + 17; }
-        placed.push(r);
+      let { x } = p._mk; const { y, z, d, sign } = p._mk, focus = p === sel || p === hov;
+      let off, compact = false, away = '', dx = 0, lift = 0;
+      if (sign) {
+        // biển: công trình ra ngoài mép trái, phải thì biển dạt vào mép kèm mũi tên chỉ hướng, nhưng chỉ khi chưa chọn công trình nào và biển ở khoảng giữa
+        // màn hình (không chui dưới đồng hồ, thanh thời gian); luôn nằm gọn trong màn hình; chạm biển khác thì nhích lên từng nấc
+        const out = x < 0 || x > w;
+        off = z > 1 || y > h + 20 || y < 64 || (!labelsOn && !focus) || (out && (!!sel || y < 120 || y > h - 140));
+        if (!off) {
+          if (out) { away = x < 0 ? ' away awayL' : ' away awayR'; x = x < 0 ? 0 : w; }
+          const half = (p._mk.w + (away ? 14 : 0)) / 2;
+          dx = Math.min(Math.max(x, half + 8), w - half - 8) - x;
+          const box = () => ({ x0: x + dx - half - 5, x1: x + dx + half + 5, y0: y - 58 - lift, y1: y - 18 - lift });
+          while (lift < 126 && hits(signs, box())) lift += 42;
+          signs.push(box());
+        }
+      } else {
+        // nhãn thường bị cắt ở mép màn hình thì ẩn đi (hoặc chỉ còn biểu tượng) cho gọn; nhãn đang chọn vẫn giữ
+        off = z > 1 || y > h + 20 || (!labelsOn && !focus) || (focus ? x < -90 || x > w + 90 || y < -40 : y < 64 || x < 21 || x > w - 21);
+        compact = d > 235 && !focus;
+        if (!off) {
+          let half = compact ? 17 : 22 + p.lot.name.length * 3.7;
+          if (!focus && !compact && (x - half < 4 || x + half > w - 4)) { compact = true; half = 17; }
+          const r = { x0: x - half, x1: x + half, y0: y - 58, y1: y - 22 };
+          if (!focus && hits(placed, r)) { compact = true; r.x0 = x - 17; r.x1 = x + 17; }
+          if (!focus && hits(signs, { x0: r.x0, x1: r.x1, y0: y - (compact ? 46 : 58), y1: y - 14 })) off = true;
+          else placed.push(r);
+        }
       }
-      const cls = 'mk' + (off ? ' off' : '') + (compact ? ' compact' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
+      const cls = 'mk' + (sign ? ' sign' : '') + away + (off ? ' off' : '') + (compact ? ' compact' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
       if (p._mk.cls !== cls) { p.el.className = cls; p._mk.cls = cls; }
-      if (!off) { p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String(100000 - Math.round(d * 10)); }
+      if (!off) {
+        p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String((sign ? 200000 : 100000) - Math.round(d * 10));
+        const pos = sign ? `${dx.toFixed(1)}|${lift}` : ''; if (p._mk.pos !== pos) { p._mk.pos = pos; p.el.style.setProperty('--dx', dx.toFixed(1) + 'px'); p.el.style.setProperty('--lift', lift + 'px'); }
+      }
     }
   }
 
@@ -278,7 +303,9 @@ export class UI {
     const slot = $('#lt-slot'), prods = p ? productsOf(p.lot) : [], SHOW = 3;
     slot.hidden = !p; slot.className = prods.length ? 'slot has' : 'slot';
     if (prods.length) {
-      slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}Mở ${esc(q.name)}</a>`).join('') +
+      // câu giới thiệu (about): một sản phẩm thì hiện cạnh nút, nhiều sản phẩm thì hiện khi rê chuột lên từng nút
+      slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${q.about && prods.length > 1 ? ` title="${esc(q.about)}"` : ''}${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}Mở ${esc(q.name)}</a>`).join('') +
+        (prods.length === 1 && prods[0].about ? `<span class="what">${esc(prods[0].about)}</span>` : '') +
         (prods.length > SHOW ? `<button type="button" class="slot-more" aria-expanded="false" aria-controls="lt-slot">+${prods.length - SHOW} sản phẩm</button>` : '');
       const more = slot.querySelector('.slot-more');
       if (more) more.addEventListener('click', () => { const open = more.getAttribute('aria-expanded') !== 'true';

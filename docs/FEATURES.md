@@ -20,10 +20,12 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |
 | Dưới đồng hồ | Tên nơi (ví dụ **Hà Nội**) | Mở bảng thời tiết: số liệu chi tiết, dự báo 4 ngày, đổi nơi xem |
 | Cạnh đồng hồ | Nhà, Cài đặt | Về toàn cảnh; chỉnh chất lượng, nhãn, chớp sáng |
-| Góc dưới trái | Thẻ thông tin | Nhóm, số thứ tự, tên, mô tả, các sản phẩm (tối đa 3 nút "Mở …", còn lại trong nút "+N sản phẩm"), nút trước/sau/lại gần/đóng |
+| Góc dưới trái | Thẻ thông tin | Nhóm, số thứ tự, tên, mô tả, các sản phẩm (tối đa 3 nút "Mở …", còn lại trong nút "+N sản phẩm"; có một sản phẩm thì kèm một câu nói sản phẩm là gì), nút trước/sau/lại gần/đóng |
 | Góc dưới phải | Bản đồ nhỏ | Vùng camera đang nhìn, các đảo. Bấm vào bản đồ để bay tới chỗ đó |
 | Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
 | Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |
+
+**Biển tên sản phẩm:** công trình có sản phẩm mang biển màu ghi tên sản phẩm (nhiều sản phẩm thì thêm "+N"), hiện ở mọi khoảng cách, kể cả từ toàn cảnh, để người mới biết chỗ nào bấm vào là dùng được; nhãn của các công trình khác ở xa thì nhỏ và nhạt hơn. Hai biển chạm nhau thì một biển nhích lên. Khi chưa chọn công trình nào, công trình có sản phẩm nằm ngoài mép trái hay phải màn hình thì biển dạt vào mép, kèm mũi tên chỉ hướng; bấm vào là bay tới. Tắt "Hiện nhãn công trình" trong Cài đặt thì biển cũng ẩn.
 
 **Thẻ cư dân:** người xem tự mở một công trình (bấm vào, chọn trong **Các điểm**, phím mũi tên, nút trước sau trên thẻ thông tin, đường dẫn `#mã`) thì thẻ đóng dấu công trình đó, ghi lần ghé đầu, lần gần nhất và số lượt; mỗi lần mở trang, mỗi công trình chỉ tính một lượt. **Phát bản tin** và **Bay qua tất cả** đi qua công trình thì không tính. Lần đầu ghé một công trình có thông báo nhỏ "Đã đóng dấu … vào thẻ cư dân (3/29)". Thẻ có 29 ô dấu theo màu nhóm (rê chuột lên ô để xem giờ ghé), bấm một ô để bay tới công trình đó. Công trình đã ghé có dấu tích trong **Các điểm**; người quay lại thấy dòng "Chào mừng trở lại · bạn đã ghé 3/29 công trình" trên màn chờ. Dữ liệu chỉ nằm trong trình duyệt của người xem, không gửi đi đâu; nút **Xoá lịch sử ghé thăm** (bấm hai lần) xoá hết. Trình duyệt chặn lưu thì dấu chỉ còn tới khi đóng trang, thẻ có ghi rõ.
 
