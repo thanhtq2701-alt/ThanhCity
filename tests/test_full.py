@@ -520,6 +520,22 @@ with sync_playwright() as p:
         pg.evaluate("__city.view(null); __city.state.labels = false"); hidden = pg.evaluate(SIGNS_JS); pg.evaluate("__city.state.labels = true")
         check('D32 đang chọn một công trình thì không biển nào dạt vào mép; tắt nhãn trong Cài đặt thì biển cũng ẩn', near[7] == 0 and not near[5] and len(hidden[3]) == hidden[0] and not errs_of(logs), f'{near} | {hidden}')
         pg.close()
+        # camera xoay chậm khoảng 80 độ quanh toàn cảnh (khung giống ảnh Thanh gửi 18/12): biển ít đổi độ cao (trước khi sửa: 6 lần, bật cái một),
+        # không biển nào nằm dưới khung giao diện (trước khi sửa: 161 lần The Oval nằm dưới hàng nút); đo luôn thời gian xếp nhãn mỗi khung
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1222, 'height': 619}); pg.wait_for_timeout(500); wait_still(pg)
+        orbit = pg.evaluate("""async () => {
+          const rig = __city.rig, ui = __city.ui, s0 = rig.shot(), signs = [...document.querySelectorAll('#markers .mk.sign')], frame = () => new Promise((r) => requestAnimationFrame(r));
+          const boxes = [...document.querySelectorAll('.ui')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0), last = signs.map(() => null);
+          const f = ui.updateMarkers; let ms = 0, calls = 0; ui.updateMarkers = function (...a) { const t = performance.now(); f.apply(this, a); ms += performance.now() - t; calls++; };
+          let lifts = 0, under = 0;
+          for (let i = 0; i <= 240; i++) {
+            rig.apply({ ...s0, az: s0.az + i * 0.006, polar: s0.polar + Math.sin(i / 40) * 0.04 }); await frame(); await frame();
+            signs.forEach((e, k) => { if (e.classList.contains('off')) return; const l = e.style.getPropertyValue('--lift'); if (last[k] !== null && last[k] !== l) lifts++; last[k] = l;
+              const r = e.querySelector('.mk-head').getBoundingClientRect(); if (boxes.some((u) => r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top)) under++; });
+          }
+          ui.updateMarkers = f; rig.apply(s0); return [lifts, under, +(ms / calls).toFixed(3)]; }""")
+        check('D33 camera xoay chậm: biển đổi độ cao tối đa 5 lần, không biển nào nằm dưới khung giao diện', orbit[0] <= 5 and orbit[1] == 0 and not errs_of(logs), f'{orbit[0]} lần đổi độ cao, {orbit[1]} lần dưới khung, xếp nhãn {orbit[2]} ms/khung')
+        pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
