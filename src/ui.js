@@ -188,19 +188,48 @@ export class UI {
   }
 
   // ---------- nhãn nổi ----------
-  // công trình có sản phẩm mang biển màu ghi tên sản phẩm (nhiều sản phẩm thì thêm "+N"), hiện ở mọi khoảng cách để người mới biết chỗ nào bấm vào là dùng được
+  // công trình có sản phẩm mang biển màu ghi tên sản phẩm, hiện ở mọi khoảng cách để người mới biết chỗ nào bấm vào là dùng được.
+  // Nhiều sản phẩm thì biển thành một tập thẻ: ghi tên sản phẩm đầu, phía sau lộ mép thẻ (CSS); rê chuột vào (điện thoại: chạm lần đầu) thì xoè thành
+  // cột thẻ, mỗi thẻ một sản phẩm kèm câu giới thiệu, bấm là mở sản phẩm ở tab mới; khi phát bản tin tới công trình đó thì tự xoè (tourFocus)
   buildMarkers(pickables) {
-    const layer = $('#markers');
+    const layer = $('#markers'); this._stacks = [];
     for (const p of pickables) {
-      const ps = productsOf(p.lot), sign = ps.length > 0, label = sign ? ps[0].name + (ps.length > 1 ? ` +${ps.length - 1}` : '') : p.lot.name;
+      const ps = productsOf(p.lot), sign = ps.length > 0, stack = ps.length > 1, label = sign ? ps[0].name : p.lot.name;
       const el = document.createElement('div'); el.className = sign ? 'mk sign' : 'mk'; el.style.setProperty('--c', CATS[p.lot.cat].color);   // có class sign ngay để lần đo bề rộng đầu tiên đúng kiểu biển
-      el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}">${sign ? '<span class="mk-arr l">‹</span>' : ''}<span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(label)}</span>${sign ? '<span class="mk-arr r">›</span>' : ''}</span>`;
+      el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}">${sign ? '<span class="mk-arr l">‹</span>' : ''}<span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(label)}</span>${sign ? '<span class="mk-arr r">›</span>' : ''}</span>` +
+        (stack ? `<div class="mk-fan" role="group" aria-label="Sản phẩm ở ${esc(p.lot.name)}">${ps.map((q, i) => `<a class="mk-card" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener" style="--i:${i}"><b>${esc(q.name)}</b>${q.about ? `<small>${esc(q.about)}</small>` : ''}</a>`).join('')}</div>` : '');
       const head = el.querySelector('.mk-head');
-      head.addEventListener('click', () => this._call('pick', p.lot.id));
+      p._mk = { x: 0, y: 0, cls: '', sign, stack: stack ? (ps.length > 2 ? 2 : 1) : 0, w: 0, hh: 0, fw: 0, fh: 0, pos: '', lift: 0, open: false, closeT: 0, touch: false };
+      head.addEventListener('pointerdown', (e) => { p._mk.touch = e.pointerType !== 'mouse'; });
+      // tập thẻ trên điện thoại: chạm lần đầu chỉ xoè, chạm biển lần nữa mới chọn công trình như biển thường
+      // chọn công trình thì tập thẻ gập lại: thẻ công trình ở đáy màn hình đã liệt kê đủ sản phẩm
+      head.addEventListener('click', () => { if (stack && p._mk.touch && !p._mk.open) { this._stackOpen(p, true); return; } if (stack) this._stackOpen(p, false); this._call('pick', p.lot.id); });
       head.addEventListener('pointerenter', () => this._call('hover', p)); head.addEventListener('pointerleave', () => this._call('hover', null));
-      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '', sign, w: 0, pos: '', lift: 0 };
+      if (stack) {
+        // rời chuột khỏi cả biển lẫn cột thẻ thì 0,25 giây sau mới gập, đủ để di chuột từ biển sang cột
+        for (const t of [head, el.querySelector('.mk-fan')]) {
+          t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this._stackOpen(p, true); });
+          t.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(p._mk.closeT); p._mk.closeT = setTimeout(() => this._stackOpen(p, false), 250); } });
+        }
+        this._stacks.push(p);
+      }
+      layer.appendChild(el); p.el = el;
+    }
+    // chạm hoặc bấm ra ngoài thì gập mọi tập thẻ đang xoè (gắn một lần)
+    if (!this._stackOut) {
+      this._stackOut = (e) => { for (const p of this._stacks) if (p._mk.open && !p.el.contains(e.target)) this._stackOpen(p, false); };
+      document.addEventListener('pointerdown', this._stackOut, true);
     }
   }
+  // xoè (v = true) hoặc gập một tập thẻ; mỗi lúc chỉ xoè một tập. Người xem đã tự xoè thì tắt dòng hướng dẫn ("Bấm vào biển tên…"): đã biết cách dùng,
+  // và dòng đó ở đáy màn hình có thể che cột thẻ đang xoè xuống
+  _stackOpen(p, v) {
+    clearTimeout(p._mk.closeT);
+    if (v) { this.hint(false); for (const q of this._stacks) if (q !== p && q._mk.open) { clearTimeout(q._mk.closeT); q._mk.open = false; } }
+    p._mk.open = v;
+  }
+  // khi phát bản tin hoặc bay qua tất cả: tới nơi thì tập thẻ của công trình đó tự xoè như dải tên trên truyền hình; null là gập
+  tourFocus(p) { this._tourP = p && productsOf(p.lot).length > 1 ? p : null; }
   // v: Vector3 tạm để chiếu điểm 3D lên màn hình
   updateMarkers(pickables, camera, w, h, sel, hov, labelsOn, v) {
     // bề rộng biển (khi hiện đủ tên) đo lại khi đổi cỡ cửa sổ (cỡ chữ đổi theo màn hình), trên bản sao ẩn vì biển thật có thể đang thu gọn;
@@ -208,13 +237,15 @@ export class UI {
     if (this._signW !== w) {
       this._signW = w; const ps = pickables.filter((p) => p._mk.sign);
       const copies = ps.map((p) => { const c = p.el.cloneNode(true); c.className = 'mk sign'; c.style.visibility = 'hidden'; p.el.parentNode.appendChild(c); return c; });
-      ps.forEach((p, i) => { p._mk.w = copies[i].querySelector('.mk-head').offsetWidth; }); copies.forEach((c) => c.remove());
+      ps.forEach((p, i) => { const hd = copies[i].querySelector('.mk-head'), fan = copies[i].querySelector('.mk-fan'); p._mk.w = hd.offsetWidth; p._mk.hh = hd.offsetHeight;
+        if (fan) { p._mk.fw = fan.offsetWidth; p._mk.fh = fan.offsetHeight; } });   // cột thẻ (tập thẻ): đo luôn để biết xoè lên hay xuống, dịch ngang bao nhiêu
+      copies.forEach((c) => c.remove());
     }
-    // khung giao diện (tên thành phố, hàng nút, đồng hồ, cột công cụ, bản đồ nhỏ, thanh thời gian): biển không nằm dưới chúng. Đo lại khi đổi cỡ cửa sổ
-    // hoặc đổi trạng thái trang, và thêm 0,8 giây sau đó vì các khung này trượt vào chỗ (0,6 giây) lúc mở trang
-    const uiKey = w + 'x' + h + document.body.className, now = performance.now();
+    // khung giao diện (tên thành phố, hàng nút, đồng hồ, cột công cụ, bản đồ nhỏ, thanh thời gian, dòng hướng dẫn, thẻ công trình ở đáy): biển và cột thẻ
+    // không nằm dưới chúng. Đo lại khi đổi cỡ cửa sổ, đổi trạng thái trang hay dòng hướng dẫn hiện, ẩn, và thêm 0,8 giây sau đó vì các khung trượt vào chỗ
+    const uiKey = w + 'x' + h + document.body.className + $('#hint').hidden, now = performance.now();
     if (this._uiKey !== uiKey) { this._uiKey = uiKey; this._uiAt = now; }
-    if (now - this._uiAt < 800 || !this._ui) this._ui = [...document.querySelectorAll('.ui')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, x1: r.right, y0: r.top, y1: r.bottom }));
+    if (now - this._uiAt < 800 || !this._ui) this._ui = [...document.querySelectorAll('.ui, #hint, #lower')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, x1: r.right, y0: r.top, y1: r.bottom }));
     for (const p of pickables) { v.copy(p.top).project(camera); p._mk.x = (v.x * 0.5 + 0.5) * w; p._mk.y = (-v.y * 0.5 + 0.5) * h; p._mk.z = v.z; p._mk.d = camera.position.distanceTo(p.top); }
     // biển xếp trước (biển đang ở thấp trước biển đang được nâng, để biển nào đang đứng yên thì giữ nguyên khi camera xoay), rồi nhãn đang chọn hoặc
     // đang rê chuột, rồi nhãn gần camera; nhãn xa hơn nếu đè lên nhãn khác thì chỉ còn biểu tượng, đè lên biển thì ẩn
@@ -233,7 +264,8 @@ export class UI {
           if (out) { away = x < 0 ? ' away awayL' : ' away awayR'; x = x < 0 ? 0 : w; }
           const half = (p._mk.w + (away ? 14 : 0)) / 2;
           dx = Math.min(Math.max(x, half + 8), w - half - 8) - x;
-          const box = (l, m) => ({ x0: x + dx - half - 5 - m, x1: x + dx + half + 5 + m, y0: y - 58 - l - m, y1: y - 18 - l + m });
+          const ex = p._mk.stack * 5;   // tập thẻ: mép thẻ phía sau lộ lên trên, sang phải 5px mỗi lớp
+          const box = (l, m) => ({ x0: x + dx - half - 5 - m, x1: x + dx + half + 5 + ex + m, y0: y - 58 - ex - l - m, y1: y - 18 - l + m });
           const was = p._mk.lift; let lift = 0;
           while (lift < 126 && hits(signs, box(lift, lift < was ? 16 : 0))) lift += 42;
           p._mk.lift = lift;
@@ -253,11 +285,27 @@ export class UI {
           else placed.push(r);
         }
       }
-      const cls = 'mk' + (sign ? ' sign' : '') + away + (off ? ' off' : '') + (compact ? ' compact' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
+      // tập thẻ đang xoè: thử bốn chỗ đặt cột thẻ theo thứ tự trên biển, dưới chân biển, bên phải, bên trái; chọn chỗ bị che ít nhất (phần ra ngoài
+      // màn hình, phần nằm dưới khung giao diện: khung luôn nằm trên lớp biển nên sẽ che cột), bằng nhau thì giữ chỗ đứng trước. Chỗ đặt (--fl, --ft tính từ
+      // chân biển) và hướng xếp thẻ chỉ đổi khi đang xoè, để lúc gập cột mờ đi tại chỗ chứ không nhảy về chỗ khác
+      const open = !off && p._mk.stack > 0 && (p._mk.open || p === this._tourP);
+      if (open) {
+        const { fw, fh, hh } = p._mk, hx = x + dx, hw = (p._mk.w + (away ? 14 : 0)) / 2, top = y - 22 - p._mk.lift - hh;
+        const cx = Math.min(Math.max(hx - fw / 2, 8), w - 8 - fw), sy = Math.min(Math.max(top + hh / 2 - fh / 2, 8), h - 8 - fh);
+        const cand = [['up', cx, top - 2 - fh], ['down', cx, y + 6], ['right', hx + hw + p._mk.stack * 5 + 4, sy], ['left', hx - hw - 4 - fw, sy]];
+        const lap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+        const cover = ([, l, t]) => fw * fh - lap(l, l + fw, 0, w) * lap(t, t + fh, 0, h) + this._ui.reduce((s, u) => s + lap(l, l + fw, u.x0, u.x1) * lap(t, t + fh, u.y0, u.y1), 0);
+        let best = cand[0], bc = cover(best);
+        for (const c of cand.slice(1)) { const cc = cover(c); if (cc < bc - 1) { best = c; bc = cc; } }   // hơn kém dưới 1px² (sai số làm tròn) coi như bằng
+        p._mk.dir = best[0]; p._mk.fl = best[1] - x; p._mk.ft = best[2] - y;
+      }
+      const cls = 'mk' + (sign ? ' sign' : '') + (p._mk.stack ? ' stack f-' + (p._mk.dir || 'up') + (p._mk.stack > 1 ? ' stack3' : '') : '') + away + (off ? ' off' : '') + (compact ? ' compact' : '') +
+        (open ? ' open' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
       if (p._mk.cls !== cls) { p.el.className = cls; p._mk.cls = cls; }
       if (!off) {
-        p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String((sign ? 200000 : 100000) + (focus ? 50000 : 0) - Math.round(d * 10));
+        p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String((sign ? 200000 : 100000) + (open ? 60000 : focus ? 50000 : 0) - Math.round(d * 10));
         const pos = sign ? `${dx.toFixed(1)}|${p._mk.lift}` : ''; if (p._mk.pos !== pos) { p._mk.pos = pos; p.el.style.setProperty('--dx', dx.toFixed(1) + 'px'); p.el.style.setProperty('--lift', p._mk.lift + 'px'); }
+        if (open) { const fp = `${p._mk.fl.toFixed(1)}|${p._mk.ft.toFixed(1)}`; if (p._mk.fp !== fp) { p._mk.fp = fp; p.el.style.setProperty('--fl', p._mk.fl.toFixed(1) + 'px'); p.el.style.setProperty('--ft', p._mk.ft.toFixed(1) + 'px'); } }
       }
     }
   }
@@ -329,9 +377,9 @@ export class UI {
     } else slot.innerHTML = `${icon('info')}<span><b>Chưa xây.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
     const touring = !!tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
-    document.body.classList.add('has-lower');
+    document.body.classList.add('has-lower'); this._uiKey = '';   // thẻ đổi chiều cao: nhãn nổi đo lại các khung giao diện
   }
-  hidePlace() { $('#lower').hidden = true; document.body.classList.remove('has-lower'); }
+  hidePlace() { $('#lower').hidden = true; document.body.classList.remove('has-lower'); this._uiKey = ''; }
   // thẻ của bản tin: nhãn, tiêu đề, mô tả, và một trong: dự báo các ngày tới, công trình liên quan, ghi chú nội dung mẫu
   showCard(c) {
     const L = $('#lower'), color = c.color || '#3DD6C6';
@@ -345,7 +393,7 @@ export class UI {
     slot.hidden = !slot.childNodes.length;
     const touring = !!c.tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
-    document.body.classList.add('has-lower');
+    document.body.classList.add('has-lower'); this._uiKey = '';   // thẻ đổi chiều cao: nhãn nổi đo lại các khung giao diện
   }
   tourProgress(f) { $('#lt-prog').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
   tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }

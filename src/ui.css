@@ -227,10 +227,33 @@ body.live .mode-tag { color: #FFE1DE; background: rgba(214, 54, 44, 0.28); }
 .mk.sign { transition: opacity 0.18s, visibility 0.18s; }
 .mk.sign.off { opacity: 0; }
 .mk.sign .mk-head { bottom: calc(22px + var(--lift, 0px)); transform: translateX(calc(-50% + var(--dx, 0px))); gap: 8px; padding: 3px 13px 3px 4px; background: var(--c); border: 1.5px solid #fff; font-size: 14px; font-weight: 700;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 20px rgba(0, 0, 0, 0.35); transition: bottom 0.25s ease, padding 0.2s, background 0.2s; }
+  box-shadow: var(--deck,) 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 20px rgba(0, 0, 0, 0.35); transition: bottom 0.25s ease, padding 0.2s, background 0.2s; }
 .mk.sign .mk-ico { background: rgba(255, 255, 255, 0.22); }
 .mk.sign .mk-stem { height: calc(22px + var(--lift, 0px)); transition: height 0.25s ease; }
-.mk.sign.sel .mk-head { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45), 0 6px 20px rgba(0, 0, 0, 0.35); }
+.mk.sign.sel .mk-head { box-shadow: var(--deck,) 0 0 0 4px rgba(255, 255, 255, 0.45), 0 6px 20px rgba(0, 0, 0, 0.35); }
+/* tập thẻ (công trình có từ 2 sản phẩm): phía sau biển lộ 1 mép thẻ (2 sản phẩm) hoặc 2 mép (từ 3), lệch lên phải 5px mỗi lớp như một tập thẻ, viền trắng mảnh
+   như biển; vẽ bằng bóng đổ (--deck chèn vào trước bóng của biển), không thêm phần tử */
+.mk.stack .mk-head { --deck: 5px -5px 0 -1.5px color-mix(in srgb, var(--c) 72%, #0B1628), 5px -5px 0 0 rgba(255, 255, 255, 0.8),; }
+.mk.stack3 .mk-head { --deck: 5px -5px 0 -1.5px color-mix(in srgb, var(--c) 72%, #0B1628), 5px -5px 0 0 rgba(255, 255, 255, 0.8),
+  10px -10px 0 -3px color-mix(in srgb, var(--c) 52%, #0B1628), 10px -10px 0 -1.5px rgba(255, 255, 255, 0.55),; }
+/* tập thẻ đang xoè (.open): cột thẻ, mỗi thẻ một sản phẩm kèm câu giới thiệu, đặt ở chỗ ui.js chọn (--fl, --ft tính từ chân biển): trên biển (.f-up,
+   thẻ gần biển nhất là sản phẩm đầu), dưới chân biển (.f-down), bên phải (.f-right) hay bên trái (.f-left). Các thẻ trượt ra từ phía biển, lần lượt cách
+   nhau 40 ms; gập thì mờ đi cùng lúc. Phần đệm 6px quanh cột giúp di chuột từ biển sang cột */
+.mk-fan { position: absolute; left: var(--fl, 0px); top: var(--ft, 0px); display: flex; flex-direction: column; gap: 6px; padding: 6px; visibility: hidden; pointer-events: none;
+  transition: visibility 0s 0.25s; }
+.mk.f-up .mk-fan { flex-direction: column-reverse; }
+.mk.open .mk-fan { visibility: visible; pointer-events: auto; transition: visibility 0s; }
+.mk-card { display: flex; flex-direction: column; gap: 2px; min-width: 170px; max-width: 240px; padding: 8px 14px 9px 12px; border-radius: 12px; background: rgba(9, 19, 35, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-left: 3px solid var(--c); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); color: #fff; text-decoration: none; white-space: normal;
+  opacity: 0; transform: translateY(8px) scale(0.96); transition: opacity 0.22s ease, transform 0.22s cubic-bezier(.2, .8, .2, 1), background 0.15s; }
+.mk.f-down .mk-card { transform: translateY(-8px) scale(0.96); }
+.mk.f-right .mk-card { transform: translateX(-8px) scale(0.96); }
+.mk.f-left .mk-card { transform: translateX(8px) scale(0.96); }
+.mk.open .mk-card { opacity: 1; transform: none; transition-delay: calc(var(--i) * 40ms), calc(var(--i) * 40ms), 0s; }
+.mk-card b { font-size: 14px; font-weight: 700; }
+.mk-card small { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
+.mk-card:hover, .mk-card:focus-visible { background: color-mix(in srgb, var(--c) 32%, rgb(9, 19, 35)); }
+.mk-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* công trình nằm ngoài màn hình: biển dạt vào mép, bỏ chân, hiện mũi tên chỉ hướng */
 .mk-arr { display: none; font-weight: 700; }
 .mk.awayL .mk-arr.l { display: inline; padding-left: 6px; } .mk.awayR .mk-arr.r { display: inline; }
@@ -374,9 +397,11 @@ body.has-lower .hint { display: none; }
   .lower { width: calc(100vw - var(--safe) * 2); padding: 12px 14px 12px 20px; }
   .lower h2 { font-size: 30px; } .lower p { font-size: 13.5px; }
   .mk.sign .mk-head { padding: 2px 10px 2px 3px; gap: 6px; font-size: 13px; }
+  .mk-card { min-width: 150px; max-width: 210px; padding: 7px 12px 8px 10px; } .mk-card b { font-size: 13px; }
 }
 @media (max-width: 400px) { .wx-seg button { padding: 0 7px; } }
 @media (max-width: 380px) { .tl-clock .wx-icon { display: none; } .brand p { font-size: 10.5px; } .tl-clock { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
+  .mk.open .mk-card { transition-delay: 0s; }
 }

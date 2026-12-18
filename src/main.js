@@ -226,8 +226,9 @@ async function start() {
   }
   function card(c) { state.selected = null; placeRing(selRing, null); ui.markListSelected(null); setHash(null); ui.showCard({ ...c, tour: true }); }
   function goStep(i) {
-    tour.i = i; tour.t = 0; tour.phase = 'fly'; tour.paused = false; rig.orbit = 0; ui.tourProgress(0); ui.tourPaused(false);
-    const st = tour.steps[i], hold = () => { tour.phase = 'hold'; }, nItems = NEWS.items.length;
+    tour.i = i; tour.t = 0; tour.phase = 'fly'; tour.paused = false; rig.orbit = 0; ui.tourProgress(0); ui.tourPaused(false); ui.tourFocus(null);
+    // tới nơi thì tập thẻ (công trình có nhiều sản phẩm) tự xoè như dải tên trên truyền hình; sang bước khác thì gập lại (dòng trên)
+    const st = tour.steps[i], hold = () => { tour.phase = 'hold'; ui.tourFocus(state.selected); }, nItems = NEWS.items.length;
     if (st.kind === 'open') {
       // bản tin đăng Chủ nhật, còn mới trong 7 ngày kể từ ngày ghi trong date
       const age = (Date.parse(todayKey()) - Date.parse(NEWS.date)) / 86400000, isCurrent = age >= 0 && age < 7, dateText = `${WEEK_LONG[newsDate.wd]}, ${pad2(newsDate.d)}/${pad2(newsDate.m)}/${newsDate.y}`;
@@ -261,7 +262,7 @@ async function start() {
     }
   }
   function stopTour(finished) {
-    if (!tour.on) return; tour.on = false; rig.orbit = 0; ui.tourButton(false);
+    if (!tour.on) return; tour.on = false; rig.orbit = 0; ui.tourButton(false); ui.tourFocus(null);
     const sel = state.selected && tour.steps[tour.i] && tour.steps[tour.i].kind === 'place' ? state.selected : null;
     if (finished || !sel) { clearSelection(false); if (finished) ui.toast(tour.kind === 'news' ? 'Đã hết bản tin' : 'Đã bay qua tất cả công trình'); }
     else ui.showPlace(sel, { index: tourIndex(sel), total: TOUR.length });

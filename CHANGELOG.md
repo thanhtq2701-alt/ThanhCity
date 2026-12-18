@@ -6,6 +6,9 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thêm
 
+- **Tập thẻ** cho công trình có từ hai sản phẩm, thay cho chữ "+N" trên biển: biển ghi tên sản phẩm đầu, phía sau lộ mép thẻ; rê chuột vào (điện thoại: chạm lần đầu) thì xoè thành cột thẻ, mỗi thẻ một sản phẩm kèm câu giới thiệu, bấm là mở sản phẩm ở thẻ mới. Cột tự chọn chỗ (trên, dưới, phải, trái biển) để không bị khung giao diện che. Phát bản tin hay bay qua tất cả tới công trình đó thì tập thẻ tự xoè như dải tên trên truyền hình. Hiện chưa công trình nào có từ hai sản phẩm, nên trên trang chưa thấy; các bài test dùng sản phẩm mẫu gắn tạm.
+- `tests/test_full.py`: 5 bài kiểm tập thẻ (đứng yên; rê chuột xoè đủ thẻ, đúng link, không bị che; rời chuột thì gập; phát bản tin tự xoè; điện thoại chạm hai lần). Tổng 158 bài.
+
 - **Biển tên sản phẩm:** công trình có sản phẩm mang biển màu ghi tên sản phẩm, hiện ngay từ toàn cảnh, để người mới biết chỗ nào bấm vào là dùng được (trước đây từ toàn cảnh mọi nhãn chỉ còn biểu tượng như nhau). Hai biển chạm nhau thì một biển nhích lên; công trình có sản phẩm nằm ngoài mép màn hình thì biển dạt vào mép kèm mũi tên; nhãn ở xa của các công trình khác nhỏ và nhạt hơn. Dòng hướng dẫn lúc vào thành phố nhắc "Bấm vào biển tên để dùng thử".
 - Câu giới thiệu sản phẩm: trường `about` (tùy chọn, tối đa 60 ký tự) cho mỗi sản phẩm trong `src/lots.js`, hiện cạnh nút "Mở …" trên thẻ công trình; build báo lỗi nếu câu sai dạng. Đã viết cho cả 5 sản phẩm.
 - `tests/test_full.py`: 4 bài kiểm biển tên sản phẩm (toàn cảnh máy tính và điện thoại: đủ biển, hiện tên, không đè nhau, nằm trong màn hình; câu giới thiệu trên thẻ; chọn công trình thì không biển nào dạt vào mép, tắt nhãn thì biển ẩn). Tổng 151 bài.

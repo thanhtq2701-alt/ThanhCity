@@ -535,6 +535,49 @@ with sync_playwright() as p:
           }
           ui.updateMarkers = f; rig.apply(s0); return [lifts, under, +(ms / calls).toFixed(3)]; }""")
         check('D33 camera xoay chậm: biển đổi độ cao tối đa 5 lần, không biển nào nằm dưới khung giao diện', orbit[0] <= 5 and orbit[1] == 0 and not errs_of(logs), f'{orbit[0]} lần đổi độ cao, {orbit[1]} lần dưới khung, xếp nhãn {orbit[2]} ms/khung')
+        # tập thẻ (công trình có nhiều sản phẩm): hiện chưa công trình nào có, nên gắn tạm 3 sản phẩm mẫu vào Quảng trường ngay trong trang thử rồi dựng lại biển
+        STACK = """(n) => { const p = __city.byId.get('quang-truong'), real = p.lot.products[0];
+          p.lot.products = [real, { name: 'Mẫu A', url: 'https://example.com/a', about: 'Câu giới thiệu mẫu A' }, { name: 'Mẫu B', url: 'https://example.com/b' }].slice(0, n);
+          document.getElementById('markers').replaceChildren(); __city.ui._signW = null; __city.ui.buildMarkers(__city.pickables); return real.url; }"""
+        # trạng thái tập thẻ: lớp, tên trên biển, cột thẻ hiện hay ẩn, link từng thẻ, thẻ nằm trong màn hình, số thẻ bị khung giao diện che,
+        # thẻ gần biển nhất là thẻ đầu (khi cột xoè lên hoặc xuống; xoè sang ngang thì thẻ đầu ở trên cùng)
+        FAN = """() => { const e = document.querySelector('.mk.stack'), hd = e.querySelector('.mk-head').getBoundingClientRect(), mid = (r) => (r.top + r.bottom) / 2;
+          const boxes = [...document.querySelectorAll('.ui, #hint, #lower')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+          const cards = [...e.querySelectorAll('.mk-card')].map((c) => ({ c, r: c.getBoundingClientRect() }));
+          return { cls: e.className, head: e.querySelector('.mk-head').textContent, vis: getComputedStyle(e.querySelector('.mk-fan')).visibility, n: cards.length,
+            links: cards.map(({ c }) => [c.getAttribute('href'), c.target, c.rel]), op: cards.map(({ c }) => getComputedStyle(c).opacity),
+            inside: cards.every(({ r }) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight),
+            covered: cards.filter(({ r }) => boxes.some((u) => r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top)).length,
+            nearFirst: /f-(left|right)/.test(e.className) || (cards.length > 1 && Math.abs(mid(cards[0].r) - mid(hd)) < Math.abs(mid(cards[1].r) - mid(hd))), sel: __city.state.selected && __city.state.selected.lot.id }; }"""
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1222, 'height': 619}); pg.wait_for_timeout(500); wait_still(pg)
+        real = pg.evaluate(STACK, 3); pg.wait_for_timeout(400); rest = pg.evaluate(FAN)
+        check('D34 tập thẻ lúc đứng yên: biển ghi tên sản phẩm đầu, không có chữ "+", có hai lớp mép thẻ phía sau (3 sản phẩm), cột thẻ ẩn',
+              rest['head'].strip('‹›') == 'Cờ Chill' and '+' not in rest['head'] and 'stack3' in rest['cls'] and rest['vis'] == 'hidden', str(rest))
+        pg.hover('.mk.stack .mk-head'); pg.wait_for_timeout(500); op = pg.evaluate(FAN)
+        want = [[real, '_blank', 'noopener'], ['https://example.com/a', '_blank', 'noopener'], ['https://example.com/b', '_blank', 'noopener']]
+        check('D35 rê chuột vào tập thẻ: xoè đủ 3 thẻ đúng link, mở tab mới, hiện rõ, nằm trong màn hình, không bị khung giao diện che, thẻ gần biển nhất là sản phẩm đầu',
+              'open' in op['cls'] and op['vis'] == 'visible' and op['links'] == want and op['op'] == ['1', '1', '1'] and op['inside'] and op['covered'] == 0 and op['nearFirst'], str(op))
+        pg.hover('.mk.stack .mk-card:last-child'); pg.wait_for_timeout(500); still = pg.evaluate(FAN)
+        pg.mouse.move(600, 600); settle(pg, "getComputedStyle(document.querySelector('.mk.stack .mk-fan')).visibility === 'hidden'", 5000); gone = pg.evaluate(FAN)   # gập sau 0,25 giây, ẩn hẳn sau 0,25 giây nữa; máy bận thì chờ thêm
+        check('D35b di chuột từ biển sang thẻ thì cột vẫn mở; rời cả hai thì cột gập', 'open' in still['cls'] and 'open' not in gone['cls'] and gone['vis'] == 'hidden', f"{still['cls']} | {gone['cls']} {gone['vis']}")
+        # bay qua tất cả: tới Quảng trường thì tập thẻ tự xoè như dải tên trên truyền hình, đang bay hoặc sang bước sau thì gập
+        tid = pg.evaluate("(() => { __city.startTour('city'); return __city.tour.steps.findIndex((s) => s.id === 'quang-truong'); })()")
+        pg.evaluate(f"__city.goStep({tid})"); pg.wait_for_timeout(150); fly = pg.evaluate(FAN)
+        wait_still(pg); pg.wait_for_timeout(500); hold = pg.evaluate(FAN)
+        pg.evaluate(f"__city.goStep({tid + 1})"); pg.wait_for_timeout(150); nxt = pg.evaluate(FAN); pg.evaluate("__city.stopTour()")
+        check('D36 bay qua tất cả: tới Quảng trường thì tập thẻ tự xoè (nằm trong màn hình, không bị thẻ công trình hay khung giao diện che); đang bay hoặc sang bước sau thì gập',
+              'open' not in fly['cls'] and 'open' in hold['cls'] and hold['inside'] and hold['covered'] == 0 and 'open' not in nxt['cls'] and not errs_of(logs), f"{fly['cls']} | {hold} | {nxt['cls']}")
+        pg.close()
+        # điện thoại: chạm lần đầu chỉ xoè, chạm ra ngoài thì gập, chạm biển khi đang xoè thì chọn công trình và gập
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True); pg.wait_for_timeout(500); wait_still(pg)
+        pg.evaluate(STACK, 3); pg.wait_for_timeout(400)
+        pg.tap('.mk.stack .mk-head'); pg.wait_for_timeout(500); t1 = pg.evaluate(FAN)
+        pg.tap('#brand'); pg.wait_for_timeout(500); t2 = pg.evaluate(FAN)
+        pg.tap('.mk.stack .mk-head'); pg.wait_for_timeout(500); t3 = pg.evaluate(FAN)
+        pg.tap('.mk.stack .mk-head'); pg.wait_for_timeout(500); t4 = pg.evaluate(FAN)
+        check('D37 điện thoại: chạm lần đầu xoè (chưa chọn công trình, thẻ nằm trong màn hình, không bị che), chạm ra ngoài thì gập, chạm biển khi đang xoè thì chọn Quảng trường và gập',
+              'open' in t1['cls'] and t1['sel'] is None and t1['inside'] and t1['covered'] == 0 and 'open' not in t2['cls'] and 'open' in t3['cls'] and t4['sel'] == 'quang-truong' and 'open' not in t4['cls'] and not errs_of(logs),
+              f"{t1} | {t2['cls']} | {t3['cls']} | {t4['cls']} {t4['sel']}")
         pg.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
