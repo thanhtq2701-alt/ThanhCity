@@ -198,32 +198,47 @@ export class UI {
       const head = el.querySelector('.mk-head');
       head.addEventListener('click', () => this._call('pick', p.lot.id));
       head.addEventListener('pointerenter', () => this._call('hover', p)); head.addEventListener('pointerleave', () => this._call('hover', null));
-      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '', sign, w: 0, pos: '' };
+      layer.appendChild(el); p.el = el; p._mk = { x: 0, y: 0, cls: '', sign, w: 0, pos: '', lift: 0 };
     }
   }
   // v: Vector3 tạm để chiếu điểm 3D lên màn hình
   updateMarkers(pickables, camera, w, h, sel, hov, labelsOn, v) {
-    // bề rộng biển đo lại khi đổi cỡ cửa sổ (cỡ chữ đổi theo màn hình); đo hết trước khi ghi để trình duyệt chỉ dàn trang một lần
-    if (this._signW !== w) { this._signW = w; for (const p of pickables) if (p._mk.sign) p._mk.w = p.el.querySelector('.mk-head').offsetWidth; }
+    // bề rộng biển (khi hiện đủ tên) đo lại khi đổi cỡ cửa sổ (cỡ chữ đổi theo màn hình), trên bản sao ẩn vì biển thật có thể đang thu gọn;
+    // gắn hết bản sao rồi mới đo để trình duyệt chỉ dàn trang một lần
+    if (this._signW !== w) {
+      this._signW = w; const ps = pickables.filter((p) => p._mk.sign);
+      const copies = ps.map((p) => { const c = p.el.cloneNode(true); c.className = 'mk sign'; c.style.visibility = 'hidden'; p.el.parentNode.appendChild(c); return c; });
+      ps.forEach((p, i) => { p._mk.w = copies[i].querySelector('.mk-head').offsetWidth; }); copies.forEach((c) => c.remove());
+    }
+    // khung giao diện (tên thành phố, hàng nút, đồng hồ, cột công cụ, bản đồ nhỏ, thanh thời gian): biển không nằm dưới chúng. Đo lại khi đổi cỡ cửa sổ
+    // hoặc đổi trạng thái trang, và thêm 0,8 giây sau đó vì các khung này trượt vào chỗ (0,6 giây) lúc mở trang
+    const uiKey = w + 'x' + h + document.body.className, now = performance.now();
+    if (this._uiKey !== uiKey) { this._uiKey = uiKey; this._uiAt = now; }
+    if (now - this._uiAt < 800 || !this._ui) this._ui = [...document.querySelectorAll('.ui')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, x1: r.right, y0: r.top, y1: r.bottom }));
     for (const p of pickables) { v.copy(p.top).project(camera); p._mk.x = (v.x * 0.5 + 0.5) * w; p._mk.y = (-v.y * 0.5 + 0.5) * h; p._mk.z = v.z; p._mk.d = camera.position.distanceTo(p.top); }
-    // biển xếp trước, rồi nhãn đang chọn hoặc đang rê chuột, rồi nhãn gần camera; nhãn xa hơn nếu đè lên nhãn khác thì chỉ còn biểu tượng, đè lên biển thì ẩn
-    const order = pickables.slice().sort((a, b) => b._mk.sign - a._mk.sign || (b === sel || b === hov) - (a === sel || a === hov) || a._mk.d - b._mk.d), placed = [], signs = [];
+    // biển xếp trước (biển đang ở thấp trước biển đang được nâng, để biển nào đang đứng yên thì giữ nguyên khi camera xoay), rồi nhãn đang chọn hoặc
+    // đang rê chuột, rồi nhãn gần camera; nhãn xa hơn nếu đè lên nhãn khác thì chỉ còn biểu tượng, đè lên biển thì ẩn
+    const order = pickables.slice().sort((a, b) => b._mk.sign - a._mk.sign || (b === sel || b === hov) - (a === sel || a === hov) || a._mk.lift - b._mk.lift || a._mk.d - b._mk.d), placed = [], signs = [];
     const hits = (list, r) => list.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
     for (const p of order) {
       let { x } = p._mk; const { y, z, d, sign } = p._mk, focus = p === sel || p === hov;
-      let off, compact = false, away = '', dx = 0, lift = 0;
+      let off, compact = false, away = '', dx = 0;
       if (sign) {
         // biển: công trình ra ngoài mép trái, phải thì biển dạt vào mép kèm mũi tên chỉ hướng, nhưng chỉ khi chưa chọn công trình nào và biển ở khoảng giữa
-        // màn hình (không chui dưới đồng hồ, thanh thời gian); luôn nằm gọn trong màn hình; chạm biển khác thì nhích lên từng nấc
+        // màn hình (không chui dưới đồng hồ, thanh thời gian); luôn nằm gọn trong màn hình. Chạm biển khác thì nâng lên từng nấc 42px (tối đa 126);
+        // đã nâng thì chỉ hạ khi nấc thấp hơn trống hẳn (cách biển khác 16px), để biển không lên xuống liên tục ở chỗ hai biển vừa chạm; CSS cho biển trượt
         const out = x < 0 || x > w;
         off = z > 1 || y > h + 20 || y < 64 || (!labelsOn && !focus) || (out && (!!sel || y < 120 || y > h - 140));
         if (!off) {
           if (out) { away = x < 0 ? ' away awayL' : ' away awayR'; x = x < 0 ? 0 : w; }
           const half = (p._mk.w + (away ? 14 : 0)) / 2;
           dx = Math.min(Math.max(x, half + 8), w - half - 8) - x;
-          const box = () => ({ x0: x + dx - half - 5, x1: x + dx + half + 5, y0: y - 58 - lift, y1: y - 18 - lift });
-          while (lift < 126 && hits(signs, box())) lift += 42;
-          signs.push(box());
+          const box = (l, m) => ({ x0: x + dx - half - 5 - m, x1: x + dx + half + 5 + m, y0: y - 58 - l - m, y1: y - 18 - l + m });
+          const was = p._mk.lift; let lift = 0;
+          while (lift < 126 && hits(signs, box(lift, lift < was ? 16 : 0))) lift += 42;
+          p._mk.lift = lift;
+          // không nằm dưới khung giao diện (tên thành phố, hàng nút, đồng hồ…): ẩn, mờ dần
+          if (hits(this._ui, box(lift, 0))) off = true; else signs.push(box(lift, 0));
         }
       } else {
         // nhãn thường bị cắt ở mép màn hình thì ẩn đi (hoặc chỉ còn biểu tượng) cho gọn; nhãn đang chọn vẫn giữ
@@ -241,8 +256,8 @@ export class UI {
       const cls = 'mk' + (sign ? ' sign' : '') + away + (off ? ' off' : '') + (compact ? ' compact' : '') + (p === sel ? ' sel' : '') + (p === hov ? ' hot' : '');
       if (p._mk.cls !== cls) { p.el.className = cls; p._mk.cls = cls; }
       if (!off) {
-        p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String((sign ? 200000 : 100000) - Math.round(d * 10));
-        const pos = sign ? `${dx.toFixed(1)}|${lift}` : ''; if (p._mk.pos !== pos) { p._mk.pos = pos; p.el.style.setProperty('--dx', dx.toFixed(1) + 'px'); p.el.style.setProperty('--lift', lift + 'px'); }
+        p.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; p.el.style.zIndex = String((sign ? 200000 : 100000) + (focus ? 50000 : 0) - Math.round(d * 10));
+        const pos = sign ? `${dx.toFixed(1)}|${p._mk.lift}` : ''; if (p._mk.pos !== pos) { p._mk.pos = pos; p.el.style.setProperty('--dx', dx.toFixed(1) + 'px'); p.el.style.setProperty('--lift', p._mk.lift + 'px'); }
       }
     }
   }

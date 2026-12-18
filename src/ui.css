@@ -222,11 +222,14 @@ body.live .mode-tag { color: #FFE1DE; background: rgba(214, 54, 44, 0.28); }
 .mk.off { visibility: hidden; }
 /* nhãn ở xa (chỉ còn biểu tượng) nhỏ và nhạt hơn một chút, để biển tên sản phẩm nổi lên */
 .mk.compact:not(.sel):not(.hot) .mk-head { transform: translateX(-50%) scale(0.8); transform-origin: 50% 100%; opacity: 0.78; }
-/* biển tên sản phẩm: công trình có sản phẩm luôn hiện tên sản phẩm; --dx dịch ngang cho biển nằm gọn trong màn hình, --lift nhích lên khi chạm biển khác */
+/* biển tên sản phẩm: công trình có sản phẩm luôn hiện tên sản phẩm; --dx dịch ngang cho biển nằm gọn trong màn hình, --lift nâng lên khi chạm biển khác.
+   Nâng, hạ trượt 0,25 giây; ẩn, hiện mờ dần, để biển không bật cái một khi camera xoay */
+.mk.sign { transition: opacity 0.18s, visibility 0.18s; }
+.mk.sign.off { opacity: 0; }
 .mk.sign .mk-head { bottom: calc(22px + var(--lift, 0px)); transform: translateX(calc(-50% + var(--dx, 0px))); gap: 8px; padding: 3px 13px 3px 4px; background: var(--c); border: 1.5px solid #fff; font-size: 14px; font-weight: 700;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 20px rgba(0, 0, 0, 0.35); }
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 20px rgba(0, 0, 0, 0.35); transition: bottom 0.25s ease, padding 0.2s, background 0.2s; }
 .mk.sign .mk-ico { background: rgba(255, 255, 255, 0.22); }
-.mk.sign .mk-stem { height: calc(22px + var(--lift, 0px)); }
+.mk.sign .mk-stem { height: calc(22px + var(--lift, 0px)); transition: height 0.25s ease; }
 .mk.sign.sel .mk-head { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45), 0 6px 20px rgba(0, 0, 0, 0.35); }
 /* công trình nằm ngoài màn hình: biển dạt vào mép, bỏ chân, hiện mũi tên chỉ hướng */
 .mk-arr { display: none; font-weight: 700; }
