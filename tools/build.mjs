@@ -3,7 +3,7 @@
 // Mọi đường dẫn đọc/ghi file bên dưới tính từ thư mục gốc (nơi npm chạy), không phải từ tools/.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
-import { LOTS } from '../src/lots.js';
+import { LOTS, productsOf } from '../src/lots.js';
 import { ABOUT } from '../src/about.js';
 
 // 0) bản tin hằng ngày: kiểm tra news/today.json thật kỹ; sai ở đâu thì dừng build và báo đúng chỗ đó
@@ -77,7 +77,18 @@ const logo = tpl.match(/<div class="logo" aria-hidden="true">\s*(<svg\b[\s\S]*?<
 if (!logo) throw new Error('logo');
 const favicon = 'data:image/svg+xml,' + encodeURIComponent(logo[1].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/>\s+</g, '><'));
 
+// 4b) mô tả cho Google và ảnh xem trước (đọc HTML gốc, trước khi JavaScript chạy): hai thẻ giống nhau, tối đa 160 ký tự,
+//     nhắc đủ tên mọi sản phẩm trong src/lots.js; thêm sản phẩm mà quên sửa câu thì build dừng
+const desc = tpl.match(/<meta name="description" content="([^"]*)">/), ogDesc = tpl.match(/<meta property="og:description" content="([^"]*)">/);
+if (!desc || !ogDesc || desc[1] !== ogDesc[1]) throw new Error('src/index.template.html: thẻ description và og:description phải có và giống hệt nhau');
+if (desc[1].length > 160) throw new Error(`src/index.template.html: mô tả dài ${desc[1].length} ký tự, tối đa 160`);
+const missing = LOTS.flatMap(productsOf).map((q) => q.name).filter((n) => !desc[1].includes(n));
+if (missing.length) throw new Error(`src/index.template.html: mô tả chưa nhắc tới sản phẩm ${missing.join(', ')}`);
+
+// số trong HTML gốc lấy từ src/lots.js, cùng cách đếm với main.js (setStats): số công trình, tổng số sản phẩm
 const html = tpl
+  .replaceAll('/*LOTS*/', () => String(LOTS.length))
+  .replace('/*PRODUCTS*/', () => String(LOTS.reduce((n, l) => n + productsOf(l).length, 0)))
   .replace('/*FAVICON*/', () => favicon)
   .replace('/*FONTS*/', () => fonts)
   .replace('/*CSS*/', () => readFileSync('src/ui.css', 'utf8'))
