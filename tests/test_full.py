@@ -89,6 +89,13 @@ with sync_playwright() as p:
         sb = pg.evaluate("[!document.getElementById('loading').classList.contains('done'), document.getElementById('sb-go').disabled, document.activeElement && document.activeElement.id, document.querySelectorAll('#sb-list .sb-seg').length, document.getElementById('sb-name').textContent.trim() !== '', document.body.classList.contains('intro')]")
         nprod = pg.evaluate("+document.getElementById('stat-linked').textContent")
         check('A0 màn chờ: còn hiện sau khi tải, nút LÊN SÓNG sáng và được chọn sẵn, đủ sản phẩm, có tên người dẫn, chưa chạy mở đầu', sb == [True, False, 'sb-go', nprod, True, False], f'{sb} / {nprod} sản phẩm')
+        # HTML gốc (Google, ảnh xem trước Zalo/Messenger đọc phần này, trước khi JavaScript chạy): số khớp với trang đang chạy, mô tả nhắc đủ sản phẩm
+        raw = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8')
+        rh = pg.evaluate("""(raw) => { const d = new DOMParser().parseFromString(raw, 'text/html'), ids = ['stat-total', 'stat-linked', 'places-count'];
+          const desc = d.querySelector('meta[name="description"]').content, og = d.querySelector('meta[property="og:description"]').content;
+          const names = __city.pickables.flatMap((p) => (p.lot.products || []).map((q) => q.name));
+          return [ids.filter((i) => d.getElementById(i).textContent !== document.getElementById(i).textContent), desc === og, desc.length, names.filter((n) => !desc.includes(n))]; }""", raw)
+        check('A0b HTML gốc: số công trình, số sản phẩm khớp trang đang chạy; mô tả giống thẻ og, tối đa 160 ký tự, nhắc đủ sản phẩm', rh[0] == [] and rh[1] and rh[2] <= 160 and rh[3] == [], str(rh))
         pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
         check('A1 nhấn Enter ở LÊN SÓNG: màn chờ tắt, đoạn mở đầu chạy', pg.evaluate("document.getElementById('loading').classList.contains('done') && !document.getElementById('intro').hidden && document.body.classList.contains('intro')"))
         pg.evaluate("(() => { const i = document.getElementById('intro'); if (!i.hidden) document.getElementById('intro-skip').click(); })()")   # nút đang chạy hiệu ứng nên bấm bằng mã
