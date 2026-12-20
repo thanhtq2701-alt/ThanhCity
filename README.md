@@ -12,7 +12,7 @@ A living 3D city where every building is a product I build.
 
 ## What is this
 
-Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building can hold several real products, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open a product I have built: Cờ Chill, Science Lab, Quote Sim, Dual Face and The Oval. The other 24 are still empty.
+Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building can hold several real products, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open products I have built: Cờ Chill, Science Lab and Combina (both at the school), Quote Sim, Dual Face and The Oval. The other 24 are still empty.
 
 ## Highlights
 
