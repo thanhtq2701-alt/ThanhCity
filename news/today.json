@@ -1,24 +1,70 @@
 {
-  "date": "2026-11-30",
-  "sample": true,
+  "date": "2026-12-20",
+  "sample": false,
   "items": [
     {
-      "title": "Đây là bản tin mẫu",
-      "detail": "Sửa file news/today.json để thay bằng những việc bạn làm được hôm nay. Xong thì đổi \"sample\" thành false.",
+      "title": "Thanh's City: biển tên sản phẩm và tập thẻ",
+      "detail": "Công trình có sản phẩm mang biển tên thấy ngay từ toàn cảnh, kèm câu giới thiệu; biển không còn nhảy khi xoay camera. Công trình có nhiều sản phẩm hiện thành tập thẻ, rê chuột vào là xoè ra.",
+      "place": "toa-thi-chinh",
+      "tag": "Thanh's City"
+    },
+    {
+      "title": "Cờ Chill: hồ sơ riêng tư sẵn, thêm 30 bài luyện",
+      "detail": "Tài khoản mới để hồ sơ riêng tư sẵn. Trang quyền riêng tư ghi rõ cách liên hệ, độ tuổi và cách xoá tài khoản. Nút Bắt đầu chơi mở thẳng bài mẫu. Thêm 30 bài luyện nhiều nước, mở 5 bài mỗi ngày.",
       "place": "quang-truong",
-      "tag": "Hướng dẫn"
+      "tag": "Cờ Chill"
     },
     {
-      "title": "Mỗi tin có thể gắn với một công trình",
-      "detail": "Ghi mã công trình vào trường place, ví dụ \"khu-lam-viec\". Khi phát bản tin, camera sẽ bay tới công trình đó.",
+      "title": "Dual Face: nhạc riêng từng màn, gió dịu hơn",
+      "detail": "Mỗi màn có nhạc riêng, cảnh nền tràn ra màn hình rộng. Núi lửa có mũi tên báo trước cầu lửa, Hỗn loạn đếm ngược trước khi đảo trọng lực. Bảng xếp hạng chỉ nhận điểm từ vòng chơi thật.",
+      "place": "khu-vui-choi",
+      "tag": "Dual Face"
+    },
+    {
+      "title": "Science Lab: tên mới, soát lại cả 81 bài",
+      "detail": "Khoa học 12 đổi tên thành Science Lab. Kiến thức của cả 81 bài mô phỏng được soát lại, sửa các chỗ chưa đúng; bài nào cũng có câu hỏi Dự đoán trước.",
+      "place": "truong-hoc",
+      "tag": "Science Lab"
+    },
+    {
+      "title": "The Oval: Fleet Council có hiệp ước và trạm riêng",
+      "detail": "Công trình lên được cấp 4, hai thế giới ký được hiệp ước thương mại, mỗi phi công giữ một trạm riêng, thêm 8 tình huống. Danh hiệu đạt ở chế độ chơi đơn dùng được trong Fleet Council.",
+      "place": "cong-vien-giai-tri",
+      "tag": "The Oval"
+    },
+    {
+      "title": "Quote Sim: từ chối báo giá phải có lý do",
+      "detail": "Quản lý phải ghi lý do khi từ chối báo giá. Báo giá bị từ chối hoặc đã duyệt vẫn sửa lại được. Không báo giá nào tới tay khách chỉ qua một người.",
       "place": "khu-lam-viec",
-      "tag": "Hướng dẫn"
+      "tag": "Quote Sim"
     },
     {
-      "title": "Đẩy lên GitHub là xong",
-      "detail": "Render tự build lại trang. Nếu file viết sai, lệnh build sẽ báo rõ dòng nào sai và không đưa bản lỗi lên.",
-      "place": "ga-tau",
-      "tag": "Hướng dẫn"
+      "title": "Dự án mới: Combina, toán tổ hợp chơi được",
+      "detail": "Bốc sỏi, Nim, Chomp, bảng thắng thua và câu đố tô màu; máy chỉ ra nước sai đầu tiên của bạn. Có 7 bài, tiếng Việt và tiếng Anh. Sắp lên mạng.",
+      "place": "truong-hoc",
+      "tag": "Dự án mới"
+    },
+    {
+      "title": "Thi cuối kì Toán và Văn",
+      "detail": "Thứ Sáu 18/12, trên lớp thi cuối kì hai môn Toán và Văn.",
+      "place": "truong-hoc",
+      "tag": "Học tập"
+    },
+    {
+      "title": "Nhận tin trượt Tufts University",
+      "place": "dai-hoc",
+      "tag": "Du học"
+    },
+    {
+      "title": "Thi Aptitude Test của HKU",
+      "place": "dai-hoc",
+      "tag": "Du học"
+    },
+    {
+      "title": "Tuần sau: Cờ Chill mở thêm 35 bài luyện",
+      "detail": "Từ 22/12 mỗi ngày mở 5 bài luyện nhiều nước, tới 28/12; lô tiếp theo bắt đầu từ 29/12.",
+      "place": "quang-truong",
+      "tag": "Tuần sau"
     }
   ]
 }
