@@ -1,6 +1,6 @@
 # Lộ trình
 
-Kế hoạch dài hạn của Thanh's City. Hiện trạng: bản 1.3.0, 5 trong 29 công trình đã gắn sản phẩm (Cờ Chill, Science Lab, Quote Sim, Dual Face, The Oval).
+Kế hoạch dài hạn của Thanh's City. Hiện trạng: bản 1.3.0, 6 sản phẩm gắn ở 5 trong 29 công trình (Cờ Chill, Science Lab, Combina, Quote Sim, Dual Face, The Oval).
 
 Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (cách gắn sản phẩm), [FEATURES.md](FEATURES.md) (29 công trình).
 
@@ -34,7 +34,7 @@ Các quãng trống là hai tuần trước mỗi đợt thi TSA: không làm d�
 
 - 290 đề xuất: 29 địa điểm, mỗi nơi 10, chấm mức muốn làm A–Z. Danh sách nằm trong file Excel Thanh giữ, **không đưa file đó vào repo** vì có thông tin cá nhân.
 - Đã duyệt 10 mục (12/12/2026); 280 mục còn lại xem sau mùa thi:
-  - Đang chạy: Cờ Chill (A), Science Lab (B), Quote Sim (E).
+  - Đang chạy: Cờ Chill (A), Science Lab (B), Quote Sim (E). Combina (làm thêm 19/12/2026, ngoài 10 mục đã duyệt) cũng đang chạy, ở Trường học.
   - Sẽ làm: Luyện đề đánh giá năng lực, tư duy (A), Lớp lập trình cho trẻ em (B), Ngân hàng bài Toán chuyên (C), Tìm lỗi trong lời giải (C), Ký ức bàn cờ (D).
   - Chưa làm riêng: Sổ lỗi sai cá nhân (C), thử ý này bằng phần thống kê lỗi trong Luyện đề; Nhịp ôn thi bền vững (K), dùng lịch có sẵn là đủ.
 - Sản phẩm nào chạy được thì thêm vào `products` của công trình trong `src/lots.js`.
