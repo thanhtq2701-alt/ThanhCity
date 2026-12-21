@@ -16,8 +16,9 @@ Nguyên tắc:
 - Mỗi sản phẩm là một trang riêng: không dùng chung đăng nhập, cơ sở dữ liệu hay theo dõi người dùng. Thành phố chỉ dẫn đường tới.
 - Mỗi lúc chỉ làm **một sản phẩm mới**, có một nhóm nhỏ dùng thử thật rồi mới thêm tính năng.
 - Không đặt số lượng sản phẩm. Mục tiêu cũ (20–30 sản phẩm tới 6/2027) đã bỏ ngày 12/12/2026 vì không vừa thời gian. Địa điểm chưa có sản phẩm cứ hiện "Chưa xây".
-- Không làm: thu dữ liệu của trẻ em; tư vấn sức khoẻ, pháp lý, đầu tư; bản sao của app có sẵn mà không có dấu ấn riêng.
-- Tạm chưa làm khi còn một mình: nơi người lạ đăng bài, đăng ảnh cần người duyệt; có tiền thật đi qua; ghép người lạ gặp nhau.
+- Chỉ giữ dữ liệu của trẻ em khi cha mẹ đồng ý; không bán, không theo dõi, không dùng để huấn luyện.
+- Không làm: tư vấn sức khoẻ, pháp lý, đầu tư; bản sao của app có sẵn mà không có dấu ấn riêng.
+- Tạm chưa làm khi còn một mình: nơi người lạ đăng bài, đăng ảnh cần người duyệt; có tiền thật đi qua; ghép người lạ gặp nhau (áp dụng cho việc mới; phòng online đã có của Cờ Chill giữ nguyên).
 
 ## 2. Thứ tự làm
 

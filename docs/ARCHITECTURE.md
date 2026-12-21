@@ -159,9 +159,8 @@ Ngày 08/12/2026 đo thời gian tải, mỗi lần một trình duyệt mới c
 - **Đã thử với dữ liệu Open-Meteo thật** trên Render (01/12/2026): Thanh đã so bảng thời tiết với một trang dự báo khác, số liệu ổn. Trước đó cách đọc số liệu được kiểm theo tài liệu của Open-Meteo và thử bằng số liệu giả cùng định dạng.
 - Giờ mặt trời mọc, lặn là tính gần đúng (sai vài phút). Bầu trời được cách điệu, không mô phỏng vật lý.
 - Thời tiết vẽ ra là cách điệu: cùng một mã "nhiều mây" thì cảnh 3D giống nhau ở mọi nơi; tuyết (hiếm ở các nơi trong danh sách) chỉ hiện chữ, không vẽ tuyết rơi.
-- Mới gắn sản phẩm cho 5 trong 29 công trình (Quảng trường, Trường học, Khu làm việc, Cầu tàu vui chơi, Công viên giải trí); riêng Trường học có hai sản phẩm (Science Lab, Combina). Bản tin hiện là bản mẫu.
+- Mới gắn sản phẩm cho 5 trong 29 công trình (Quảng trường, Trường học, Khu làm việc, Cầu tàu vui chơi, Công viên giải trí); riêng Trường học có hai sản phẩm (Science Lab, Combina).
 
 ## 8. Bước tiếp theo
 
-1. Viết bản tin thật đầu tiên trong `news/today.json`.
-2. Chốt danh sách công trình, rồi gắn sản phẩm dần vào danh sách `products` của từng công trình.
+1. Chốt danh sách công trình, rồi gắn sản phẩm dần vào danh sách `products` của từng công trình.

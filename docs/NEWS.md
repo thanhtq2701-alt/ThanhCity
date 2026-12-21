@@ -30,7 +30,7 @@ Bấm **Phát bản tin** (hoặc phím B). Camera đi lần lượt:
 ```
 
 - `date`: ngày đăng bản tin (Chủ nhật), dạng `YYYY-MM-DD`. Bản tin được coi là mới trong 7 ngày kể từ ngày này (tới hết thứ Bảy, giờ Việt Nam); ngoài khoảng đó, thẻ mở đầu ghi rõ "Chưa có bản tin mới. Đây là bản tin gần nhất".
-- `sample`: `true` thì mỗi thẻ ghi chú "Nội dung mẫu". File hiện tại là bản mẫu hướng dẫn cách dùng, chưa phải việc Thanh làm thật. Khi ghi việc thật thì đổi thành `false`.
+- `sample`: `true` thì mỗi thẻ ghi chú "Nội dung mẫu". Tin thật thì để `false` (từ bản tin ngày 20/12/2026).
 - `items`: tối đa 12 tin. Mỗi tin có `title` (bắt buộc, tối đa 90 ký tự), `detail` (tối đa 240), `place` (mã công trình ở [danh sách công trình](FEATURES.md#4-hai-mươi-chín-công-trình), không bắt buộc), `tag` (nhãn ngắn, tối đa 24).
 
 ## 3. Quy tắc kiểm tra khi build

@@ -83,7 +83,6 @@ Then open `dist/index.html` in a browser. No server is needed.
 ## Roadmap
 
 - Attach new products to the 24 empty buildings.
-- Publish real weekly news in `news/today.json`.
 - Test on more browsers and devices, including Safari, Firefox and machines with a dedicated GPU.
 - Add new buildings as new products are built.
 
