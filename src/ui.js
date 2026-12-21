@@ -380,7 +380,7 @@ export class UI {
     document.body.classList.add('has-lower'); this._uiKey = '';   // thẻ đổi chiều cao: nhãn nổi đo lại các khung giao diện
   }
   hidePlace() { $('#lower').hidden = true; document.body.classList.remove('has-lower'); this._uiKey = ''; }
-  // thẻ của bản tin: nhãn, tiêu đề, mô tả, và một trong: dự báo các ngày tới, công trình liên quan, ghi chú nội dung mẫu
+  // thẻ của bản tin: nhãn, tiêu đề, mô tả, và một trong: dự báo các ngày tới, công trình liên quan, ghi chú nội dung mẫu, các số khác để chọn
   showCard(c) {
     const L = $('#lower'), color = c.color || '#3DD6C6';
     L.style.setProperty('--c', color); L.style.setProperty('--ct', tint(color));
@@ -390,10 +390,24 @@ export class UI {
     if (c.days && c.days.length) { const row = document.createElement('div'); row.className = 'lt-days'; c.days.forEach((d, i) => row.appendChild(dayCell(d, i))); slot.appendChild(row); }
     if (c.place) slot.appendChild(chip('map-pin', 'Tại ', c.place));
     if (c.sample) slot.appendChild(chip('info', 'Nội dung mẫu, sửa trong ', 'news/today.json'));
+    if (c.issues && c.issues.length) slot.appendChild(this._issueRow(c.issues));
     slot.hidden = !slot.childNodes.length;
     const touring = !!c.tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
     document.body.classList.add('has-lower'); this._uiKey = '';   // thẻ đổi chiều cao: nhãn nổi đo lại các khung giao diện
+  }
+  // các số bản tin khác: hiện 4 số, còn lại gói trong nút "+N số" (mở hết thì cuộn trong khung, để thẻ không quá cao trên điện thoại)
+  _issueRow(list) {
+    const SHOW = 4, row = document.createElement('div'); row.className = 'lt-issues'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Các số bản tin khác');
+    row.innerHTML = '<span>Xem số khác:</span>' + list.map((n, i) => `<button type="button" data-issue="${esc(n.date)}"${i >= SHOW ? ' hidden' : ''}>${esc(n.text)}</button>`).join('') +
+      (list.length > SHOW ? `<button type="button" class="more">+${list.length - SHOW} số</button>` : '');
+    row.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.issue) { this._call('issue', b.dataset.issue); $('#tr-play').focus({ preventScroll: true }); return; }   // nút vừa bấm mất theo thẻ cũ: đưa con trỏ bàn phím về nút tạm dừng
+      const first = row.querySelector('button[hidden]'); for (const x of row.querySelectorAll('button[hidden]')) x.hidden = false;
+      b.remove(); row.classList.add('all'); first.focus({ preventScroll: true }); this._uiKey = ''; this._call('issuesMore');
+    });
+    return row;
   }
   tourProgress(f) { $('#lt-prog').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
   tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }

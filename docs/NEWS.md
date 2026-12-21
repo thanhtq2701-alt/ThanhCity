@@ -15,6 +15,8 @@ Bấm **Phát bản tin** (hoặc phím B). Camera đi lần lượt:
 3. Từng tin trong `news/today.json`. Tin nào có ghi công trình thì camera bay tới công trình đó.
 4. Kết.
 
+**Xem lại số cũ:** thẻ mở đầu và thẻ kết có hàng **Xem số khác** (hiện 4 số mới nhất, còn lại trong nút "+N số"). Số cũ không có phần thời tiết, vì số liệu trên trang là của hôm nay. Mỗi số có đường dẫn riêng dạng `#ban-tin-2026-12-20`, mở ra là phát luôn; link của số tuần này vẫn dùng được khi nó đã thành số cũ. Chưa có số cũ thì không có hàng này.
+
 **Bay qua tất cả:** nút trong danh sách **Các điểm** (hoặc phím T) cho camera đi qua cả 29 công trình, mỗi chỗ dừng khoảng 6,5 giây.
 
 ## 2. Định dạng `news/today.json`
@@ -52,10 +54,16 @@ Chi tiết các quy tắc (theo hàm `loadNews` trong `tools/build.mjs`):
 | `tag` | Không bắt buộc; là chữ, tối đa 24 ký tự |
 | `place` | Không bắt buộc; phải là một mã công trình có trong `src/lots.js`. Sai mã thì thông báo lỗi liệt kê luôn các mã hợp lệ |
 
+Số cũ trong `news/archive/` chịu đúng các quy tắc trên (hàm `loadArchive`), thêm bốn điều: tên file dạng `YYYY-MM-DD.json`, tên khớp với `date` bên trong, không phải bản mẫu, và ngày phải trước `news/today.json`. Nếu đổi mã một công trình thì phải sửa cả các số cũ nhắc tới nó.
+
 Khi qua kiểm tra, khoảng trắng thừa ở đầu và cuối `title`, `detail`, `tag` được cắt bỏ, rồi kết quả được ghi vào `src/news.gen.js` (file tự sinh, không sửa tay).
 
 ## 4. Cập nhật mỗi tuần
 
-Bản tin đăng vào Chủ nhật: kể chuyện trong tuần vừa qua và dự báo cho tuần sau. Tên file vẫn là `news/today.json`. Sửa file, đổi `date` thành ngày Chủ nhật đó, chạy `npm run build` để thử trên máy, rồi đưa lên bằng pull request như mọi thay đổi khác (xem [DEPLOY.md](DEPLOY.md)). Merge xong, Render tự build lại.
+Bản tin đăng vào Chủ nhật: kể chuyện trong tuần vừa qua và dự báo cho tuần sau. Tên file vẫn là `news/today.json`.
+
+**Trước khi viết số mới, cất số cũ:** chép nguyên `news/today.json` sang `news/archive/`, đặt tên theo ngày của số đó, ví dụ `news/archive/2026-12-20.json`. Bỏ bước này thì số cũ mất khỏi trang, chỉ còn trong lịch sử git; build không tự biết để nhắc.
+
+Sau đó sửa `news/today.json`, đổi `date` thành ngày Chủ nhật đó, chạy `npm run build` để thử trên máy, rồi đưa lên bằng pull request như mọi thay đổi khác (xem [DEPLOY.md](DEPLOY.md)). Merge xong, Render tự build lại.
 
 Nội dung bản tin là việc Thanh thật sự đã làm, do Thanh tự viết.

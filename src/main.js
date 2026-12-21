@@ -5,7 +5,7 @@ import { SkySystem, skyGradientStops, dayPhase } from './sky.js';
 import { Weather, ORDER, PRESETS, windLabel } from './weather.js';
 import { solarTimes, skyHour, nowAt } from './sun.js';
 import { LOCATIONS, DEFAULT_LOC, TZ, SOURCE, fetchWeather, describe, compass, windWord, WEEKDAY, sceneParams } from './live.js';
-import { NEWS } from './news.gen.js';
+import { NEWS, ARCHIVE } from './news.gen.js';
 import { Rig } from './rig.js';
 import { Post, QUALITY } from './post.js';
 import { UI, safeUrl, aboutHtml } from './ui.js';
@@ -209,34 +209,39 @@ async function start() {
 
   // ---------- bản tin tuần và chuyến bay qua tất cả công trình ----------
   const todayKey = () => { const n = nowAt(TZ); return `${n.y}-${pad2(n.m)}-${pad2(n.d)}`; };
-  const newsDate = (() => { const [y, m, d] = NEWS.date.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; })();
+  const newsDate = (n) => { const [y, m, d] = n.date.split('-').map(Number); return { wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), text: `${pad2(d)}/${pad2(m)}/${y}` }; };
+  // mỗi số bản tin có đường dẫn riêng #ban-tin-YYYY-MM-DD (số mới nhất cũng vậy, để link vẫn đúng khi số đó thành số cũ); không có số đó thì trả về null
+  const issueOf = (hash) => { const m = /^ban-tin-(.+)$/.exec(hash); return (m && [NEWS, ...ARCHIVE].find((n) => n.date === m[1])) || null; };
   const AERIAL = [{ target: new THREE.Vector3(-10, 2, -96), dist: 150, polar: 0.92, az: 0.35 }, { target: new THREE.Vector3(30, 1, 50), dist: 170, polar: 1.0, az: -0.25 }, { target: new THREE.Vector3(-80, 2, 0), dist: 150, polar: 0.95, az: 0.7 }];
   const WX_SHOT = { target: new THREE.Vector3(10, 2, -40), dist: 250, polar: 0.82, az: 0.12 };
-  const tour = { on: false, kind: 'news', i: 0, steps: [], paused: false, t: 0, phase: 'fly', hold: 6 };
-  function newsSteps() {
-    const st = [{ kind: 'open' }]; if (state.wx) st.push({ kind: 'weather' });
-    NEWS.items.forEach((it, i) => st.push({ kind: 'item', i })); st.push({ kind: 'close' }); return st;
+  const tour = { on: false, kind: 'news', issue: NEWS, i: 0, steps: [], paused: false, t: 0, phase: 'fly', hold: 6 };
+  // số cũ không có phần thời tiết: số liệu trên trang là của hôm nay, không phải của tuần ấy
+  function newsSteps(issue) {
+    const st = [{ kind: 'open' }]; if (state.wx && issue === NEWS) st.push({ kind: 'weather' });
+    issue.items.forEach((it, i) => st.push({ kind: 'item', i })); st.push({ kind: 'close' }); return st;
   }
-  function startTour(kind = 'news') {
+  function startTour(kind = 'news', issue = NEWS) {
     ui.closePanels(); ui.hint(false);
     if (kind === 'news') goLive(false);
-    tour.on = true; tour.kind = kind;
-    tour.steps = kind === 'news' ? newsSteps() : [{ kind: 'cityOpen' }, ...TOUR.map((id) => ({ kind: 'place', id })), { kind: 'cityClose' }];
+    tour.on = true; tour.kind = kind; tour.issue = issue;
+    tour.steps = kind === 'news' ? newsSteps(issue) : [{ kind: 'cityOpen' }, ...TOUR.map((id) => ({ kind: 'place', id })), { kind: 'cityClose' }];
     ui.tourButton(kind === 'news'); goStep(0);
   }
-  function card(c) { state.selected = null; placeRing(selRing, null); ui.markListSelected(null); setHash(null); ui.showCard({ ...c, tour: true }); }
+  function card(c) { state.selected = null; placeRing(selRing, null); ui.markListSelected(null); setHash(tour.kind === 'news' ? `ban-tin-${tour.issue.date}` : null); ui.showCard({ ...c, tour: true }); }
+  // các số khác để chọn trên thẻ mở đầu và thẻ kết, mới nhất trước
+  const otherIssues = () => [NEWS, ...ARCHIVE].filter((n) => n !== tour.issue).map((n) => ({ date: n.date, text: n === NEWS ? 'Số mới nhất' : newsDate(n).text }));
   function goStep(i) {
     tour.i = i; tour.t = 0; tour.phase = 'fly'; tour.paused = false; rig.orbit = 0; ui.tourProgress(0); ui.tourPaused(false); ui.tourFocus(null);
     // tới nơi thì tập thẻ (công trình có nhiều sản phẩm) tự xoè như dải tên trên truyền hình; sang bước khác thì gập lại (dòng trên)
-    const st = tour.steps[i], hold = () => { tour.phase = 'hold'; ui.tourFocus(state.selected); }, nItems = NEWS.items.length;
+    const st = tour.steps[i], hold = () => { tour.phase = 'hold'; ui.tourFocus(state.selected); }, N = tour.issue, nItems = N.items.length, isOld = N !== NEWS;
     if (st.kind === 'open') {
       // bản tin đăng Chủ nhật, còn mới trong 7 ngày kể từ ngày ghi trong date
-      const age = (Date.parse(todayKey()) - Date.parse(NEWS.date)) / 86400000, isCurrent = age >= 0 && age < 7, dateText = `${WEEK_LONG[newsDate.wd]}, ${pad2(newsDate.d)}/${pad2(newsDate.m)}/${newsDate.y}`;
-      card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: `Bản tin ${dateText}`,
-        desc: !nItems ? 'Tuần này chưa có tin nào. Thêm tin vào file news/today.json.' : NEWS.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
+      const age = (Date.parse(todayKey()) - Date.parse(N.date)) / 86400000, isCurrent = age >= 0 && age < 7, nd = newsDate(N), issues = otherIssues();
+      card({ label: isOld ? 'Bản tin số cũ' : 'Bản tin', icon: 'newspaper', color: '#E2443A', title: `Bản tin ${WEEK_LONG[nd.wd]}, ${nd.text}`,
+        desc: isOld ? `Số cũ, ${nItems} tin trong tuần đó của Thanh.` : !nItems ? 'Tuần này chưa có tin nào. Thêm tin vào file news/today.json.' : N.sample ? `Bản tin mẫu gồm ${nItems} tin hướng dẫn cách dùng, cùng thời tiết ở ${state.loc.name}.`
           : isCurrent ? `${nItems} tin trong tuần của Thanh, cùng thời tiết ở ${state.loc.name}.` : `Chưa có bản tin mới. Đây là bản tin gần nhất, ${nItems} tin.`,
-        sample: NEWS.sample });
-      tour.hold = 4.5; rig.flyTo(homeShot(), { onDone: hold });
+        sample: N.sample, issues });
+      tour.hold = issues.length ? 7 : 4.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'weather') {
       const w = state.wx, d = describe(w.code), at = w.time.slice(11, 16);
       card({ label: 'Thời tiết', icon: d.icon, color: '#2F9FD8', title: `${state.loc.name}: ${Math.round(w.temp)}°C, ${d.label.toLowerCase()}`,
@@ -244,14 +249,15 @@ async function start() {
         days: w.days });
       tour.hold = 7; rig.flyTo(WX_SHOT, { onDone: hold });
     } else if (st.kind === 'item') {
-      const it = NEWS.items[st.i], p = it.place ? byId.get(it.place) : null;
-      ui.showCard({ label: it.tag || 'Tuần này', icon: p ? p.lot.icon : 'newspaper', color: p ? CATS[p.lot.cat].color : '#E2443A', idx: `${pad2(st.i + 1)} / ${pad2(nItems)}`,
-        title: it.title, desc: it.detail, place: p ? p.lot.name : null, sample: NEWS.sample, tour: true });
+      const it = N.items[st.i], p = it.place ? byId.get(it.place) : null;
+      ui.showCard({ label: it.tag || (isOld ? 'Trong tuần' : 'Tuần này'), icon: p ? p.lot.icon : 'newspaper', color: p ? CATS[p.lot.cat].color : '#E2443A', idx: `${pad2(st.i + 1)} / ${pad2(nItems)}`,
+        title: it.title, desc: it.detail, place: p ? p.lot.name : null, sample: N.sample, tour: true });
       state.selected = p; placeRing(selRing, p); ui.markListSelected(p ? p.lot.id : null);
       tour.hold = 7; rig.flyTo(p ? placeShot(p) : AERIAL[st.i % AERIAL.length], { onDone: hold });
     } else if (st.kind === 'close') {
-      card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: 'Hết bản tin', desc: 'Bấm vào bất kỳ công trình nào để xem kỹ hơn.' });
-      tour.hold = 3.5; rig.flyTo(homeShot(), { onDone: hold });
+      const issues = otherIssues();
+      card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: 'Hết bản tin', desc: 'Bấm vào bất kỳ công trình nào để xem kỹ hơn.', issues });
+      tour.hold = issues.length ? 9 : 3.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'cityOpen' || st.kind === 'cityClose') {
       card(st.kind === 'cityOpen' ? { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Bay qua Thanh’s City', desc: `Một vòng qua ${TOUR.length} công trình: thành phố, làng quê dưới chân núi và các đảo ngoài biển.` }
         : { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Hết chuyến bay', desc: 'Bấm vào bất kỳ công trình nào để xem lại.' });
@@ -283,6 +289,8 @@ async function start() {
   ui.on('home', () => { if (tour.on) stopTour(false); clearSelection(true); });
   ui.on('tour', () => (tour.on && tour.kind === 'news' ? stopTour(false) : startTour('news')));
   ui.on('flyAll', () => startTour('city'));
+  ui.on('issue', (date) => { const n = issueOf('ban-tin-' + date); if (n) startTour('news', n); });
+  ui.on('issuesMore', () => pauseTour(true));   // đang mở xem hết các số thì dừng đếm giờ, để thẻ không tự chuyển
   ui.on('live', () => goLive());
   ui.on('loc', (id) => { const l = findLoc(id); if (!l) return; if (l !== state.loc) { state.loc = l; store.set('tc.loc', id); state.wx = null; refreshWeather(); } goLive(false); ui.toast(`Đang xem thời tiết ở ${l.name}`); });
   ui.on('tourPrev', () => tour.on && goStep(Math.max(0, tour.i - 1)));
@@ -359,12 +367,12 @@ async function start() {
   function hideHint() { clearTimeout(hintTimer); ui.hint(false); }
   function afterIntro() {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (byId.has(id)) select(id); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
+    if (byId.has(id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
   }
   function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
   function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(homeShot()); endIntro(); }
   ui.on('skipIntro', skipIntro);
-  window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); });
+  window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
 
   // ---------- chuẩn bị khung hình đầu ----------
   rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
@@ -383,8 +391,9 @@ async function start() {
   // bấm "LÊN SÓNG": chạy đoạn mở đầu; bấm một sản phẩm: vào thẳng toàn cảnh rồi bay tới công trình đó
   ui.on('onAir', (id) => { if (!standbyOn) return; standbyOn = false; clearInterval(sbClock); ui.doneLoading();
     if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow(); });
-  // mở thẳng một công trình (#id) hoặc ?nointro: bỏ qua màn chờ, trừ khi người xem đã bấm một nút trên màn chờ lúc đang dựng (làm theo lần bấm đó)
-  if ((params.has('nointro') || byId.has(decodeURIComponent(location.hash.slice(1)))) && !ui.picked()) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
+  // mở thẳng một công trình (#id), một số bản tin (#ban-tin-…) hoặc ?nointro: bỏ qua màn chờ, trừ khi người xem đã bấm một nút trên màn chờ lúc đang dựng (làm theo lần bấm đó)
+  const link = decodeURIComponent(location.hash.slice(1));
+  if ((params.has('nointro') || byId.has(link) || issueOf(link)) && !ui.picked()) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
   else { ui.loading(1, 'Sẵn sàng lên sóng'); standbyOn = true; ui.standbyReady(); }
 
   // dữ liệu hiển thị trên đồng hồ
@@ -446,7 +455,7 @@ async function start() {
   window.__city = { select, startTour, stopTour, goStep, tour, BOUNDS, MAP_BOUNDS, SCENERY, state, weather, rig, camera, renderer, post, applyQuality, HOME, PHONE_HOME, homeShot, pickables, pickAt, placeShot, byId, ui,
     setTimeScale: (k) => { timeScale = Math.max(0.1, Math.min(10, k)); },
     setWeather: (k, instant) => { ui.h.weather(k); if (instant) weather.set(k, true); }, setHour: (h) => ui.h.timeScrub(h),
-    goLive, toSim, refreshWeather, NEWS, islands, sunToday: () => sunToday(), clockHour,
+    goLive, toSim, refreshWeather, NEWS, ARCHIVE, islands, sunToday: () => sunToday(), clockHour,
     view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(homeShot()); } } };
 }
 

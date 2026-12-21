@@ -81,7 +81,8 @@ Mỗi mục lên kế hoạch riêng.
 - **Gợi ý cho người mới:** đã làm (15/12/2026): công trình có sản phẩm mang biển ghi tên sản phẩm ngay từ toàn cảnh, thẻ công trình có câu nói sản phẩm là gì. Nếu người mới vẫn lạc thì làm thêm "số mở màn": một chuyến bay ngắn qua các sản phẩm.
 - Trạng thái các sản phẩm: đèn xanh, đỏ trên từng công trình.
 - Nhật ký thay đổi chung: mục tin mới trong bản tin.
-- RSS cho bản tin tuần.
+- **Kho bản tin cũ:** đã làm (21/12/2026): số cũ nằm trong `news/archive/`, xem lại từ thẻ mở đầu và thẻ kết của bản tin, mỗi số có đường dẫn riêng.
+- RSS cho bản tin tuần (dùng kho bản tin cũ).
 - Nút góp ý chung.
 - Chế độ nhìn toàn cảnh.
 - Trang xếp hạng chung và sự kiện giải đấu game nhỏ, nếu sau này cần.
