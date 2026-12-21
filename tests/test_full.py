@@ -685,6 +685,14 @@ with sync_playwright() as p:
             pg.screenshot(path=str(OUT / f'f_m_{w}.png'))
         check('M10 không lỗi', not errs_of(logs), '\n'.join(errs_of(logs))[:500])
         pg.close()
+        # đang phát bản tin: nút phát đổi chữ, hàng nút vẫn không chạm cột nút bên phải (trước khi sửa: đè nhau ở 360 và 375 px)
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 360, 'height': 740}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        live = {}
+        for w in (360, 375, 390, 412, 430, 600, 700):
+            pg.set_viewport_size({'width': w, 'height': 740}); pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(500)
+            live[w] = [pg.inner_text('#btn-tour').strip(), pg.evaluate(OVERLAP_JS)]
+        check('M13 đang phát bản tin, rộng 360-700 px: các nút không đè nhau, nút ghi Đang phát', all(t.startswith('Đang phát') and not o for t, o in live.values()) and live[360][0] == 'Đang phát' and not errs_of(logs), str(live))
+        pg.close()
         # màn chờ trên điện thoại: thẻ gọn trong chiều ngang, nút LÊN SÓNG nằm trong màn hình
         pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         r = pg.evaluate("(() => { const c = document.querySelector('.sb-card').getBoundingClientRect(), g = document.getElementById('sb-go').getBoundingClientRect(); return [c.left >= 0 && c.right <= innerWidth + 1, g.bottom <= innerHeight, document.documentElement.scrollWidth <= innerWidth, !document.getElementById('sb-go').disabled]; })()")

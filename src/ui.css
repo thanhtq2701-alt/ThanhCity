@@ -406,7 +406,8 @@ body.has-lower .hint { display: none; }
   .mk.sign .mk-head { padding: 2px 10px 2px 3px; gap: 6px; font-size: 13px; }
   .mk-card { min-width: 150px; max-width: 210px; padding: 7px 12px 8px 10px; } .mk-card b { font-size: 13px; }
 }
-@media (max-width: 400px) { .wx-seg button { padding: 0 7px; } }
+/* điện thoại hẹp: lúc phát, nút chỉ ghi "Đang phát" để không đẩy nút Giới thiệu xuống dưới cột nút bên phải */
+@media (max-width: 400px) { .wx-seg button { padding: 0 7px; } .pill.onair .wide { display: none; } }
 @media (max-width: 380px) { .tl-clock .wx-icon { display: none; } .brand p { font-size: 10.5px; } .tl-clock { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }

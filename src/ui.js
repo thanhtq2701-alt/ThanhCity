@@ -411,7 +411,7 @@ export class UI {
   }
   tourProgress(f) { $('#lt-prog').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
   tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }
-  tourButton(live) { const b = $('#btn-tour'); b.classList.toggle('live', live); b.innerHTML = `${icon(live ? 'radio' : 'play')}<span>${live ? 'Đang phát bản tin' : 'Phát bản tin'}</span>`; document.body.classList.toggle('touring', live); }
+  tourButton(live) { const b = $('#btn-tour'); b.classList.toggle('live', live); b.innerHTML = `${icon(live ? 'radio' : 'play')}<span>${live ? 'Đang phát<span class="wide"> bản tin</span>' : 'Phát bản tin'}</span>`; document.body.classList.toggle('touring', live); }
 
   // ---------- đồng hồ, thời tiết ----------
   // d: { hour, label, icon, temp (số hoặc null), phase, wind, night, loc }
