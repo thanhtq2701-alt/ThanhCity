@@ -43,6 +43,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- `docs/ROADMAP.md`: dữ liệu của trẻ em chỉ giữ khi cha mẹ đồng ý (trước đây ghi không thu); quy tắc chưa ghép người lạ chỉ áp dụng cho việc mới. Tài liệu không còn ghi bản tin là bản mẫu, vì bản tin thật đầu tiên đã đăng ngày 20/12/2026.
 - Biển tên sản phẩm không còn nhảy lên xuống khi xoay camera. Biển đã được nâng chỉ hạ khi chỗ thấp hơn trống hẳn (cách biển khác 16 px), biển đang ở thấp giữ nguyên chỗ, và nâng hạ trượt trong 0,25 giây thay vì bật cái một. Biển không còn nằm dưới khung tên thành phố, hàng nút, đồng hồ, bản đồ nhỏ, thanh thời gian (trước đây biển The Oval có lúc nằm dưới nút "Phát bản tin"): chạm vào thì mờ đi. Xoay chậm khoảng 80 độ ở khung 1222×619: biển đổi độ cao 3 lần thay vì 6, nằm dưới khung giao diện 0 lần thay vì 161.
 - HTML gốc (phần Google và ảnh xem trước trên Zalo, Messenger đọc trước khi JavaScript chạy) ghi đúng "29 công trình · 5 sản phẩm"; trước đây ghi "18 công trình · 0 sản phẩm". Số này giờ do build điền từ `src/lots.js`. Mô tả trang mới: "mỗi công trình là cửa vào một sản phẩm. Đang mở: …". Build báo lỗi nếu mô tả quá 160 ký tự hoặc thiếu tên một sản phẩm, nên thêm sản phẩm thì phải sửa cả câu này (`src/index.template.html`).
 - Sản phẩm ở Trường học đổi tên từ "Khoa học 12" thành "Science Lab" (`src/lots.js`, README, `docs/ROADMAP.md`); đường dẫn và mã công trình giữ nguyên.

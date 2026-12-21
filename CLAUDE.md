@@ -71,4 +71,3 @@ Chi tiết trong `docs/ROADMAP.md`. Tóm tắt:
 - Danh sách 290 sản phẩm nằm trong file Excel Thanh giữ, có thông tin cá nhân, không đưa vào repo. Đã duyệt 10 mục; mức A–Z của các mục khác chỉ là gợi ý.
 - Mỗi sản phẩm là một trang riêng, không dùng chung đăng nhập, cơ sở dữ liệu hay theo dõi người dùng. Bộ máy dùng chung đang hoãn.
 - Trang chưa thật mượt trên card tích hợp: Intel Iris Xe đạt khoảng 27–49 hình mỗi giây ở mức Thấp tuỳ lúc (máy nóng thì tụt); mức Vừa (khử răng cưa SMAA từ 07/12/2026) khoảng 37 ở màn hình 100%, 21 ở màn hình 150%. Ở chế độ Tự động, mức Thấp mà vẫn chậm thì tự giảm độ phân giải 3D (85%, 75%). Mức Thấp còn 348 lần vẽ mỗi khung (07/12/2026) và nghẽn ở việc tô màu điểm ảnh, không còn ở số lần vẽ. Card Intel bắt đầu ở mức Thấp. Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.
-- Bản tin thật đầu tiên trong `news/today.json`: Thanh viết.
