@@ -14,7 +14,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 |---|---|---|
 | Góc trên trái | Logo **Thanh's City** | Số công trình và số sản phẩm |
 | Dưới logo | **Các điểm** | Danh sách 29 công trình theo nhóm, và nút **Bay qua tất cả** |
-| Dưới logo | **Phát bản tin** | Bản tin tuần: thời tiết thật, rồi từng tin trong `news/today.json` |
+| Dưới logo | **Phát bản tin** | Bản tin tuần: thời tiết thật, rồi từng tin trong `news/today.json`; thẻ mở đầu và thẻ kết cho chọn xem lại các số cũ |
 | Dưới logo | **Giới thiệu** | Giới thiệu về Thanh, cách liên hệ (email, GitHub, Facebook, Instagram) và các sản phẩm đang chạy (bấm để mở ở tab mới) |
 | Dưới logo | **Thẻ cư dân** | Các công trình người xem đã ghé: mỗi công trình một ô dấu, ghi ngày và số lượt; bấm một ô để bay tới. Chỉ lưu trong trình duyệt của người xem |
 | Góc trên phải | Đồng hồ | Nhãn **Trực tiếp** hoặc **Mô phỏng**, giờ, nhiệt độ, thời tiết, buổi trong ngày, sức gió, nơi đang xem |

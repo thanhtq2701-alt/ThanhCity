@@ -14,6 +14,7 @@ assets/fonts/          phông Be Vietnam Pro (woff2) và giấy phép OFL đi k�
 docs/                  tài liệu (file này, FEATURES.md, NEWS.md, DEPLOY.md)
 licenses/              toàn văn giấy phép của thư viện, phông, biểu tượng bên thứ ba
 news/today.json        bản tin tuần
+news/archive/          các số bản tin cũ (YYYY-MM-DD.json)
 src/
   main.js              điều phối: trực tiếp và mô phỏng, chọn công trình, bản tin, phím tắt, chất lượng
   world.js             địa hình, núi, rừng, hồ, trang trại, đồng lúa, sông, biển, đảo, cây, 29 công trình, gộp khối để vẽ nhanh

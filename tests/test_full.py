@@ -1,6 +1,6 @@
 # Kiểm thử chức năng toàn diện cho Thanh's City (headless Chrome + SwiftShader).
 # Thời tiết thật được giả lập bằng tests/fixtures/openmeteo_hanoi.json (số liệu GIẢ, chỉ để kiểm thử), không gọi mạng thật.
-import sys, time, json, datetime, functools
+import sys, time, json, datetime, functools, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 import os
 from pathlib import Path
@@ -340,6 +340,60 @@ with sync_playwright() as p:
         check('B14 tin không ghi tag thì nhãn là Tuần này', pg.inner_text('#lt-cat').strip().lower() == 'tuần này', pg.inner_text('#lt-cat'))
         pg.evaluate('__city.stopTour(false)')
         check('B11 không có lỗi console', not errs_of(logs), '\n'.join(errs_of(logs))[:800])
+        pg.close()
+    if part in ('all', 'K'):
+        # ---------- K: kho bản tin cũ (news/archive/): xem lại số cũ, đường dẫn riêng, quy tắc build ----------
+        # chạy build trong thư mục tạm chỉ có news/: hàm kiểm tra bản tin chạy trước mọi bước khác, nên lỗi quy tắc báo ngay; qua được thì mới vướng file khác
+        def build_says(name, issue):
+            with tempfile.TemporaryDirectory() as tmp:
+                arc = Path(tmp) / 'news' / 'archive'; arc.mkdir(parents=True)
+                (Path(tmp) / 'news' / 'today.json').write_text(json.dumps({'date': '2026-12-27', 'items': []}), encoding='utf-8')
+                (arc / name).write_text(json.dumps(issue), encoding='utf-8')
+                r = subprocess.run(['node', str(ROOT / 'tools' / 'build.mjs')], cwd=tmp, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60); return r.stderr
+        ok_issue = {'date': '2026-12-20', 'items': [{'title': 'Tin', 'place': 'truong-hoc'}]}
+        said = [build_says('2026-12-20.json', ok_issue), build_says('2026-12-13.json', ok_issue), build_says('so-cu.json', ok_issue), build_says('2026-12-20.json', {**ok_issue, 'sample': True}),
+                build_says('2026-12-27.json', {**ok_issue, 'date': '2026-12-27'}), build_says('2026-12-20.json', {**ok_issue, 'items': [{'title': 'Tin', 'place': 'khong-co'}]})]
+        rules = ['tên file không khớp', 'tên file phải có dạng', 'bản tin mẫu', 'số cũ phải trước ngày', 'không có công trình mã']
+        check('K1 build: số cũ đúng quy tắc thì qua; sai ngày, sai tên file, bản mẫu, không cũ hơn số mới, sai mã công trình thì báo đúng lỗi',
+              'news/archive' not in said[0] and all(r in e and 'news/archive' in e for r, e in zip(rules, said[1:])), str([e.strip().splitlines()[4:5] for e in said])[:600])
+        # số cũ mẫu gắn tạm trong trang thử (kho thật có thể trống hoặc đã có nhiều số); số thứ hai có một tin không ghi nhãn, không ghi công trình
+        ARCH = """(n) => { const A = __city.ARCHIVE; A.length = 0; for (let i = 0; i < n; i++) A.push({ date: new Date(Date.UTC(2025, 11, 28 - i * 7)).toISOString().slice(0, 10), sample: false,
+          items: [{ title: 'Tin cũ ' + i, detail: 'Chi tiết', place: 'truong-hoc', tag: 'Học tập' }, { title: 'Tin không nhãn', detail: '', place: null, tag: '' }] }); }"""
+        ROW = "[...document.querySelectorAll('#lt-slot .lt-issues button:not([hidden])')].map((b) => b.textContent)"
+        INFO = f"[document.getElementById('lt-cat').textContent, document.getElementById('lt-name').textContent, document.getElementById('lt-desc').textContent, location.hash, __city.tour.steps.map((s) => s.kind).join(), {ROW}]"
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 1222, 'height': 619}); pg.wait_for_function("__city.state.wxStatus === 'ok'", timeout=120000)
+        pg.evaluate(ARCH, 0); pg.evaluate("__city.startTour('news')"); none = pg.evaluate(INFO)
+        check('K2 chưa có số cũ: thẻ mở đầu không có hàng chọn số, địa chỉ là đường dẫn của số này', none[5] == [] and none[3] == '#ban-tin-' + NEWS['date'] and 'weather' in none[4], str(none))
+        pg.evaluate(ARCH, 6); pg.evaluate("__city.startTour('news')"); first = pg.evaluate(ROW); pg.screenshot(path=str(OUT / 'k_open.png'))
+        pg.click('#lt-slot .more'); more = pg.evaluate(f"[{ROW}, __city.tour.paused, document.activeElement.textContent]")
+        check('K3 có 6 số cũ: hiện 4 số mới nhất và nút "+2 số"; bấm thì hiện đủ, bản tin tạm dừng, con trỏ bàn phím ở số vừa hiện',
+              first == ['28/12/2025', '21/12/2025', '14/12/2025', '07/12/2025', '+2 số'] and len(more[0]) == 6 and more[1] and more[2] == '30/11/2025', f'{first} | {more}')
+        pg.click('#lt-slot [data-issue="2025-12-21"]'); pg.wait_for_timeout(200); old = pg.evaluate(INFO); pg.screenshot(path=str(OUT / 'k_old.png'))
+        check('K4 bấm một số cũ: thẻ ghi là số cũ đúng ngày, không có phần thời tiết, địa chỉ riêng, chọn được số mới nhất và các số khác',
+              old[0] == 'Bản tin số cũ' and '21/12/2025' in old[1] and old[2] == 'Số cũ, 2 tin trong tuần đó của Thanh.' and old[3] == '#ban-tin-2025-12-21' and old[4] == 'open,item,item,close'
+              and old[5][:2] == ['Số mới nhất', '28/12/2025'] and pg.evaluate("!__city.tour.paused"), str(old))
+        pg.evaluate("__city.goStep(1)"); it1 = pg.evaluate("[document.getElementById('lt-name').textContent, __city.state.selected.lot.id, location.hash]")
+        pg.evaluate("__city.goStep(2)"); it2 = pg.evaluate("[document.getElementById('lt-cat').textContent, __city.state.selected]")
+        check('K5 tin của số cũ: đúng tiêu đề, đúng công trình, giữ địa chỉ của số; tin không ghi nhãn thì ghi Trong tuần', it1 == ['Tin cũ 1', 'truong-hoc', '#ban-tin-2025-12-21'] and it2 == ['Trong tuần', None], f'{it1} {it2}')
+        pg.evaluate("__city.goStep(3)"); pg.click('#lt-slot [data-issue]:first-of-type'); back = pg.evaluate(INFO)
+        check('K6 từ thẻ kết của số cũ bấm Số mới nhất: về bản tin tuần này, có thời tiết', back[0] == 'Bản tin' and back[3] == '#ban-tin-' + NEWS['date'] and 'weather' in back[4], str(back))
+        pg.evaluate("location.hash = 'ban-tin-2025-12-14'"); pg.wait_for_timeout(200); link = pg.evaluate(INFO)
+        pg.click('#tr-stop'); pg.wait_for_timeout(200); end = pg.evaluate("[__city.tour.on, location.hash]")
+        check('K7 đổi địa chỉ sang một số cũ thì phát số đó; dừng bản tin thì địa chỉ trở lại như thường', '14/12/2025' in link[1] and end == [False, ''] and not errs_of(logs), f'{link[1]} {end}')
+        pg.close()
+        # mở thẳng đường dẫn của một số: bỏ qua màn chờ, phát luôn; ngày không có thì mở trang như thường
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce#ban-tin-' + NEWS['date'], viewport={'width': 1222, 'height': 619}); pg.wait_for_timeout(500)
+        go = pg.evaluate("[document.getElementById('loading').classList.contains('done'), __city.tour.on, __city.tour.kind, location.hash]"); pg.close()
+        pg, logs2, calls, wst = newpage(b, URL + '?q=low&reduce#ban-tin-2020-01-05', viewport={'width': 1222, 'height': 619}); pg.wait_for_timeout(500)
+        no = pg.evaluate("[document.getElementById('loading').classList.contains('done'), __city.tour.on]"); pg.close()
+        check('K8 mở thẳng link một số bản tin thì phát luôn; link số không có thì vào màn chờ như thường', go == [True, True, 'news', '#ban-tin-' + NEWS['date']] and no == [False, False] and not errs_of(logs + logs2), f'{go} {no}')
+        # điện thoại, kho 60 số, mở hết: thẻ vẫn nằm trong màn hình, danh sách cuộn được
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 360, 'height': 740}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg.evaluate(ARCH, 60); pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(900); pg.screenshot(path=str(OUT / 'k_phone.png'))
+        pg.tap('#lt-slot .more'); pg.wait_for_timeout(300); pg.screenshot(path=str(OUT / 'k_phone_all.png'))
+        r = pg.evaluate("(() => { const c = document.getElementById('lower').getBoundingClientRect(), x = document.querySelector('.lt-issues'); return [c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight, x.scrollHeight > x.clientHeight, x.querySelectorAll('button:not([hidden])').length]; })()")
+        bad = [x for x in pg.evaluate(OVERLAP_JS) if 'lower' in x]
+        check('K9 điện thoại 360 px, 60 số cũ, mở hết: thẻ nằm trong màn hình, danh sách cuộn được, thẻ không đè lên khung khác', r == [True, True, 60] and not bad and not errs_of(logs), f'{r} {bad}')
         pg.close()
     if part in ('all', 'C'):
         # ---------- C: đổi cỡ cửa sổ ----------

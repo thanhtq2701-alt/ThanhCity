@@ -6,6 +6,8 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thêm
 
+- **Kho bản tin cũ:** các số trước nằm trong `news/archive/YYYY-MM-DD.json` thay vì bị số mới ghi đè. Thẻ mở đầu và thẻ kết của bản tin có hàng "Xem số khác"; số cũ phát như số mới, chỉ bỏ phần thời tiết. Mỗi số có đường dẫn riêng (`#ban-tin-2026-12-20`), mở ra là phát luôn. Build kiểm số cũ bằng cùng quy tắc với số mới, thêm tên file, ngày và bản mẫu. Hiện chưa có số cũ nào nên hàng này chưa hiện.
+- `tests/test_full.py`: phần K, 9 bài kiểm kho bản tin cũ. Tổng 167 bài.
 - Gắn **Combina** (toán tổ hợp chơi được, https://combina-m17o.onrender.com/) vào Trường học, cạnh Science Lab. Trường học là công trình đầu tiên có hai sản phẩm, nên biển của nó là tập thẻ. Thành phố có 6 sản phẩm ở 5 công trình; mô tả trang nhắc thêm Combina; README, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md` cập nhật theo. Các bài test tập thẻ tìm đúng biển Quảng trường (giờ trên trang có hai tập thẻ).
 - **Tập thẻ** cho công trình có từ hai sản phẩm, thay cho chữ "+N" trên biển: biển ghi tên sản phẩm đầu, phía sau lộ mép thẻ; rê chuột vào (điện thoại: chạm lần đầu) thì xoè thành cột thẻ, mỗi thẻ một sản phẩm kèm câu giới thiệu, bấm là mở sản phẩm ở thẻ mới. Cột tự chọn chỗ (trên, dưới, phải, trái biển) để không bị khung giao diện che. Phát bản tin hay bay qua tất cả tới công trình đó thì tập thẻ tự xoè như dải tên trên truyền hình. Các bài test dùng sản phẩm mẫu gắn tạm ở Quảng trường; Trường học là tập thẻ thật đầu tiên (dòng trên).
 - `tests/test_full.py`: 5 bài kiểm tập thẻ (đứng yên; rê chuột xoè đủ thẻ, đúng link, không bị che; rời chuột thì gập; phát bản tin tự xoè; điện thoại chạm hai lần). Tổng 158 bài.

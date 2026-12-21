@@ -2,7 +2,7 @@
 // Cách dùng (chạy từ thư mục gốc của dự án): npm run build   ->  dist/index.html, kèm dist/preview.jpg (ảnh xem trước khi chia sẻ link)
 // Mọi đường dẫn đọc/ghi file bên dưới tính từ thư mục gốc (nơi npm chạy), không phải từ tools/.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
 import { LOTS, productsOf } from '../src/lots.js';
 import { ABOUT } from '../src/about.js';
 
@@ -33,13 +33,27 @@ function loadNews(path = 'news/today.json') {
   return { date: j.date, sample: !!j.sample, items: j.items.map((it) => ({ title: it.title.trim(), detail: (it.detail || '').trim(), place: it.place || null, tag: (it.tag || '').trim() })) };
 }
 const NEWS = loadNews();
+// 0a) các số cũ: news/archive/YYYY-MM-DD.json, cùng quy tắc với số mới; tên file phải khớp ngày bên trong, không phải bản mẫu, và cũ hơn news/today.json
+function loadArchive(dir = 'news/archive') {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).sort().reverse().map((f) => {
+    const path = `${dir}/${f}`, m = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(f);
+    if (!m) throw new Error(`${path}: tên file phải có dạng YYYY-MM-DD.json`);
+    const n = loadNews(path);
+    if (n.date !== m[1]) throw new Error(`${path}: tên file không khớp "date" bên trong (${n.date})`);
+    if (n.sample) throw new Error(`${path}: bản tin mẫu ("sample": true) không đưa vào kho số cũ`);
+    if (n.date >= NEWS.date) throw new Error(`${path}: số cũ phải trước ngày của news/today.json (${NEWS.date})`);
+    return n;
+  });
+}
+const ARCHIVE = loadArchive();
 // 0b) sản phẩm của công trình: products là danh sách { name, url }; trường product (một sản phẩm, kiểu cũ) không còn được đọc nên báo lỗi
 for (const l of LOTS) {
   if ('product' in l) throw new Error(`src/lots.js: công trình "${l.id}" còn dùng trường "product" kiểu cũ. Đổi thành products: [{ name: '...', url: 'https://...' }]`);
   if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || typeof q.url !== 'string'))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }`);
   for (const q of l.products || []) if (q.about !== undefined && (typeof q.about !== 'string' || !q.about.trim() || q.about.length > 60)) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": about phải là một câu, tối đa 60 ký tự`);
 }
-writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n`);
+writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n// các số cũ trong news/archive/, mới nhất trước\nexport const ARCHIVE = ${JSON.stringify(ARCHIVE)};\n`);
 
 // 1) biểu tượng (bộ Lucide, giấy phép ISC): chỉ lấy những cái được dùng
 const UI_ICONS = ['sun', 'moon', 'cloud-sun', 'cloud', 'cloud-rain', 'cloud-lightning', 'cloud-fog', 'wind', 'list', 'play', 'pause', 'skip-back', 'skip-forward', 'x',
