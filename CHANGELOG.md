@@ -49,6 +49,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- `README.md` viết lại: link và ảnh bản tiếng Anh, ba bước dùng thử, phần nào AI làm và phần nào Thanh làm, điều chưa ai kiểm tra, kết quả kiểm thử, giới hạn. Bỏ các câu nói quá (như "mọi công trình là một sản phẩm"). Thêm ảnh `docs/images/interface-en.jpg`.
 - Lời giới thiệu (`src/about.js`): nói rõ công cụ AI viết phần lớn mã và The Oval bắt đầu từ một nhóm hackathon 5 người (trước đây ghi "Mình tự làm các sản phẩm web").
 - Điện thoại rộng tới 400 px: lúc phát bản tin, nút ghi "Đang phát" thay vì "Đang phát bản tin". Trước đây chữ dài đẩy nút Giới thiệu xuống dưới cột nút bên phải ở màn hình 360 và 375 px.
 - Ảnh xem trước khi chia sẻ link, cũng là ảnh đầu README (`docs/images/hero.jpg`): chụp lại với núi mới và biển tên sản phẩm. Ảnh cũ chụp ngày 01/12/2026.
