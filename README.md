@@ -2,99 +2,78 @@
 
 # Thanh's City
 
-A living 3D city where every building is a product I build.
+A small 3D city in the browser. Signs on five of its buildings lead to my six web projects.
 
-[![Build](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml/badge.svg)](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml)
+**[Open the city in English](https://thanhcity.onrender.com/?lang=en)** · [Vietnamese version](https://thanhcity.onrender.com/) · [![Build](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml/badge.svg)](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml)
 
-[Live demo](https://thanhcity.onrender.com/) · [Features](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Deploy](docs/DEPLOY.md)
+![The city by day, with signs for Cờ Chill, Quote Sim, Science Lab, Dual Face and The Oval](docs/images/interface-en.jpg)
 
-![Thanh's City in the morning: a coastal town in a valley, with rice fields, a village and limestone islands](docs/images/hero.jpg)
+## Try this first
 
-## What is this
+1. Open the [English version](https://thanhcity.onrender.com/?lang=en) and pick a project from the list. The camera flies to its building. No account is needed.
+2. Click the "Open" button on the card to use that project.
+3. Close the card and drag the time slider, or press `4` for a storm. Press `L` to return to the real time and weather in Hanoi, where it may be night.
 
-Thanh's City is my portfolio, built as a small 3D city that runs in the browser. Each building can hold several real products, and the city grows as I add products to it. It currently has 29 clickable buildings. Five of them now open products I have built: Cờ Chill, Science Lab and Combina (both at the school), Quote Sim, Dual Face and The Oval. The other 24 are still empty.
+| Project | What it is |
+|---|---|
+| [Cờ Chill](https://cochill.vn/?lang=en) | Learn Xiangqi (Chinese chess) |
+| [Science Lab](https://science-phenomenons.onrender.com/?lang=en) | 81 science simulations, 6 of them in English |
+| [Combina](https://combina-m17o.onrender.com/?lang=en) | Math exam problems turned into games |
+| [Dual Face](https://thanhtq2701-alt.github.io/dualface/?lang=en) | Flappy Bird played with your own face |
+| [The Oval](https://thanhtq2701-alt.github.io/the-oval/?lang=en) | Run a space station with hard choices |
+| [Quote Sim](https://quote-sim.onrender.com/) | Sales-quote approval simulator with made-up data; the first load can take a minute |
 
-## Highlights
+## Worth a look
 
-- **Real time and real weather.** The clock follows Vietnam time, and weather for the selected city comes from [Open-Meteo](https://open-meteo.com/). Clouds, rain, fog, thunderstorms and wind in the scene follow the live data. Eight Vietnamese cities to choose from.
-- **Real sunrise and sunset.** Sunrise and sunset are calculated for the selected place and date, to within a few minutes, so shadows are longer in winter.
-- **Simulation mode.** Scrub through the 24-hour timeline and switch between five weather types.
-- **Weekly news broadcast.** A broadcast built from `news/today.json`: the camera flies to the building each story is about. The file is checked at build time, so a broken entry never reaches the live site.
-- **29 clickable buildings.** Each has an info card with its products, and can be opened directly by link (for example `#benh-vien`).
-- **Camera tour.** A flight past all 29 buildings, plus smooth pan, rotate and zoom.
-- **Works on phones.** The layout adapts to small screens, with touch controls.
+- **The sun follows the real date.** [`src/sun.js`](src/sun.js) calculates sunrise and sunset for eight Vietnamese cities in about 30 lines, without a library or an API.
+- **Mistakes stop the build.** [`tools/build.mjs`](tools/build.mjs) refuses to build if a bulletin has an impossible date or names an unknown building, or if a project has no English text.
+- **Signs stay readable while the camera turns.** `updateMarkers` in [`src/ui.js`](src/ui.js) lifts signs that would overlap and hides those that would sit under the controls.
 
-<p align="center">
-  <img src="docs/images/interface.jpg" alt="The full interface: building labels, clock and weather panel, minimap, timeline and weather buttons">
-  <br><sub>The interface is styled like a TV weather broadcast.</sub>
-</p>
+## How it was built
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/images/bay.jpg" alt="Limestone islands in the bay at sunset"><br><sub>Limestone bay at sunset</sub></td>
-    <td align="center" width="33%"><img src="docs/images/city-center.jpg" alt="The city center by day"><br><sub>City center by day</sub></td>
-    <td align="center" width="33%"><img src="docs/images/village-night.jpg" alt="The floating fishing village at night"><br><sub>Fishing village at night</sub></td>
-  </tr>
-</table>
+Plain JavaScript and [Three.js](https://threejs.org/), bundled by [esbuild](https://esbuild.github.io/) into one HTML file of about 1.2 MB. Live weather comes from Open-Meteo.
 
-## Tech stack
+**What AI did.** AI tools, including Claude Code, wrote most of the code, tests and documentation. Only one commit (`27a01d9`) has an AI co-author line, so the commit list alone does not show this.
 
-- **[Three.js](https://threejs.org/) 0.170** for 3D rendering (WebGL 2)
-- **[esbuild](https://esbuild.github.io/) 0.28** bundles everything (code, CSS, fonts, icons) into one self-contained `dist/index.html`
-- **Plain JavaScript** (ES modules), no UI framework
-- **[Playwright](https://playwright.dev/python/)** (Python) for end-to-end tests and screenshots
-- **GitHub Actions** builds and checks every push and pull request to `main`
-- **[Render](https://render.com/)** hosts the static site
-- **Node.js 26** (`.nvmrc`), with `>=22 <27` allowed in `package.json`
+**What I did.** I come up with the projects and direct the work. I set the [roadmap](docs/ROADMAP.md) (in Vietnamese), write the [bulletin](news/today.json) and decide what gets merged.
 
-Versions are the ones declared in [`package.json`](package.json).
+**What nobody has checked yet.** No one outside the project has reviewed the code. The automated tests run only in Chromium, and phone sizes are emulated.
 
-## Project structure
+## Checks
 
-```
-.github/workflows/   CI: install, build, layout check
-assets/fonts/        Be Vietnam Pro font files, embedded at build time
-docs/                Features, architecture, news format, deployment, screenshots
-licenses/            Full license texts for third-party code, fonts and icons
-news/today.json      The weekly news broadcast
-src/                 Source code for the page: 3D world, camera, sky, weather, UI
-tests/               Playwright tests and fake weather data used by the tests
-tools/               Build script and layout checker
-```
+Results on 26 December 2026, on Windows 11 with Intel Iris Xe graphics:
 
-## Getting started
+- `npm run build` builds `dist/index.html`.
+- `npm run check` prints 5 layout notes, all intentional.
+- `python tests/test_full.py` passes 181 of 181 checks with `GPU=1`.
 
-Requires Node.js 26 (see `.nvmrc`; Node 22 also works).
+GitHub Actions runs the first two on every pull request to `main`. The browser tests run only on my computer.
+
+## Limits
+
+- The map needs WebGL 2. Without it, the page shows a plain list of the projects.
+- On Intel Iris Xe, the lowest quality level runs at about 27–49 frames per second.
+- Signs painted on the 3D buildings, the bulletin and the documents in `docs/` are in Vietnamese.
+
+## Run it locally
+
+You need Node.js 22 to 26. Build the page, then open `dist/index.html`; no server is needed.
 
 ```sh
 npm install
 npm run build
 ```
 
-Then open `dist/index.html` in a browser. No server is needed.
+To run the tests, use PowerShell on Windows with Python 3 installed. They take about eight minutes:
 
-| Command | What it does |
-|---|---|
-| `npm run build` | Validates `news/today.json` and builds `dist/index.html` |
-| `npm run check` | Checks that no building overlaps a road, the river or the sea |
-| `python tests/test_full.py` | Runs the end-to-end tests (build first; needs `pip install playwright && playwright install chromium`) |
-| `python tests/test_shots.py` | Captures eight scenes into `tests/out/` |
+```powershell
+pip install playwright; playwright install chromium
+$env:GPU = "1"
+python tests/test_full.py
+```
 
-## Roadmap
+## Author and licence
 
-- Attach new products to the 24 empty buildings.
-- Test on more browsers and devices, including Safari, Firefox and machines with a dedicated GPU.
-- Add new buildings as new products are built.
+Made by Thanh Tran ([GitHub](https://github.com/thanhtq2701-alt)). © 2026 Trần Quốc Thanh. All rights reserved.
 
-## Credits
-
-- [three.js](https://github.com/mrdoob/three.js), MIT License
-- [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Barlow Condensed](https://github.com/jpt/barlow) fonts, SIL Open Font License 1.1
-- [Lucide](https://lucide.dev/) icons, ISC License
-- Weather data by [Open-Meteo](https://open-meteo.com/), CC BY 4.0
-
-Full license texts are in [`licenses/`](licenses/).
-
----
-
-© 2026 Trần Quốc Thanh. All rights reserved.
+Third-party work: [three.js](https://github.com/mrdoob/three.js) (MIT), [Lucide](https://lucide.dev/) icons (ISC), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Barlow Condensed](https://github.com/jpt/barlow) fonts (SIL OFL 1.1), weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Licence texts are in [`licenses/`](licenses/).
