@@ -102,6 +102,8 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số p
 - Đồng hồ và thanh thời gian hiện sớm một phút từ giây 30 trở đi (làm tròn thay vì cắt); đồng hồ trên màn chờ có lúc hiện muộn một phút. Giờ cả ba hiện đúng phút đang chạy.
 - `tests/test_full.py`: 2 bài kiểm hai lỗi trên (D43, D44). Tổng 192 bài.
 - Câu mô tả trang (hiện khi tìm kiếm và khi chia sẻ link) ghi mọi công trình đều dẫn tới một sản phẩm; giờ ghi đúng là một số công trình.
+- `npm run check` và `tests/test_full.py` luôn kết thúc như thể mọi thứ đều đạt, kể cả khi có lỗi, nên CI không bao giờ đỏ vì bố cục. Giờ công trình chạm thêm chỗ nào ngoài năm chỗ cố ý, hoặc có bài kiểm hỏng, thì lệnh trả mã lỗi 1.
+- `tests/test_full.py`: thêm bài kiểm lệnh `npm run check` (K11) và bài so giờ mặt trời mọc, lặn với Đài quan sát Hải quân Mỹ (D45: 12 mốc giờ, lệch nhiều nhất 1 phút); bỏ khỏi tổng số bài B4b khi bản tin là bản thật, vì khi đó bài này không kiểm gì. Tổng 194 bài.
 
 ## [1.3.0] - 2026-12-01
 
