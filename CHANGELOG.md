@@ -6,6 +6,9 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thêm
 
+- **Bản tiếng Anh** (`?lang=en`, nút "English" ở góc trái, trên màn chờ và trên màn hình không có WebGL): mọi chữ giao diện, sáu sản phẩm kèm câu giới thiệu và link tiếng Anh, lời giới thiệu nói rõ phần AI làm. Chỉ công trình đã có sản phẩm bấm được, không có bản tin. Tiếng Việt vẫn là mặc định. Chữ tiếng Anh ở `src/en.js`; mỗi sản phẩm trong `src/lots.js` có thêm `en: { url, about }`, thiếu thì build báo lỗi.
+- Màn hình không có WebGL: danh sách sản phẩm đứng đầu trang, phím Tab đi thẳng vào danh sách (trước đây qua 15 nút đang bị che). Chọn sản phẩm bằng bàn phím trên màn chờ hoặc trong Các điểm thì con trỏ tới thẳng nút "Mở …".
+- `tests/test_full.py`: phần E, 11 bài kiểm bản tiếng Anh (chữ tiếng Việt còn sót, link, hai lần bấm, nút đè nhau ở 9 cỡ màn hình), và 1 bài kiểm danh sách khi không có WebGL. Tổng 180 bài.
 - **Kho bản tin cũ:** các số trước nằm trong `news/archive/YYYY-MM-DD.json` thay vì bị số mới ghi đè. Thẻ mở đầu và thẻ kết của bản tin có hàng "Xem số khác"; số cũ phát như số mới, chỉ bỏ phần thời tiết. Mỗi số có đường dẫn riêng (`#ban-tin-2026-12-20`), mở ra là phát luôn. Build kiểm số cũ bằng cùng quy tắc với số mới, thêm tên file, ngày và bản mẫu. Hiện chưa có số cũ nào nên hàng này chưa hiện.
 - `tests/test_full.py`: phần K, 9 bài kiểm kho bản tin cũ. Tổng 167 bài.
 - `tests/test_full.py`: 1 bài kiểm các nút không đè nhau lúc đang phát bản tin trên màn hình rộng 360–700 px. Tổng 168 bài.

@@ -700,6 +700,83 @@ with sync_playwright() as p:
         pg.tap('#sb-go'); pg.wait_for_timeout(300)
         check('M12 chạm LÊN SÓNG trên điện thoại thì vào thành phố', pg.evaluate("document.getElementById('loading').classList.contains('done')") and not errs_of(logs))
         pg.close()
+    if part in ('all', 'E'):
+        # ---------- E: bản tiếng Anh (?lang=en) ----------
+        # chữ tiếng Việt còn sót ở bất kỳ đâu trên trang, kể cả phần đang ẩn, nhãn cho trình đọc màn hình và chú thích khi rê chuột;
+        # được phép: tên riêng Cờ Chill, nút "Tiếng Việt". Bỏ qua các nút bản tin (ẩn hẳn trong bản tiếng Anh)
+        LEFT_JS = """() => { const vi = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/, ok = (s) => s.replaceAll('Cờ Chill', '').replaceAll('Tiếng Việt', ''), bad = new Set();
+          const skip = (e) => e.closest('script, style, #btn-tour, #key-b');
+          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (!skip(n.parentElement) && vi.test(ok(n.nodeValue))) bad.add(n.nodeValue.trim()); }
+          for (const a of ['aria-label', 'title', 'aria-valuetext', 'alt']) for (const e of document.querySelectorAll('body [' + a + ']')) if (!skip(e) && vi.test(ok(e.getAttribute(a)))) bad.add(a + '=' + e.getAttribute(a));
+          return [...bad]; }"""
+        EN_URLS = {'Cờ Chill': 'https://cochill.vn/?lang=en', 'Quote Sim': 'https://quote-sim.onrender.com/', 'Science Lab': 'https://science-phenomenons.onrender.com/?lang=en',
+                   'Combina': 'https://combina-m17o.onrender.com/?lang=en', 'Dual Face': 'https://thanhtq2701-alt.github.io/dualface/?lang=en', 'The Oval': 'https://thanhtq2701-alt.github.io/the-oval/?lang=en'}
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&lang=en', viewport={'width': 1280, 'height': 800})
+        r = pg.evaluate("[document.documentElement.lang, getComputedStyle(document.querySelector('.sb-card')).visibility, document.getElementById('sb-name').textContent, document.getElementById('sb-intro').textContent.includes('AI tools wrote most of the code'), document.querySelectorAll('#sb-list .sb-seg').length]")
+        check('E1 ?lang=en: màn chờ tiếng Anh, đủ sản phẩm, nói rõ AI viết phần lớn mã', r == ['en', 'visible', 'Thanh Tran', True, len(EN_URLS)], str(r))
+        left = pg.evaluate(LEFT_JS)
+        # hai lần bấm tới mỗi sản phẩm: một dòng trên màn chờ, rồi nút "Open …"
+        two = {}
+        pg.click('#sb-list .sb-seg'); pg.wait_for_timeout(200); left += pg.evaluate(LEFT_JS)
+        two['Cờ Chill'] = pg.evaluate("[...document.querySelectorAll('#lt-slot a')].map((a) => [a.textContent, a.href])")
+        for name in list(EN_URLS)[1:]:
+            pg.evaluate("(n) => __city.select([...__city.pickables].find((p) => p.lot.products.some((q) => q.name === n)).lot.id, { fly: false })", name)
+            two[name] = pg.evaluate("[...document.querySelectorAll('#lt-slot a')].map((a) => [a.textContent, a.href])"); left += pg.evaluate(LEFT_JS)
+        bad = [n for n, u in EN_URLS.items() if ['Open ' + n, u] not in two[n]]
+        rows = pg.evaluate("[...document.querySelectorAll('#sb-list .sb-seg')].map((e) => [e.querySelector('b').textContent, __city.byId.get(e.dataset.go).lot.products.map((q) => q.name)]).filter(([n, l]) => !l.includes(n)).length")
+        check('E2 mỗi sản phẩm tới được trong hai lần bấm, đúng link bản tiếng Anh', not bad and rows == 0, str(bad))
+        r = pg.evaluate("""() => { const c = __city, seen = {}; seen.places = c.pickables.length; seen.markers = document.querySelectorAll('#markers .mk').length; seen.dots = c.ui.mm.lots.length; seen.list = document.querySelectorAll('#places .pitem').length;
+          seen.head = document.querySelector('.brand p').textContent.trim(); seen.tour = getComputedStyle(document.getElementById('btn-tour')).display; return seen; }""")
+        check('E3 chỉ 5 công trình có sản phẩm bấm được; đầu trang ghi 6 projects; không có nút bản tin', r == {'places': 5, 'markers': 5, 'dots': 5, 'list': 5, 'head': '6 projects', 'tour': 'none'}, str(r))
+        pg.keyboard.press('b'); r = [pg.evaluate("__city.tour.on")]; pg.evaluate("location.hash = '#ban-tin-' + __city.NEWS.date"); pg.wait_for_timeout(200); r.append(pg.evaluate("__city.tour.on"))
+        check('E4 phím B và link bản tin không mở bản tin trong bản tiếng Anh', r == [False, False], str(r))
+        # đi qua mọi trạng thái có chữ: từng bảng, thẻ cư dân bấm xoá, chuyến bay, mô phỏng, giờ và thời tiết các kiểu, mọi mã thời tiết, lỗi mạng
+        for i in ['btn-places', 'btn-about', 'btn-resident', 'btn-settings', 'btn-loc']:
+            pg.evaluate("(i) => document.getElementById(i).click()", i); left += pg.evaluate(LEFT_JS)
+            if i == 'btn-resident': pg.evaluate("document.getElementById('rs-clear').click()"); left += pg.evaluate(LEFT_JS)
+        left += pg.evaluate("""async (scan) => { const f = eval(scan), out = [], c = __city, nap = (ms) => new Promise((r) => setTimeout(r, ms)), see = async () => { await nap(90); out.push(...f()); };
+          c.startTour('city'); await see(); c.ui.h.tourPause(); await see(); c.rig.onUserInput(); c.goStep(1); await see(); c.goStep(c.tour.steps.length - 1); await see(); c.ui.h.tourNext(); await see();
+          c.toSim(); for (const h of [2, 6, 9, 12, 15, 18, 21]) { c.setHour(h); await see(); } for (const k of ['clear', 'cloudy', 'rain', 'storm', 'fog']) { c.setWeather(k, true); await see(); }
+          c.ui.h.timePlay(); await see(); c.ui.h.timePlay(); for (const q of ['auto', 'high', 'medium', 'low']) { c.ui.setQuality(q, q, { high: 'Cao', medium: 'Vừa', low: 'Thấp', auto: 'Vừa' }[q], 0.85); await see(); }
+          for (const b of document.querySelectorAll('#loc-list button')) { b.click(); await see(); }
+          c.ui.h.clearVisits(); await see(); await nap(300);
+          if (c.state.wx) for (const code of [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 97, 99, 42]) { c.state.wx.code = code; c.state.wx.windKmh = code; c.state.wx.windDir = code * 13; c.ui.renderWeather({ wx: c.state.wx, status: 'stale', loc: c.state.loc }); await see(); }
+          return out; }""", LEFT_JS)
+        wst['mode'] = 'fail'; pg.evaluate("(async () => { __city.state.wx = null; await __city.refreshWeather(); })()"); pg.wait_for_timeout(400); left += pg.evaluate(LEFT_JS)
+        check('E5 không còn chữ tiếng Việt ở mọi bảng, thẻ, thông báo, kiểu thời tiết, lỗi mạng', not left, '; '.join(sorted(set(left)))[:400])
+        q = pg.evaluate("[...document.querySelectorAll('#q-seg button')].map((b) => b.textContent)")
+        check('E5b không có lỗi trang; các mức hình ảnh là tiếng Anh', q == ['Auto', 'High', 'Medium', 'Low'] and not errs_of(logs), f'{q} {errs_of(logs)}'[:300]); pg.context.close()
+        # bàn phím từ màn chờ: Tab tới dòng đầu, Enter, con trỏ tới thẳng nút Open
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&lang=en', viewport={'width': 1280, 'height': 800})
+        pg.focus('#sb-list .sb-seg'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+        r = [pg.evaluate("document.activeElement.textContent")]
+        # nút đổi ngôn ngữ giữ tham số khác và #mã đang mở; quay lại tiếng Việt thì đủ 29 công trình
+        pg.evaluate("__city.select('truong-hoc', { fly: false })"); pg.click('#brand .lang'); pg.wait_for_function("window.__city !== undefined && document.documentElement.lang === 'vi'", timeout=120000)
+        r += pg.evaluate("[location.search.includes('lang'), location.search.includes('q=low'), location.hash, __city.pickables.length, document.querySelector('#brand .lang').textContent]")
+        check('E6 bàn phím: chọn dự án thì con trỏ tới nút Open; nút đổi ngôn ngữ giữ tham số và #mã', r == ['Open Cờ Chill', False, True, '#truong-hoc', 29, 'English'], str(r))
+        # dấu đã có ở bản tiếng Việt không bị bản tiếng Anh xoá mất
+        pg.evaluate("__city.select('benh-vien', { fly: false })"); pg.goto(URL + '?q=low&reduce&nointro&lang=en'); pg.wait_for_function('window.__city !== undefined', timeout=120000)
+        pg.evaluate("__city.select('khu-lam-viec', { fly: false })"); r = pg.evaluate("[Object.keys(JSON.parse(localStorage.getItem('tc.visits'))).sort().join(), Object.keys(__city.ui.visits).length]")
+        check('E7 thẻ cư dân: dấu ở bản tiếng Việt vẫn còn sau khi dùng bản tiếng Anh', r == ['benh-vien,khu-lam-viec,quang-truong,truong-hoc', 3], str(r))
+        # giá trị lạ của lang thì là tiếng Việt
+        r = []
+        for q in ['?lang=fr', '?lang=EN', '?lang=', '?lang=vi', '']:
+            pg.goto(URL + q); pg.wait_for_function("document.documentElement.classList.contains('lang-ready')", timeout=60000); r.append(pg.evaluate("[document.documentElement.lang, document.getElementById('btn-places').textContent.trim()]"))
+        check('E8 lang lạ, viết hoa, rỗng, vi, không có: đều là tiếng Việt', all(x == ['vi', 'Các điểm'] for x in r), str(r)); pg.context.close()
+        # chữ tiếng Anh không làm các nút đè nhau, tràn màn hình; mở thẻ dài nhất (Trường học có hai sản phẩm); chạy cả tiếng Việt vì có thêm nút đổi ngôn ngữ
+        bad = []
+        for lg in ['en', 'vi']:
+            pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&nointro&lang=' + lg, viewport={'width': 1440, 'height': 900})
+            for w, h in [(1440, 900), (1180, 800), (900, 800), (720, 800), (700, 800), (681, 800), (390, 844), (375, 667), (360, 740)]:
+                pg.set_viewport_size({'width': w, 'height': h}); pg.evaluate("__city.ui.hidePlace()"); pg.wait_for_timeout(120)
+                bad += [f'{lg} {w}: {x}' for x in pg.evaluate(OVERLAP_JS)]
+                pg.evaluate("__city.select('truong-hoc', { fly: false })"); pg.wait_for_timeout(120); bad += [f'{lg} {w} thẻ: {x}' for x in pg.evaluate(OVERLAP_JS)]
+                if pg.evaluate("document.documentElement.scrollWidth > innerWidth"): bad.append(f'{lg} {w}: tràn ngang')
+            pg.context.close()
+        check('E9 hai ngôn ngữ, 9 cỡ màn hình 360–1440 px: không nút nào đè nhau hay ra ngoài', not bad, '; '.join(bad)[:400])
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&lang=en', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        r = pg.evaluate("(() => { const c = document.querySelector('.sb-card').getBoundingClientRect(), g = document.getElementById('sb-go').getBoundingClientRect(); return [c.left >= 0 && c.right <= innerWidth + 1, c.top >= 0, g.bottom <= innerHeight, [...document.querySelectorAll('.sb-card *')].every((e) => e.scrollWidth <= e.clientWidth + 1 || !e.clientWidth)]; })()")
+        check('E10 màn chờ tiếng Anh trên điện thoại gọn trong màn hình', all(r), str(r)); pg.context.close()
     b.close()
     if part in ('all', 'N'):
         # ---------- N: máy không có WebGL ----------
@@ -712,7 +789,17 @@ with sync_playwright() as p:
         ab = pg.evaluate("""() => { const a = document.querySelector('#nogl > .about'); if (!a) return null;
           return [a.previousElementSibling && a.previousElementSibling.id, a.querySelectorAll('a.pitem').length, [...a.querySelectorAll('a')].every(x => /^(https?:\\/\\/|mailto:)/.test(x.getAttribute('href') || ''))]; }""")
         check('N1b không WebGL vẫn có khối Giới thiệu dưới danh sách, liên kết an toàn', ab is not None and ab[0] == 'nogl-list' and ab[1] > 0 and ab[2], str(ab))
-        pg.screenshot(path=str(OUT / 'f_nogl.png')); check('N2 không lỗi', not logs, str(logs)[:300]); b2.close()
+        pg.screenshot(path=str(OUT / 'f_nogl.png')); check('N2 không lỗi', not logs, str(logs)[:300])
+        # các sản phẩm đứng đầu danh sách, đi hết bằng phím Tab, không dừng ở nút nào của bản đồ đang bị che; cả hai ngôn ngữ
+        r = []
+        for q, first, n in [('', 'Mở Cờ Chill', 29), ('?lang=en', 'Open Cờ Chill', 0)]:
+            pg.goto(URL + q); pg.wait_for_function("!document.getElementById('nogl').hidden"); stops = []
+            for _ in range(7):
+                pg.keyboard.press('Tab'); stops.append(pg.evaluate("document.activeElement.textContent.trim()"))
+            r.append([stops[1] == first, all(s.startswith(first.split()[0] + ' ') for s in stops[1:]), len(set(stops)) == 7, pg.evaluate("document.querySelectorAll('#nogl-list .pitem').length") == n])
+        left = pg.evaluate("document.getElementById('nogl').innerText.replaceAll('Cờ Chill', '').replaceAll('Tiếng Việt', '')")
+        check('N3 không WebGL: 6 sản phẩm đứng đầu, Tab đi thẳng qua từng cái, hai ngôn ngữ', all(all(x) for x in r) and not any(ord(c) > 0x1EA0 and ord(c) < 0x1EFA or c in 'ăâđêôơưĂÂĐÊÔƠƯ' for c in left), str(r))
+        pg.screenshot(path=str(OUT / 'f_nogl_en.png')); b2.close()
 fails = [r for r in R if not r[1]]
 print(f'\n== {len(R) - len(fails)}/{len(R)} PASS ==')
 for f in fails: print('FAIL', f[0], f[2])

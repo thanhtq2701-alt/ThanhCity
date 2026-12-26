@@ -1,5 +1,6 @@
 // Thời tiết: mây (có bóng đổ), mưa, chớp, sương, gió, mặt đường ướt. Chuyển giữa các kiểu thời tiết thật mượt.
 import * as THREE from 'three';
+import { tr } from './en.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SWAY, surfaces } from './world.js';
 
@@ -11,7 +12,8 @@ export const PRESETS = {
   fog:    { label: 'Sương mù',  night: 'Sương mù',   icon: 'cloud-fog', iconNight: 'cloud-fog', cover: 0.3, overcast: 0.55, dark: 0.08, rain: 0, wind: 0.1, fog: 4.2, sunDim: 0.55, wet: 0.3, lightning: 0 },
 };
 export const ORDER = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
-export const windLabel = (w) => (w < 0.32 ? 'Gió nhẹ' : w < 0.72 ? 'Gió vừa' : 'Gió mạnh');
+for (const p of Object.values(PRESETS)) { p.label = tr(p.label); p.night = tr(p.night); }
+export const windLabel = (w) => tr(w < 0.32 ? 'Gió nhẹ' : w < 0.72 ? 'Gió vừa' : 'Gió mạnh');
 const KEYS = ['cover', 'overcast', 'dark', 'rain', 'wind', 'fog', 'sunDim', 'wet', 'lightning'];
 
 function rng(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

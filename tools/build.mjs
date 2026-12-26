@@ -3,8 +3,9 @@
 // Mọi đường dẫn đọc/ghi file bên dưới tính từ thư mục gốc (nơi npm chạy), không phải từ tools/.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
-import { LOTS, productsOf } from '../src/lots.js';
+import { LOTS, CATS, productsOf } from '../src/lots.js';
 import { ABOUT } from '../src/about.js';
+import { DICT } from '../src/en.js';
 
 // 0) bản tin hằng ngày: kiểm tra news/today.json thật kỹ; sai ở đâu thì dừng build và báo đúng chỗ đó
 function loadNews(path = 'news/today.json') {
@@ -52,6 +53,9 @@ for (const l of LOTS) {
   if ('product' in l) throw new Error(`src/lots.js: công trình "${l.id}" còn dùng trường "product" kiểu cũ. Đổi thành products: [{ name: '...', url: 'https://...' }]`);
   if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || typeof q.url !== 'string'))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }`);
   for (const q of l.products || []) if (q.about !== undefined && (typeof q.about !== 'string' || !q.about.trim() || q.about.length > 60)) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": about phải là một câu, tối đa 60 ký tự`);
+  // bản tiếng Anh (?lang=en): mỗi sản phẩm phải có link và câu giới thiệu tiếng Anh, công trình của nó phải có tên, mô tả, nhóm trong src/en.js
+  for (const q of l.products || []) if (!q.en || !/^https?:\/\//.test(q.en.url || '') || typeof q.en.about !== 'string' || !q.en.about.trim() || q.en.about.length > 60) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": thiếu en: { url, about } cho bản tiếng Anh (about tối đa 60 ký tự)`);
+  for (const s of productsOf(l).length ? [l.name, l.desc, CATS[l.cat].name] : []) if (!DICT[s]) throw new Error(`src/en.js: chưa có bản tiếng Anh cho "${s}" (công trình "${l.id}" có sản phẩm nên hiện trong bản tiếng Anh)`);
 }
 writeFileSync('src/news.gen.js', `// Tự sinh bởi tools/build.mjs từ news/today.json. Đừng sửa tay, hãy sửa news/today.json.\nexport const NEWS = ${JSON.stringify(NEWS)};\n// các số cũ trong news/archive/, mới nhất trước\nexport const ARCHIVE = ${JSON.stringify(ARCHIVE)};\n`);
 

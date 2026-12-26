@@ -10,7 +10,8 @@ import { Rig } from './rig.js';
 import { Post, QUALITY } from './post.js';
 import { UI, safeUrl, aboutHtml } from './ui.js';
 import { icon } from './icons.gen.js';
-import { LOTS, CATS, TOUR, productsOf } from './lots.js';
+import { LOTS, PLACES, CATS, TOUR, productsOf } from './lots.js';
+import { EN, tr } from './en.js';
 import { ROADS, RIVER, TRACK, shoreZ } from './layout.js';
 
 const params = new URLSearchParams(location.search);
@@ -59,13 +60,18 @@ function webgl2() { try { return !!document.createElement('canvas').getContext('
 function noGL() {
   document.body.classList.remove('booting'); document.getElementById('loading').hidden = true;
   const box = document.getElementById('nogl'); box.hidden = false;
-  box.querySelector('#nogl-list').innerHTML = Object.entries(CATS).map(([k, c]) => {
+  for (const e of document.querySelectorAll('.ui, #scene')) e.hidden = true;   // các nút của bản đồ nằm khuất bên dưới: ẩn đi để phím Tab không đi qua
+  // các sản phẩm đứng đầu trang, mỗi dòng một liên kết mở thẳng; bản tiếng Việt có thêm danh sách đủ các công trình phía dưới
+  box.querySelector('#nogl-products').innerHTML = `<div class="pgroup" style="--c:#3DD6C6"><h4><i></i>${tr('Sản phẩm đang mở')}</h4>` + PLACES.flatMap((l) => productsOf(l).map((q) =>
+    `<div class="pitem" style="--c:${CATS[l.cat].color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(q.name)}</b><br><small>${esc(q.about || l.name)}</small></span>` +
+    `<a class="pstate on" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener">${esc(tr('Mở {0}', q.name))}</a></div>`)).join('') + '</div>';
+  if (!EN) box.querySelector('#nogl-list').innerHTML = Object.entries(CATS).map(([k, c]) => {
     const items = LOTS.filter((l) => l.cat === k && l.click !== false); if (!items.length) return '';
     return `<div class="pgroup" style="--c:${c.color}"><h4><i></i>${esc(c.name)}</h4>` + items.map((l) =>
       `<div class="pitem" style="--c:${c.color}"><span class="pico">${icon(l.icon)}</span><span class="pname"><b>${esc(l.name)}</b><br><small>${esc(l.desc)}</small></span>` +
       (productsOf(l).length ? productsOf(l).map((q) => `<a class="pstate on" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener">${esc(q.name)}</a>`).join('') : '<span class="pstate">Chưa xây</span>') + '</div>').join('') + '</div>';
   }).join('');
-  box.insertAdjacentHTML('beforeend', `<section class="about" aria-label="Giới thiệu và liên hệ">${aboutHtml()}</section>`);   // giới thiệu và liên hệ, giống bảng "Giới thiệu"
+  box.insertAdjacentHTML('beforeend', `<section class="about" aria-label="${tr('Giới thiệu và liên hệ')}">${aboutHtml(!EN)}</section>`);   // giới thiệu và liên hệ, giống bảng "Giới thiệu"
 }
 
 async function start() {
@@ -85,7 +91,7 @@ async function start() {
   ui.loading(0.03, 'Dựng bầu trời');
   try { await Promise.race([document.fonts.load('700 64px "Be Vietnam Pro"'), new Promise((r) => setTimeout(r, 1500))]); } catch { /* vẫn dùng phông dự phòng */ }
   const sky = new SkySystem(renderer, scene);
-  const { pickables } = await buildWorld(scene, (p, t) => ui.loading(p, t));
+  const world = await buildWorld(scene, (p, t) => ui.loading(p, t)), pickables = world.pickables.filter((p) => PLACES.includes(p.lot));
   const byId = new Map(pickables.map((p) => [p.lot.id, p]));
   const weather = new Weather(scene, { reduceMotion });
   const rig = new Rig(camera, canvas, { heightAt: H, bounds: BOUNDS, reduceMotion });
@@ -151,7 +157,7 @@ async function start() {
     if (visitsSaved) visits = loadVisits();
     const now = Date.now(), s = visits[id]; visits[id] = s ? { first: s.first, last: now, n: s.n + 1 } : { first: now, last: now, n: 1 };
     visitsSaved = store.set('tc.visits', JSON.stringify(visits)); ui.setVisits(visits, visitsSaved);
-    if (!s) { const n = Object.keys(visits).length; ui.toast(n === VISIT_IDS.size ? `Thẻ cư dân đã đủ ${n}/${n} dấu` : `Đã đóng dấu ${p.lot.name} vào thẻ cư dân (${n}/${VISIT_IDS.size})`); }
+    if (!s) { const n = PLACES.filter((l) => visits[l.id]).length, all = EN ? PLACES.length : VISIT_IDS.size; ui.toast(n === all ? tr('Thẻ cư dân đã đủ {0}/{0} dấu', n) : tr('Đã đóng dấu {0} vào thẻ cư dân ({1}/{2})', p.lot.name, n, all)); }
   }
   ui.on('clearVisits', () => { visits = {}; visitsSaved = true; stamped.clear(); store.remove('tc.visits'); ui.setVisits(visits); ui.toast('Đã xoá lịch sử ghé thăm'); });
   const step = (d) => { const cur = state.selected ? TOUR.indexOf(state.selected.lot.id) : -1; const i = cur < 0 ? (d > 0 ? 0 : TOUR.length - 1) : (cur + d + TOUR.length) % TOUR.length; select(TOUR[i]); };
@@ -187,7 +193,7 @@ async function start() {
   function goLive(note = true) {
     if (state.mode === 'live') return;
     state.mode = 'live'; state.playing = false; ui.setPlaying(false); ui.setLive(true); ui.setWeather(null); applyLive();
-    if (note) ui.toast(state.wx ? `Trực tiếp: giờ và thời tiết thật ở ${state.loc.name}` : 'Trực tiếp: giờ thật ở Việt Nam');
+    if (note) ui.toast(state.wx ? tr('Trực tiếp: giờ và thời tiết thật ở {0}', state.loc.name) : 'Trực tiếp: giờ thật ở Việt Nam');
     if (state.wxStatus === 'error' && Date.now() - lastFetch > 30000) refreshWeather();
   }
   function toSim() {
@@ -211,7 +217,7 @@ async function start() {
   const todayKey = () => { const n = nowAt(TZ); return `${n.y}-${pad2(n.m)}-${pad2(n.d)}`; };
   const newsDate = (n) => { const [y, m, d] = n.date.split('-').map(Number); return { wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), text: `${pad2(d)}/${pad2(m)}/${y}` }; };
   // mỗi số bản tin có đường dẫn riêng #ban-tin-YYYY-MM-DD (số mới nhất cũng vậy, để link vẫn đúng khi số đó thành số cũ); không có số đó thì trả về null
-  const issueOf = (hash) => { const m = /^ban-tin-(.+)$/.exec(hash); return (m && [NEWS, ...ARCHIVE].find((n) => n.date === m[1])) || null; };
+  const issueOf = (hash) => { if (EN) return null; const m = /^ban-tin-(.+)$/.exec(hash); return (m && [NEWS, ...ARCHIVE].find((n) => n.date === m[1])) || null; };
   const AERIAL = [{ target: new THREE.Vector3(-10, 2, -96), dist: 150, polar: 0.92, az: 0.35 }, { target: new THREE.Vector3(30, 1, 50), dist: 170, polar: 1.0, az: -0.25 }, { target: new THREE.Vector3(-80, 2, 0), dist: 150, polar: 0.95, az: 0.7 }];
   const WX_SHOT = { target: new THREE.Vector3(10, 2, -40), dist: 250, polar: 0.82, az: 0.12 };
   const tour = { on: false, kind: 'news', issue: NEWS, i: 0, steps: [], paused: false, t: 0, phase: 'fly', hold: 6 };
@@ -221,6 +227,7 @@ async function start() {
     issue.items.forEach((it, i) => st.push({ kind: 'item', i })); st.push({ kind: 'close' }); return st;
   }
   function startTour(kind = 'news', issue = NEWS) {
+    if (EN && kind === 'news') return;   // bản tin chỉ có tiếng Việt
     ui.closePanels(); ui.hint(false);
     if (kind === 'news') goLive(false);
     tour.on = true; tour.kind = kind; tour.issue = issue;
@@ -259,8 +266,8 @@ async function start() {
       card({ label: 'Bản tin', icon: 'newspaper', color: '#E2443A', title: 'Hết bản tin', desc: 'Bấm vào bất kỳ công trình nào để xem kỹ hơn.', issues });
       tour.hold = issues.length ? 9 : 3.5; rig.flyTo(homeShot(), { onDone: hold });
     } else if (st.kind === 'cityOpen' || st.kind === 'cityClose') {
-      card(st.kind === 'cityOpen' ? { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Bay qua Thanh’s City', desc: `Một vòng qua ${TOUR.length} công trình: thành phố, làng quê dưới chân núi và các đảo ngoài biển.` }
-        : { label: 'Toàn cảnh', icon: 'plane', color: '#3DD6C6', title: 'Hết chuyến bay', desc: 'Bấm vào bất kỳ công trình nào để xem lại.' });
+      card(st.kind === 'cityOpen' ? { label: tr('Toàn cảnh'), icon: 'plane', color: '#3DD6C6', title: tr('Bay qua Thanh’s City'), desc: tr('Một vòng qua {0} công trình: thành phố, làng quê dưới chân núi và các đảo ngoài biển.', TOUR.length) }
+        : { label: tr('Toàn cảnh'), icon: 'plane', color: '#3DD6C6', title: tr('Hết chuyến bay'), desc: tr('Bấm vào bất kỳ công trình nào để xem lại.') });
       tour.hold = st.kind === 'cityOpen' ? 4.5 : 3.5; rig.flyTo(homeShot(), { onDone: hold });
     } else {
       const p = byId.get(st.id); state.selected = p; placeRing(selRing, p); ui.markListSelected(st.id); setHash(st.id);
@@ -292,7 +299,7 @@ async function start() {
   ui.on('issue', (date) => { const n = issueOf('ban-tin-' + date); if (n) startTour('news', n); });
   ui.on('issuesMore', () => pauseTour(true));   // đang mở xem hết các số thì dừng đếm giờ, để thẻ không tự chuyển
   ui.on('live', () => goLive());
-  ui.on('loc', (id) => { const l = findLoc(id); if (!l) return; if (l !== state.loc) { state.loc = l; store.set('tc.loc', id); state.wx = null; refreshWeather(); } goLive(false); ui.toast(`Đang xem thời tiết ở ${l.name}`); });
+  ui.on('loc', (id) => { const l = findLoc(id); if (!l) return; if (l !== state.loc) { state.loc = l; store.set('tc.loc', id); state.wx = null; refreshWeather(); } goLive(false); ui.toast(tr('Đang xem thời tiết ở {0}', l.name)); });
   ui.on('tourPrev', () => tour.on && goStep(Math.max(0, tour.i - 1)));
   ui.on('tourNext', () => { if (!tour.on) return; if (tour.i + 1 < tour.steps.length) goStep(tour.i + 1); else stopTour(true); });
   ui.on('tourPause', () => pauseTour());
@@ -398,10 +405,10 @@ async function start() {
 
   // dữ liệu hiển thị trên đồng hồ
   function clockData(ch, sh, w, night) {
-    const base = { hour: ch, phase: dayPhase(sh), night, loc: state.loc.name };
+    const base = { hour: ch, phase: tr(dayPhase(sh)), night, loc: state.loc.name };
     if (state.mode === 'live') {
       if (state.wx) { const d = describe(state.wx.code); return { ...base, label: d.label, icon: nightIcon(d.icon, night), temp: state.wx.temp, wind: windWord(state.wx.windKmh) }; }
-      return { ...base, label: state.wxStatus === 'loading' ? 'Đang lấy thời tiết' : 'Chưa có thời tiết thật', icon: state.wxStatus === 'loading' ? 'cloud' : 'circle-alert', temp: null, wind: windLabel(w.wind) };
+      return { ...base, label: tr(state.wxStatus === 'loading' ? 'Đang lấy thời tiết' : 'Chưa có thời tiết thật'), icon: state.wxStatus === 'loading' ? 'cloud' : 'circle-alert', temp: null, wind: windLabel(w.wind) };
     }
     const P = PRESETS[state.preset]; return { ...base, label: night ? P.night : P.label, icon: night ? P.iconNight : P.icon, temp: null, wind: windLabel(w.wind) };
   }
@@ -459,4 +466,4 @@ async function start() {
     view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(homeShot()); } } };
 }
 
-if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); document.getElementById('load-text').textContent = 'Có lỗi khi dựng thành phố. Hãy tải lại trang.'; });
+if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); document.getElementById('load-text').textContent = tr('Có lỗi khi dựng thành phố. Hãy tải lại trang.'); });

@@ -1,5 +1,7 @@
 // Thời tiết thật từ Open-Meteo (miễn phí cho mục đích phi thương mại, dữ liệu theo giấy phép CC BY 4.0,
 // phải ghi nguồn kèm liên kết ở chỗ hiển thị). Không cần khóa API nên không có gì bí mật trong mã nguồn.
+import { tr } from './en.js';
+
 export const SOURCE = { name: 'Open-Meteo.com', url: 'https://open-meteo.com/' };
 export const TZ = 7;   // mọi địa điểm trong danh sách đều ở Việt Nam (UTC+7)
 
@@ -13,10 +15,11 @@ export const LOCATIONS = [
   { id: 'tp-hcm', name: 'TP. Hồ Chí Minh', lat: 10.7769, lon: 106.7009 },
   { id: 'can-tho', name: 'Cần Thơ', lat: 10.0452, lon: 105.7469 },
 ];
+for (const l of LOCATIONS) l.name = tr(l.name);
 export const DEFAULT_LOC = 'ha-noi';
 
 // Mã thời tiết WMO mà Open-Meteo trả về -> chữ, biểu tượng, kiểu thời tiết dùng để vẽ, độ mưa
-const W = (label, icon, base, rain = 0) => ({ label, icon, base, rain });
+const W = (label, icon, base, rain = 0) => ({ label: tr(label), icon, base, rain });
 const WMO = {
   0: W('Trời quang', 'sun', 'clear'), 1: W('Ít mây', 'cloud-sun', 'clear'), 2: W('Có mây', 'cloud-sun', 'cloudy'), 3: W('Nhiều mây', 'cloud', 'cloudy'),
   45: W('Sương mù', 'cloud-fog', 'fog'), 48: W('Sương mù', 'cloud-fog', 'fog'),
@@ -31,10 +34,10 @@ const WMO = {
 };
 export const describe = (code) => WMO[code] || W('Không rõ', 'cloud', 'cloudy');
 
-const DIRS = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'];
+const DIRS = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'].map((s) => tr(s));
 export const compass = (deg) => DIRS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
-export const windWord = (kmh) => (kmh < 12 ? 'Gió nhẹ' : kmh < 29 ? 'Gió vừa' : kmh < 50 ? 'Gió mạnh' : 'Gió rất mạnh');
-export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+export const windWord = (kmh) => tr(kmh < 12 ? 'Gió nhẹ' : kmh < 29 ? 'Gió vừa' : kmh < 50 ? 'Gió mạnh' : 'Gió rất mạnh');
+export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map((s) => tr(s));
 
 const CURRENT = 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m';
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';

@@ -12,6 +12,7 @@
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thanh's City</title>
+<script>/* ngôn ngữ: chỉ ?lang=en là tiếng Anh; đặt trước khi vẽ để không loé chữ tiếng Việt */ if (new URLSearchParams(location.search).get('lang') === 'en') document.documentElement.lang = 'en';</script>
 <meta name="description" content="Thanh's City: thành phố 3D thu nhỏ, mỗi công trình là cửa vào một sản phẩm. Đang mở: Cờ Chill, Science Lab, Combina, Dual Face, The Oval, Quote Sim.">
 <meta name="theme-color" content="#0B1628">
 <link rel="icon" type="image/svg+xml" href="/*FAVICON*/">
@@ -46,6 +47,7 @@
     <h1>THANH'S CITY</h1>
     <p><span id="stat-total">/*LOTS*/</span> công trình<span class="dot" aria-hidden="true"></span><span id="stat-linked">/*PRODUCTS*/</span> sản phẩm</p>
   </div>
+  <a class="lang" href="?lang=en" lang="en" hreflang="en">English</a>
 </header>
 
 <nav class="actions ui" id="actions" aria-label="Điều hướng">
@@ -103,7 +105,7 @@
   <dl class="keys">
     <div><dt>← →</dt><dd>Công trình trước, sau</dd></div><div><dt>Space</dt><dd>Chạy, dừng thời gian hoặc bản tin</dd></div>
     <div><dt>1 – 5</dt><dd>Thời tiết mô phỏng</dd></div><div><dt>L</dt><dd>Về trực tiếp</dd></div>
-    <div><dt>B</dt><dd>Phát bản tin tuần</dd></div><div><dt>T</dt><dd>Bay qua tất cả công trình</dd></div>
+    <div id="key-b"><dt>B</dt><dd>Phát bản tin tuần</dd></div><div><dt>T</dt><dd>Bay qua tất cả công trình</dd></div>
     <div><dt>H</dt><dd>Về toàn cảnh</dd></div><div><dt>+ −</dt><dd>Phóng to, thu nhỏ</dd></div><div><dt>Esc</dt><dd>Đóng, thoát</dd></div>
   </dl>
   <p class="credit">Three.js (MIT), biểu tượng Lucide (ISC), phông Be Vietnam Pro và Barlow Condensed (SIL OFL 1.1). Thời tiết: Open-Meteo.com (CC BY 4.0).</p>
@@ -164,7 +166,7 @@
 <div id="loading" class="loading" role="dialog" aria-label="Thanh's City sắp lên sóng">
   <div class="sb-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="sb-card">
-    <div class="sb-head"><span class="sb-onair"><i aria-hidden="true"></i>SẮP LÊN SÓNG</span><span class="sb-chan">KÊNH THANH'S CITY · <span id="sb-time">--:--</span></span></div>
+    <div class="sb-head"><span class="sb-onair"><i aria-hidden="true"></i>SẮP LÊN SÓNG</span><span class="sb-chan">KÊNH THANH'S CITY · <span id="sb-time">--:--</span></span><a class="lang" href="?lang=en" lang="en" hreflang="en">English</a></div>
     <div class="sb-body">
       <div class="sb-col">
         <p class="load-title">THANH'S CITY</p>
@@ -183,8 +185,10 @@
 </div>
 
 <div id="nogl" class="nogl" hidden>
+  <a class="lang" href="?lang=en" lang="en" hreflang="en">English</a>
   <h2>Trình duyệt này không chạy được bản đồ 3D</h2>
   <p>Thanh's City cần WebGL. Bạn vẫn xem được danh sách công trình bên dưới.</p>
+  <div id="nogl-products"></div>
   <div id="nogl-list"></div>
 </div>
 
