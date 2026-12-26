@@ -13,7 +13,7 @@
 export const ABOUT = {
   name: 'Thanh City',
   sub: 'Học sinh lớp 12 chuyên Toán · THPT chuyên Hà Nội – Amsterdam',
-  intro: 'Mình tự làm các sản phẩm web và đặt chúng vào thành phố nhỏ này. Mỗi công trình là chỗ dành cho các sản phẩm của mình: chỗ nào đã có thì bấm vào là dùng được ngay, chỗ nào ghi "Chưa xây" thì đang chờ sản phẩm tiếp theo.',
+  intro: 'Mình lên ý tưởng và chỉ đạo các sản phẩm web này; công cụ AI viết phần lớn mã. The Oval bắt đầu từ một nhóm hackathon 5 người. Mỗi công trình là chỗ dành cho các sản phẩm của mình: chỗ nào đã có thì bấm vào là dùng được ngay, chỗ nào ghi "Chưa xây" thì đang chờ sản phẩm tiếp theo.',
   links: [
     { name: 'Email',     icon: 'mail',     email: ['thanhtq2701', 'gmail.com'] },
     { name: 'GitHub',    icon: 'code-xml', url: 'https://github.com/thanhtq2701-alt' },

@@ -46,6 +46,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- Lời giới thiệu (`src/about.js`): nói rõ công cụ AI viết phần lớn mã và The Oval bắt đầu từ một nhóm hackathon 5 người (trước đây ghi "Mình tự làm các sản phẩm web").
 - Điện thoại rộng tới 400 px: lúc phát bản tin, nút ghi "Đang phát" thay vì "Đang phát bản tin". Trước đây chữ dài đẩy nút Giới thiệu xuống dưới cột nút bên phải ở màn hình 360 và 375 px.
 - Ảnh xem trước khi chia sẻ link, cũng là ảnh đầu README (`docs/images/hero.jpg`): chụp lại với núi mới và biển tên sản phẩm. Ảnh cũ chụp ngày 01/12/2026.
 - `docs/ROADMAP.md`: dữ liệu của trẻ em chỉ giữ khi cha mẹ đồng ý (trước đây ghi không thu); quy tắc chưa ghép người lạ chỉ áp dụng cho việc mới. Tài liệu không còn ghi bản tin là bản mẫu, vì bản tin thật đầu tiên đã đăng ngày 20/12/2026.
