@@ -59,7 +59,7 @@ Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm 
 
 Không bao giờ sửa tay `dist/` hay `src/*.gen.js`: lần build sau sẽ ghi đè.
 
-`npm run check` chạy `tools/check_layout.mjs`: kiểm tra mỗi công trình có đè lên đường, sông, đường ray, biển hay công trình khác không, rồi in số chỗ có vấn đề.
+`npm run check` chạy `tools/check_layout.mjs`: kiểm tra mỗi công trình có đè lên đường, sông, đường ray, biển hay công trình khác không, rồi in số chỗ có vấn đề. Năm chỗ chạm cố ý ghi sẵn ở đầu file; có thêm chỗ nào khác thì lệnh dừng với mã lỗi, CI đỏ.
 
 ## 3. Cách gắn một sản phẩm
 

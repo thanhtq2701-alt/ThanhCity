@@ -307,7 +307,7 @@ with sync_playwright() as p:
         ok_items = all(seen.get(2 + i, [''])[0] == it['title'] for i, it in enumerate(NEWS['items']))
         places = all((seen.get(2 + i, ['', '', None])[2] == it.get('place')) for i, it in enumerate(NEWS['items']))
         check('B4 từng tin: đúng tiêu đề, camera tới đúng công trình', ok_items and places, str({k: v for k, v in seen.items() if isinstance(k, int)})[:400])
-        check('B4b tin có ghi chú nội dung mẫu', 'news/today.json' in seen.get(2, ['', ''])[1] if NEWS.get('sample') else True)
+        if NEWS.get('sample'): check('B4b tin có ghi chú nội dung mẫu', 'news/today.json' in seen.get(2, ['', ''])[1])   # bản tin thật thì không có gì để kiểm
         # tạm dừng khi người xem thao tác
         pg.evaluate("__city.setTimeScale(1)"); pg.click('#btn-tour'); pg.wait_for_timeout(300)
         free = pg.evaluate("""() => { for (let y = 0.3; y < 0.7; y += 0.05) for (let x = 0.55; x < 0.95; x += 0.05) { const e = document.elementFromPoint(x * innerWidth, y * innerHeight); if (e && e.id === 'scene') return [x * innerWidth, y * innerHeight]; } return null; }""")
@@ -362,6 +362,12 @@ with sync_playwright() as p:
             f = Path(tmp) / 'src' / 'lots.js'; f.write_text(f.read_text(encoding='utf-8').replace("url: 'https://cochill.vn/', about", "url: 'htps://cochill.vn/', about"), encoding='utf-8')
             r = subprocess.run(['node', 'tools/build.mjs'], cwd=tmp, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         check('K10 build dừng khi link sản phẩm gõ sai, báo đúng công trình', r.returncode != 0 and 'quang-truong' in r.stderr and 'http' in r.stderr, r.stderr.strip()[-300:])
+        # npm run check: đúng năm chỗ chạm cố ý thì qua; dời một công trình lên mặt đường thì báo tên nó và dừng với mã lỗi, để CI đỏ (trước đây lúc nào cũng xanh)
+        with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+            for d in ['tools', 'src']: shutil.copytree(ROOT / d, Path(tmp) / d)
+            run = lambda: subprocess.run(['node', 'tools/check_layout.mjs'], cwd=tmp, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
+            f = Path(tmp) / 'src' / 'lots.js'; r = [run()]; f.write_text(f.read_text(encoding='utf-8').replace("cat: 'kinhte',     at: [2, 20],", "cat: 'kinhte',     at: [14, 20],"), encoding='utf-8'); r.append(run())
+        check('K11 npm run check: năm chỗ chạm cố ý thì qua, thêm một chỗ khác thì báo lỗi', r[0].returncode == 0 and 'issues: 5' in r[0].stdout and r[1].returncode == 1 and ' cho ' in r[1].stdout, f'{[x.returncode for x in r]} {r[1].stdout.splitlines()[:7]}')
         # số cũ mẫu gắn tạm trong trang thử (kho thật có thể trống hoặc đã có nhiều số); số thứ hai có một tin không ghi nhãn, không ghi công trình
         ARCH = """(n) => { const A = __city.ARCHIVE; A.length = 0; for (let i = 0; i < n; i++) A.push({ date: new Date(Date.UTC(2025, 11, 28 - i * 7)).toISOString().slice(0, 10), sample: false,
           items: [{ title: 'Tin cũ ' + i, detail: 'Chi tiết', place: 'truong-hoc', tag: 'Học tập' }, { title: 'Tin không nhãn', detail: '', place: null, tag: '' }] }); }"""
@@ -707,6 +713,13 @@ with sync_playwright() as p:
         r.append(pg.evaluate("() => { document.getElementById('sb-go').click(); return " + GAP + "; }") < 0.001)
         pg.wait_for_timeout(1500); n1 = pg.evaluate(N); pg.wait_for_timeout(1000); r.append(pg.evaluate(N) - n1)
         check('D42 màn chờ đứng yên thì không vẽ thành phố phía sau; bấm LÊN SÓNG thì vẽ lại, đúng thời tiết ngay', n0 > 0 and r[:3] == [0, True, True] and r[3] > 2 and not errs_of(logs), f'{n0} {r}'); pg.context.close()
+        # giờ mặt trời mọc, lặn (src/sun.js) so với số của Đài quan sát Hải quân Mỹ (aa.usno.navy.mil, lấy ngày 26/12/2026): Hà Nội bốn mùa, TP. Hồ Chí Minh hai mùa
+        USNO = [(21.0285, 105.8542, '2026-12-26', '06:31', '17:23'), (21.0285, 105.8542, '2026-06-21', '05:16', '18:41'), (21.0285, 105.8542, '2026-03-20', '06:01', '18:08'),
+                (21.0285, 105.8542, '2026-09-23', '05:46', '17:52'), (10.7769, 106.7009, '2026-12-26', '06:09', '17:39'), (10.7769, 106.7009, '2026-06-21', '05:32', '18:18')]
+        js = "import { solarTimes } from './src/sun.js'; console.log(JSON.stringify(JSON.parse(process.argv[1]).map(([la, lo, d]) => { const t = solarTimes(la, lo, ...d.split('-').map(Number), 7); return [t.sunrise * 60, t.sunset * 60]; })))"
+        r = subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(USNO)], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
+        off = [round(m - int(u[:2]) * 60 - int(u[3:]), 1) for got, want in zip(json.loads(r.stdout or '[]'), USNO) for m, u in zip(got, want[3:])]
+        check('D45 giờ mặt trời mọc, lặn lệch không quá 1,5 phút so với Đài quan sát Hải quân Mỹ (6 ngày mẫu, 12 mốc giờ)', len(off) == 12 and all(abs(x) <= 1.5 for x in off), str(off) + r.stderr[-200:])
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -924,3 +937,4 @@ with sync_playwright() as p:
 fails = [r for r in R if not r[1]]
 print(f'\n== {len(R) - len(fails)}/{len(R)} PASS ==')
 for f in fails: print('FAIL', f[0], f[2])
+sys.exit(1 if fails or not R else 0)   # có bài hỏng, hoặc gõ sai tên phần nên không chạy bài nào: mã lỗi 1
