@@ -136,6 +136,8 @@ async function start() {
 
   // ---------- chọn công trình ----------
   const setHash = (id) => { try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch { /* khung xem không cho đổi địa chỉ */ } };
+  // mã sau dấu # trên địa chỉ; link chép thiếu (dấu % thừa) thì giải mã sẽ báo lỗi: giữ nguyên chữ, coi như mã không có
+  const hashId = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
   const tourIndex = (p) => TOUR.indexOf(p.lot.id) + 1;
   function select(id, { fly = true } = {}) {
     const p = byId.get(id); if (!p) return;
@@ -373,13 +375,13 @@ async function start() {
   let introActive = false, introTimer = 0, hintTimer = 0;
   function hideHint() { clearTimeout(hintTimer); ui.hint(false); }
   function afterIntro() {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = hashId();
     if (byId.has(id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
   }
   function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
   function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(homeShot()); endIntro(); }
   ui.on('skipIntro', skipIntro);
-  window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
+  window.addEventListener('hashchange', () => { const id = hashId(); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
 
   // ---------- chuẩn bị khung hình đầu ----------
   rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
@@ -399,7 +401,7 @@ async function start() {
   ui.on('onAir', (id) => { if (!standbyOn) return; standbyOn = false; clearInterval(sbClock); ui.doneLoading();
     if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow(); });
   // mở thẳng một công trình (#id), một số bản tin (#ban-tin-…) hoặc ?nointro: bỏ qua màn chờ, trừ khi người xem đã bấm một nút trên màn chờ lúc đang dựng (làm theo lần bấm đó)
-  const link = decodeURIComponent(location.hash.slice(1));
+  const link = hashId();
   if ((params.has('nointro') || byId.has(link) || issueOf(link)) && !ui.picked()) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
   else { ui.loading(1, 'Sẵn sàng lên sóng'); standbyOn = true; ui.standbyReady(); }
 

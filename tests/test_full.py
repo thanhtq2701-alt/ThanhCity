@@ -700,6 +700,16 @@ with sync_playwright() as p:
         pg.tap('#sb-go'); pg.wait_for_timeout(300)
         check('M12 chạm LÊN SÓNG trên điện thoại thì vào thành phố', pg.evaluate("document.getElementById('loading').classList.contains('done')") and not errs_of(logs))
         pg.close()
+        # link chép thiếu, có dấu % thừa ở #mã: trang vẫn mở ra màn chờ như link không có mã; đổi #mã lúc đang xem cũng không lỗi, mã đúng (kể cả viết dạng %2D) vẫn mở được
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce', viewport={'width': 1280, 'height': 800}); r = []
+        for bad in ['#truong-hoc%', '#%', '#%E0%A4%A']:
+            pg.goto('about:blank'); pg.goto(URL + '?q=low&reduce' + bad); settle(pg, "document.getElementById('loading').classList.contains('ready')", 20000)
+            r.append(pg.evaluate("document.getElementById('loading').classList.contains('ready') && window.__city !== undefined"))
+        if all(r):
+            pg.click('#sb-go'); pg.wait_for_timeout(200); pg.evaluate("location.hash = '#benh-vien%'"); pg.wait_for_timeout(200); r.append(pg.evaluate("__city.state.selected === null"))
+            pg.evaluate("location.hash = '#truong%2Dhoc'"); settle(pg, "__city.state.selected", 3000); r.append(pg.evaluate("!!__city.state.selected && __city.state.selected.lot.id === 'truong-hoc'"))
+        check('M14 link có dấu % thừa vẫn mở được trang; mã đúng vẫn mở đúng công trình', all(r) and not errs_of(logs), f'{r} {errs_of(logs)[:2]}')
+        pg.close()
     if part in ('all', 'E'):
         # ---------- E: bản tiếng Anh (?lang=en) ----------
         # chữ tiếng Việt còn sót ở bất kỳ đâu trên trang, kể cả phần đang ẩn, nhãn cho trình đọc màn hình và chú thích khi rê chuột;
