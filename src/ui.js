@@ -69,7 +69,8 @@ export class UI {
   doneLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 700); }
   // màn chờ "Sắp lên sóng": người dẫn chương trình (about.js) và các sản phẩm (lots.js); mỗi sản phẩm là một nút bay thẳng tới công trình
   standby(time) {
-    $('#sb-name').textContent = ABOUT.name; $('#sb-sub').textContent = ABOUT.sub; $('#sb-intro').textContent = ABOUT.intro; $('#sb-time').textContent = time;
+    $('#sb-name').textContent = ABOUT.name; $('#sb-sub').textContent = ABOUT.sub; $('#sb-time').textContent = time;
+    const cut = ABOUT.intro.indexOf('. ') + 1; $('#sb-intro').innerHTML = `${esc(ABOUT.intro.slice(0, cut))}<span>${esc(ABOUT.intro.slice(cut))}</span>`;   // điện thoại chỉ hiện câu đầu (ui.css)
     const rows = PLACES.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
     $('#sb-count').textContent = tr('TRONG SỐ NÀY · {0} SẢN PHẨM', rows.length);
     $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}"><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(EN ? q.about : l.name)}</span></button>`).join('');
