@@ -8,3 +8,15 @@ dist/
 
 # File tự sinh khi build (tools/build.mjs), không sửa tay
 src/*.gen.js
+
+# File riêng trên máy, không bao giờ đưa lên GitHub: mật khẩu, khoá, bảng tính có thông tin cá nhân, ghi chú riêng cho công cụ AI
+.env
+.env.*
+*.pem
+*.key
+*.xlsx
+*.xls
+*.csv
+CLAUDE.local.md
+AGENTS.md
+.claude/settings.local.json

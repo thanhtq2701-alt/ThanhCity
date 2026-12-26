@@ -25,7 +25,7 @@ Tài liệu liên quan: [ARCHITECTURE.md](ARCHITECTURE.md) (kỹ thuật, tham s
 | Đáy màn hình | Thanh thời gian | Kéo để xem giờ khác (00:00 tới 24:00), nút chạy thời gian, nút **Trực tiếp** |
 | Đáy màn hình | Năm nút thời tiết | Nắng, Nhiều mây, Mưa, Giông, Sương mù (chế độ mô phỏng) |
 
-**Biển tên sản phẩm:** công trình có sản phẩm mang biển màu ghi tên sản phẩm, hiện ở mọi khoảng cách, kể cả từ toàn cảnh, để người mới biết chỗ nào bấm vào là dùng được; nhãn của các công trình khác ở xa thì nhỏ và nhạt hơn. Hai biển chạm nhau thì một biển trượt lên một nấc; biển đã lên chỉ hạ xuống khi chỗ thấp hơn đã trống hẳn, và biển đang ở thấp giữ nguyên chỗ, nên khi xoay camera biển ít đổi độ cao và không bật lên xuống. Biển không nằm dưới khung tên thành phố, hàng nút, đồng hồ, bản đồ nhỏ hay thanh thời gian: chạm vào thì mờ đi. Khi chưa chọn công trình nào, công trình có sản phẩm nằm ngoài mép trái hay phải màn hình thì biển dạt vào mép, kèm mũi tên chỉ hướng; bấm vào là bay tới. Tắt "Hiện nhãn công trình" trong Cài đặt thì biển cũng ẩn.
+**Biển tên sản phẩm:** công trình có sản phẩm mang biển màu ghi tên sản phẩm, hiện ở mọi khoảng cách, kể cả từ toàn cảnh, để người mới biết chỗ nào bấm vào là dùng được; nhãn của các công trình khác ở xa thì nhỏ và nhạt hơn. Hai biển chạm nhau thì một biển trượt lên một nấc; biển đã lên chỉ hạ xuống khi chỗ thấp hơn đã trống hẳn, và biển đang ở thấp giữ nguyên chỗ, nên khi xoay camera biển ít đổi độ cao và không bật lên xuống. Biển không nằm dưới khung tên thành phố, hàng nút, đồng hồ, bản đồ nhỏ hay thanh thời gian: chạm vào thì mờ đi. Camera hạ thấp làm hai biển vẫn chạm nhau dù đã lên nấc cao nhất thì biển xếp sau cũng mờ đi. Khi chưa chọn công trình nào, công trình có sản phẩm nằm ngoài mép trái hay phải màn hình thì biển dạt vào mép, kèm mũi tên chỉ hướng; bấm vào là bay tới. Tắt "Hiện nhãn công trình" trong Cài đặt thì biển cũng ẩn.
 
 **Tập thẻ (công trình có từ hai sản phẩm):** biển ghi tên sản phẩm đầu, phía sau lộ một mép thẻ (hai sản phẩm) hoặc hai mép (từ ba sản phẩm), lệch lên phải như một tập thẻ; không ghi "+N". Rê chuột vào biển thì tập thẻ xoè thành một cột, mỗi thẻ một sản phẩm kèm câu giới thiệu, các thẻ trượt ra lần lượt; bấm một thẻ là mở sản phẩm đó ở thẻ mới. Rời chuột khỏi cả biển lẫn cột thì sau 0,25 giây cột gập lại. Trên điện thoại: chạm biển lần đầu thì xoè, chạm lần nữa thì chọn công trình (cột gập lại vì thẻ thông tin đã liệt kê đủ sản phẩm), chạm ra ngoài thì gập. Cột đặt ở phía trên biển, hoặc dưới chân biển, bên phải, bên trái, chỗ nào ít bị khung giao diện che nhất. Khi **Phát bản tin** hay **Bay qua tất cả** tới công trình đó, tập thẻ tự xoè như dải tên trên truyền hình, sang tin khác thì gập. Xoè một tập thẻ thì dòng hướng dẫn ở đáy màn hình tắt (người xem đã biết cách dùng). Trường học (Science Lab, Combina) là công trình đầu tiên như vậy.
 
@@ -37,7 +37,7 @@ Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nh�
 
 **Bản tiếng Anh:** nút "English" cạnh tên thành phố, trên màn chờ và trên màn hình không có WebGL mở trang bằng `?lang=en`; nút "Tiếng Việt" ở cùng chỗ để quay lại. Chỉ `?lang=en` là tiếng Anh, mọi giá trị khác là tiếng Việt; không lưu lựa chọn. Bản tiếng Anh chỉ cho bấm các công trình đã có sản phẩm (nơi khác là cảnh nền), mở link tiếng Anh của từng sản phẩm, và không có bản tin. Thẻ, danh sách và bảng Giới thiệu nói về sản phẩm (tên, câu giới thiệu) thay vì mô tả toà nhà; tên toà nhà là dòng nhỏ phía trên thẻ. Nhiệt độ ghi °C. Vào thành phố lúc ở Hà Nội đang là đêm thì có lời nhắc kéo thanh thời gian để xem ban ngày.
 
-**Khi trình duyệt không có WebGL:** trang hiện danh sách các sản phẩm, mỗi dòng một liên kết mở thẳng, đi được hết bằng phím Tab. Bản tiếng Việt có thêm danh sách đủ các công trình ở dưới.
+**Khi trình duyệt không có WebGL:** trang hiện danh sách các sản phẩm, mỗi dòng một liên kết mở thẳng, đi được hết bằng phím Tab. Bản tiếng Việt có thêm danh sách đủ các công trình ở dưới. Máy có WebGL nhưng dựng thành phố bị lỗi giữa chừng thì cũng hiện danh sách này, kèm dòng báo lỗi.
 
 ## 2. Trực tiếp và mô phỏng
 
@@ -50,7 +50,7 @@ Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nh�
 
 **Mô phỏng:** kéo thanh thời gian, bấm chạy thời gian, bấm một nút thời tiết hoặc phím 1 tới 5 thì trang chuyển sang mô phỏng để người xem thử các giờ và kiểu thời tiết. Nhãn trên đồng hồ đổi thành **Mô phỏng** và không hiện nhiệt độ, vì lúc đó không còn là số liệu thật. Bấm **Trực tiếp** hoặc phím L để quay lại.
 
-**Khi không lấy được thời tiết** (mất mạng, hoặc đang xem bản trên claude.ai, nơi trang bị chặn gọi ra ngoài): giờ vẫn chạy theo giờ thật, đồng hồ ghi "Chưa có thời tiết thật", trang không tự bịa số liệu. Nếu trước đó đã lấy được số liệu thì giữ số liệu gần nhất và ghi rõ là số liệu lúc mấy giờ.
+**Khi không lấy được thời tiết** (mất mạng, hoặc đang xem bản trên claude.ai, nơi trang bị chặn gọi ra ngoài): giờ vẫn chạy theo giờ thật, đồng hồ ghi "Chưa có thời tiết thật", trang không tự bịa số liệu, và tự thử lại một lần sau 20 giây rồi theo nhịp 10 phút. Nếu trước đó đã lấy được số liệu thì giữ số liệu gần nhất và ghi rõ là số liệu lúc mấy giờ.
 
 Điều khoản sử dụng Open-Meteo (phi thương mại, ghi nguồn CC BY 4.0) xem ở [DEPLOY.md](DEPLOY.md#4-giới-hạn-của-open-meteo).
 
@@ -59,6 +59,8 @@ Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nh�
 **Chuột:** kéo chuột trái để di chuyển, kéo chuột phải để xoay và nghiêng, cuộn để phóng to thu nhỏ về phía con trỏ (thu phóng trôi mượt, không nhảy từng nấc). Bấm vào một công trình hoặc nhãn của nó để chọn, bấm chỗ trống để bỏ chọn.
 
 **Cảm ứng:** một ngón để di chuyển, hai ngón để phóng to và xoay.
+
+**Nút Back của trình duyệt** (điện thoại: cử chỉ quay lại): đang mở thẻ hay bản tin thì đóng nó và về toàn cảnh, bấm Forward thì mở lại; chưa mở gì thì rời trang như thường. Mở nhiều thẻ liên tiếp cũng chỉ thêm một mục vào lịch sử trình duyệt.
 
 **Bàn phím:**
 

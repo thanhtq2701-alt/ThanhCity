@@ -4,11 +4,11 @@ import { buildWorld, night, ambient, H, lotPos, WIND, islands, SCENERY, forestDe
 import { SkySystem, skyGradientStops, dayPhase } from './sky.js';
 import { Weather, ORDER, PRESETS, windLabel } from './weather.js';
 import { solarTimes, skyHour, nowAt } from './sun.js';
-import { LOCATIONS, DEFAULT_LOC, TZ, SOURCE, fetchWeather, describe, compass, windWord, WEEKDAY, sceneParams } from './live.js';
+import { LOCATIONS, DEFAULT_LOC, TZ, SOURCE, fetchWeather, isWx, describe, compass, windWord, WEEKDAY, sceneParams } from './live.js';
 import { NEWS, ARCHIVE } from './news.gen.js';
 import { Rig } from './rig.js';
 import { Post, QUALITY } from './post.js';
-import { UI, safeUrl, aboutHtml } from './ui.js';
+import { UI, safeUrl, aboutHtml, hhmm } from './ui.js';
 import { icon } from './icons.gen.js';
 import { LOTS, PLACES, CATS, TOUR, productsOf } from './lots.js';
 import { EN, tr } from './en.js';
@@ -57,9 +57,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
 
 // ---------- không có WebGL: vẫn xem được danh sách ----------
-function noGL() {
+// problem: câu báo khi máy có WebGL nhưng dựng thành phố bị lỗi giữa chừng; bỏ trống là máy không có WebGL
+function noGL(problem) {
   document.body.classList.remove('booting'); document.getElementById('loading').hidden = true;
-  const box = document.getElementById('nogl'); box.hidden = false;
+  const box = document.getElementById('nogl'); box.hidden = false; if (problem) { box.querySelector('h2').textContent = problem; box.querySelector('h2 + p').hidden = true; }
   for (const e of document.querySelectorAll('.ui, #scene')) e.hidden = true;   // các nút của bản đồ nằm khuất bên dưới: ẩn đi để phím Tab không đi qua
   // các sản phẩm đứng đầu trang, mỗi dòng một liên kết mở thẳng; bản tiếng Việt có thêm danh sách đủ các công trình phía dưới
   box.querySelector('#nogl-products').innerHTML = `<div class="pgroup" style="--c:#3DD6C6"><h4><i></i>${tr('Sản phẩm đang mở')}</h4>` + PLACES.flatMap((l) => productsOf(l).map((q) =>
@@ -76,9 +77,9 @@ function noGL() {
 
 async function start() {
   // màn chờ "Sắp lên sóng" hiện ngay trong lúc dựng thành phố; giờ theo giờ Việt Nam như đồng hồ của trang
-  const hhmm = () => { const h = nowAt(TZ).hour; return `${pad2(Math.floor(h))}:${pad2(Math.floor((h % 1) * 60))}`; };
+  const sbTime = () => hhmm(nowAt(TZ).hour).join(':');
   let visits = loadVisits(), visitsSaved = true; ui.setVisits(visits);   // trước màn chờ, để màn chờ chào lại người đã ghé
-  let standbyOn = false; ui.standby(hhmm()); const sbClock = setInterval(() => ui.standbyTime(hhmm()), 15000);
+  let standbyOn = false; ui.standby(sbTime()); const sbClock = setInterval(() => ui.standbyTime(sbTime()), 15000);
   const canvas = document.getElementById('scene');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { noGL(); return; }
@@ -135,7 +136,9 @@ async function start() {
   applyQuality(state.quality === 'auto' ? autoTier() : state.quality);
 
   // ---------- chọn công trình ----------
-  const setHash = (id) => { try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch { /* khung xem không cho đổi địa chỉ */ } };
+  // từ lúc chưa mở gì sang mở một thẻ hay bản tin thì thêm một mục vào lịch sử trình duyệt, để nút Back đóng nó thay vì rời trang; sau đó chỉ sửa mục ấy nên lịch sử không dài thêm
+  const setHash = (id) => { const url = id ? '#' + id : location.pathname + location.search;
+    try { if (id && !location.hash && !history.state) history.pushState({ card: true }, '', url); else history.replaceState(history.state, '', url); } catch { /* khung xem không cho đổi địa chỉ */ } };
   // mã sau dấu # trên địa chỉ; link chép thiếu (dấu % thừa) thì giải mã sẽ báo lỗi: giữ nguyên chữ, coi như mã không có
   const hashId = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
   const tourIndex = (p) => TOUR.indexOf(p.lot.id) + 1;
@@ -165,8 +168,8 @@ async function start() {
   const step = (d) => { const cur = state.selected ? TOUR.indexOf(state.selected.lot.id) : -1; const i = cur < 0 ? (d > 0 ? 0 : TOUR.length - 1) : (cur + d + TOUR.length) % TOUR.length; select(TOUR[i]); };
 
   // ---------- thời tiết thật ----------
-  let fetchToken = 0, lastFetch = 0, errShown = false;
-  try { const c = JSON.parse(store.get('tc.wx') || 'null'); if (c && c.loc && c.loc.id === state.loc.id && Date.now() - c.fetchedAt < 3600e3 && typeof c.temp === 'number') { state.wx = c; state.wxStatus = 'stale'; } } catch { /* bỏ qua */ }
+  let fetchToken = 0, lastFetch = 0, errShown = false, retried = false;
+  try { const c = JSON.parse(store.get('tc.wx') || 'null'); if (c && c.loc && c.loc.id === state.loc.id && Date.now() - c.fetchedAt < 3600e3 && isWx(c)) { state.wx = c; state.wxStatus = 'stale'; } } catch { /* bỏ qua */ }
   function applyLive(instant = false) {
     if (state.mode !== 'live') return;
     if (state.wx) { weather.setParams(sceneParams(state.wx, PRESETS), instant); weather.setWindFrom(state.wx.windDir); }
@@ -185,6 +188,8 @@ async function start() {
       state.wxStatus = state.wx ? 'stale' : 'error';
       if (!errShown) { errShown = true; ui.toast(state.wx ? 'Không cập nhật được thời tiết, đang hiện số liệu gần nhất.' : 'Không lấy được thời tiết thật lúc này. Giờ vẫn chạy theo thời gian thực.', 6500); }
       applyLive();
+      // chưa có số liệu nào: thử lại một lần thay vì đợi 10 phút (mạng chập chờn, hoặc máy chậm bận dựng hình quá 9 giây nên yêu cầu đầu bị bỏ)
+      if (!state.wx && !retried) { retried = true; setTimeout(() => { if (!state.wx) refreshWeather(); }, 20000); }
     }
     renderWx();
   }
@@ -295,7 +300,8 @@ async function start() {
   ui.on('prev', () => step(-1)); ui.on('next', () => step(1));
   ui.on('closer', () => { if (!state.selected) return; rig.flyTo(placeShot(state.selected, 0.58, -0.06)); });
   ui.on('close', () => clearSelection(false));
-  ui.on('home', () => { if (tour.on) stopTour(false); clearSelection(true); });
+  const goHome = () => { if (tour.on) stopTour(false); clearSelection(true); };
+  ui.on('home', goHome);
   ui.on('tour', () => (tour.on && tour.kind === 'news' ? stopTour(false) : startTour('news')));
   ui.on('flyAll', () => startTour('city'));
   ui.on('issue', (date) => { const n = issueOf('ban-tin-' + date); if (n) startTour('news', n); });
@@ -383,7 +389,7 @@ async function start() {
   function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
   function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(homeShot()); endIntro(); }
   ui.on('skipIntro', skipIntro);
-  window.addEventListener('hashchange', () => { const id = hashId(); if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
+  window.addEventListener('hashchange', () => { const id = hashId(); if (!id) goHome(); else if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
 
   // ---------- chuẩn bị khung hình đầu ----------
   rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
@@ -470,4 +476,4 @@ async function start() {
     view: (id) => { if (id) { select(id, { fly: false }); rig.apply(placeShot(byId.get(id))); } else { clearSelection(false); rig.apply(homeShot()); } } };
 }
 
-if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); document.getElementById('load-text').textContent = tr('Có lỗi khi dựng thành phố. Hãy tải lại trang.'); });
+if (!webgl2()) noGL(); else start().catch((e) => { console.error(e); noGL(tr('Có lỗi khi dựng thành phố. Hãy tải lại trang.')); });

@@ -51,7 +51,7 @@ const ARCHIVE = loadArchive();
 // 0b) sản phẩm của công trình: products là danh sách { name, url }; trường product (một sản phẩm, kiểu cũ) không còn được đọc nên báo lỗi
 for (const l of LOTS) {
   if ('product' in l) throw new Error(`src/lots.js: công trình "${l.id}" còn dùng trường "product" kiểu cũ. Đổi thành products: [{ name: '...', url: 'https://...' }]`);
-  if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || typeof q.url !== 'string'))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }`);
+  if (l.products !== undefined && (!Array.isArray(l.products) || l.products.some((q) => !q || typeof q.name !== 'string' || !q.name.trim() || !/^https?:\/\//.test(q.url || '')))) throw new Error(`src/lots.js: công trình "${l.id}": products phải là danh sách { name, url }, url bắt đầu bằng https:// hoặc http://`);
   for (const q of l.products || []) if (q.about !== undefined && (typeof q.about !== 'string' || !q.about.trim() || q.about.length > 60)) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": about phải là một câu, tối đa 60 ký tự`);
   // bản tiếng Anh (?lang=en): mỗi sản phẩm phải có link và câu giới thiệu tiếng Anh, công trình của nó phải có tên, nhóm trong src/en.js
   for (const q of l.products || []) if (!q.en || !/^https?:\/\//.test(q.en.url || '') || typeof q.en.about !== 'string' || !q.en.about.trim() || q.en.about.length > 60) throw new Error(`src/lots.js: công trình "${l.id}", sản phẩm "${q.name}": thiếu en: { url, about } cho bản tiếng Anh (about tối đa 60 ký tự)`);
