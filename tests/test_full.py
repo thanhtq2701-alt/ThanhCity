@@ -1,6 +1,6 @@
 # Kiểm thử chức năng toàn diện cho Thanh's City (headless Chrome + SwiftShader).
 # Thời tiết thật được giả lập bằng tests/fixtures/openmeteo_hanoi.json (số liệu GIẢ, chỉ để kiểm thử), không gọi mạng thật.
-import sys, time, json, datetime, functools, subprocess, tempfile
+import sys, time, json, datetime, functools, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 import os
 from pathlib import Path
@@ -356,6 +356,12 @@ with sync_playwright() as p:
         rules = ['tên file không khớp', 'tên file phải có dạng', 'bản tin mẫu', 'số cũ phải trước ngày', 'không có công trình mã']
         check('K1 build: số cũ đúng quy tắc thì qua; sai ngày, sai tên file, bản mẫu, không cũ hơn số mới, sai mã công trình thì báo đúng lỗi',
               'news/archive' not in said[0] and all(r in e and 'news/archive' in e for r, e in zip(rules, said[1:])), str([e.strip().splitlines()[4:5] for e in said])[:600])
+        # link sản phẩm gõ sai (thiếu chữ, không phải http) thì trang chỉ còn nút "#" bấm không đi đâu: build phải dừng. Chạy trên bản chép của tools/, src/, news/ đặt trong tests/out để vẫn thấy node_modules
+        with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+            for d in ['tools', 'src', 'news']: shutil.copytree(ROOT / d, Path(tmp) / d)
+            f = Path(tmp) / 'src' / 'lots.js'; f.write_text(f.read_text(encoding='utf-8').replace("url: 'https://cochill.vn/', about", "url: 'htps://cochill.vn/', about"), encoding='utf-8')
+            r = subprocess.run(['node', 'tools/build.mjs'], cwd=tmp, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
+        check('K10 build dừng khi link sản phẩm gõ sai, báo đúng công trình', r.returncode != 0 and 'quang-truong' in r.stderr and 'http' in r.stderr, r.stderr.strip()[-300:])
         # số cũ mẫu gắn tạm trong trang thử (kho thật có thể trống hoặc đã có nhiều số); số thứ hai có một tin không ghi nhãn, không ghi công trình
         ARCH = """(n) => { const A = __city.ARCHIVE; A.length = 0; for (let i = 0; i < n; i++) A.push({ date: new Date(Date.UTC(2025, 11, 28 - i * 7)).toISOString().slice(0, 10), sample: false,
           items: [{ title: 'Tin cũ ' + i, detail: 'Chi tiết', place: 'truong-hoc', tag: 'Học tập' }, { title: 'Tin không nhãn', detail: '', place: null, tag: '' }] }); }"""
@@ -589,6 +595,18 @@ with sync_playwright() as p:
           }
           ui.updateMarkers = f; rig.apply(s0); return [lifts, under, +(ms / calls).toFixed(3)]; }""")
         check('D33 camera xoay chậm: biển đổi độ cao tối đa 5 lần, không biển nào nằm dưới khung giao diện', orbit[0] <= 5 and orbit[1] == 0 and not errs_of(logs), f'{orbit[0]} lần đổi độ cao, {orbit[1]} lần dưới khung, xếp nhãn {orbit[2]} ms/khung')
+        # camera hạ thấp thì các công trình xếp sau nhau: biển đã nâng hết cỡ mà vẫn chạm biển khác thì biển xếp sau phải ẩn. Xoay đủ 36 hướng ở góc máy thấp,
+        # đếm số hướng có hai biển đang hiện đè nhau và số biển ít nhất còn hiện (trước khi sửa: đè nhau ở 26 trên 36 hướng ở khung điện thoại)
+        LOWCAM = """async () => { const s0 = __city.rig.shot(), wait = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); let bad = 0, fewest = 99;
+          for (let i = 0; i < 36; i++) { __city.rig.apply({ ...s0, polar: 1.3, az: s0.az + i * Math.PI / 18 }); await wait();
+            const R = [...document.querySelectorAll('#markers .mk.sign:not(.off) .mk-head')].map((e) => e.getBoundingClientRect()); fewest = Math.min(fewest, R.length);
+            if (R.some((a, k) => R.some((q, n) => n > k && a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top))) bad++; }
+          return [bad, fewest]; }"""
+        low = []
+        for w, h, phone in [(390, 844, True), (1280, 800, False)]:
+            pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&nointro&sim', viewport={'width': w, 'height': h}, is_mobile=phone, has_touch=phone)
+            pg.add_style_tag(content='.mk, .mk * { transition: none !important; }'); low.append(pg.evaluate(LOWCAM) + errs_of(logs)[:1]); pg.context.close()
+        check('D43 camera hạ thấp, xoay đủ một vòng: không có hai biển đang hiện đè nhau, lúc nào cũng còn ít nhất 3 biển', all(len(r) == 2 and r[0] == 0 and r[1] >= 3 for r in low), str(low))
         # tập thẻ (công trình có nhiều sản phẩm): gắn tạm 3 sản phẩm mẫu vào Quảng trường ngay trong trang thử rồi dựng lại biển; biển Quảng trường mang id mk-qt
         # (Trường học cũng là tập thẻ thật, nên không tìm theo lớp stack)
         STACK = """(n) => { const p = __city.byId.get('quang-truong'), real = p.lot.products[0];
@@ -634,6 +652,52 @@ with sync_playwright() as p:
               'open' in t1['cls'] and t1['sel'] is None and t1['inside'] and t1['covered'] == 0 and 'open' not in t2['cls'] and 'open' in t3['cls'] and t4['sel'] == 'quang-truong' and 'open' not in t4['cls'] and not errs_of(logs),
               f"{t1} | {t2['cls']} | {t3['cls']} | {t4['cls']} {t4['sel']}")
         pg.close()
+        # nút Back của trình duyệt: đóng thẻ, về toàn cảnh mà vẫn ở trong trang; mở, đóng nhiều thẻ chỉ thêm một mục vào lịch sử; Forward mở lại thẻ; đang phát bản tin thì Back thoát bản tin
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&nointro', viewport={'width': 1280, 'height': 800})
+        ST = "window.__city ? [__city.state.selected ? __city.state.selected.lot.id : null, document.getElementById('lower').hidden, location.hash, __city.tour.on] : 'đã rời trang'"
+        n0 = pg.evaluate("history.length"); pg.evaluate("for (const i of ['benh-vien', 'cho', 'chua']) { __city.select(i); __city.ui.h.close(); } __city.select('benh-vien'); __city.select('truong-hoc')"); r = [pg.evaluate("history.length") - n0]
+        pg.go_back(); pg.wait_for_timeout(300); r.append(pg.evaluate(ST))
+        if r[-1] != 'đã rời trang':
+            pg.go_forward(); pg.wait_for_timeout(300); r.append(pg.evaluate(ST)); pg.go_back(); pg.wait_for_timeout(300)
+            pg.evaluate("__city.startTour('news')"); pg.wait_for_timeout(300); r.append(pg.evaluate("[location.hash.startsWith('#ban-tin-'), __city.tour.on]")); pg.go_back(); pg.wait_for_timeout(300); r.append(pg.evaluate(ST))
+        check('D38 nút Back đóng thẻ hoặc thoát bản tin thay vì rời trang; lịch sử chỉ thêm một mục; Forward mở lại thẻ',
+              r == [1, [None, True, '', False], ['truong-hoc', False, '#truong-hoc', False], [True, True], [None, True, '', False]] and not errs_of(logs), str(r)); pg.context.close()
+        # số liệu thời tiết lưu trong trình duyệt bị thiếu mục (ví dụ bản sau này đổi dạng lưu): trang vẫn mở và lấy số liệu mới, không kẹt ở màn chờ
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&nointro', viewport={'width': 1280, 'height': 800})
+        settle(pg, "__city.state.wxStatus === 'ok'", 30000); r = []   # đợi trang tự lưu số liệu xong rồi mới thay bằng bản hỏng
+        for bad in ['{"loc":{"id":"ha-noi"},"fetchedAt":%d,"temp":20}', '{"loc":{"id":"ha-noi"},"fetchedAt":%d,"temp":20,"code":3,"time":"2026-12-26T10:00"}', '{"loc":{"id":"ha-noi"},"fetchedAt":%d,"temp":20,"code":3,"days":{}}']:
+            pg.evaluate("(s) => localStorage.setItem('tc.wx', s)", bad % int(time.time() * 1000)); pg.reload(); settle(pg, "window.__city && __city.state.wxStatus === 'ok'", 30000)
+            r.append(pg.evaluate("window.__city ? __city.state.wxStatus : document.getElementById('load-text').textContent"))
+        check('D39 số liệu thời tiết đã lưu bị hỏng: trang vẫn mở và lấy số liệu mới', r == ['ok'] * 3 and not errs_of(logs), f'{r} {errs_of(logs)[:2]}'); pg.context.close()
+        # lần đầu không lấy được thời tiết (mạng chập chờn, hoặc máy chậm bận dựng hình quá 9 giây): tự thử lại một lần sau 20 giây, không đợi 10 phút; hỏng tiếp thì thôi
+        r = []
+        for later in ['ok', 'fail']:
+            ctx = b.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); pg.clock.install(); n = [0]
+            def wx(route):   # gọi ngay trong vòng này nên dùng được later, n của vòng này
+                n[0] += 1
+                if n[0] > 1 and later == 'ok': route.fulfill(status=200, body=FIX, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'})
+                else: route.abort()
+            pg.route('https://api.open-meteo.com/**', wx); pg.goto(URL + '?q=low&reduce&nointro'); pg.wait_for_function("window.__city && __city.state.wxStatus === 'error'", timeout=120000)
+            pg.clock.fast_forward(21000); settle(pg, "__city.state.wxStatus === 'ok'", 15000 if later == 'ok' else 1500); pg.clock.fast_forward(60000); pg.wait_for_timeout(500); r.append([pg.evaluate("__city.state.wxStatus"), n[0]]); ctx.close()
+        check('D40 lần đầu không lấy được thời tiết thì tự thử lại đúng một lần sau 20 giây', r == [['ok', 2], ['error', 2]], str(r))
+        # dựng thành phố bị lỗi giữa chừng: hiện danh sách sản phẩm mở được ngay, thay vì màn chờ có các nút bấm không đi đâu
+        r = []
+        for lg, word, title in [('vi', 'Mở', 'Có lỗi khi dựng thành phố'), ('en', 'Open', 'Something went wrong')]:
+            ctx = b.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); pg.add_init_script("window.requestAnimationFrame = () => { throw new Error('thử lỗi dựng'); }")
+            pg.goto(URL + '?q=low&lang=' + lg); settle(pg, "!document.getElementById('nogl').hidden || document.getElementById('load-text').textContent.includes('lỗi') || document.getElementById('load-text').textContent.includes('wrong')", 20000)
+            r.append(pg.evaluate("([w, t]) => [document.getElementById('loading').getClientRects().length === 0, document.querySelector('#nogl h2').textContent.startsWith(t), [...document.querySelectorAll('#nogl-products a')].filter((a) => a.getClientRects().length && a.textContent.startsWith(w) && /^https:/.test(a.href)).length]", [word, title])); ctx.close()
+        check('D41 dựng thành phố bị lỗi thì hiện danh sách 6 sản phẩm mở được, hai ngôn ngữ', r == [[True, True, 6]] * 2, str(r))
+        # đồng hồ cắt xuống phút đang chạy như đồng hồ thật (trước khi sửa: làm tròn, nên từ giây 30 đã hiện phút sau); đúng cả 1440 phút trên thanh thời gian,
+        # và giây 0 của phút trên màn chờ (sai số số thực từng làm lùi một phút). Giờ mặt trời mọc, lặn thì làm tròn tới phút gần nhất
+        r = []; T = "document.getElementById('%s').textContent"
+        for at, q in [('2026-12-26T03:45:40Z', '&nointro'), ('2026-12-26T03:04:00Z', '')]:
+            ctx = b.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); pg.clock.set_fixed_time(at); pg.route('https://api.open-meteo.com/**', lambda t: t.abort())
+            pg.goto(URL + '?q=low&reduce' + q); settle(pg, "window.__city && " + (T % 'clock-hh') + " !== '--' && " + (T % 'tl-bubble') + " !== ''", 30000)
+            r.append(pg.evaluate("[" + ', '.join(T % i for i in ['sb-time', 'clock-hh', 'clock-mm', 'tl-bubble']) + ", ...[...document.querySelectorAll('.tl-sun')].map((e) => e.title)]"))
+            if q: r.append(pg.evaluate("Array.from({ length: 1440 }, (_, m) => { __city.ui.setTimeline(m / 60, false); return " + (T % 'tl-bubble') + " === new Date(m * 6e4).toISOString().slice(11, 16); }).filter((ok) => !ok).length"))
+            ctx.close()
+        check('D44 đồng hồ, thanh thời gian và màn chờ hiện đúng phút đang chạy, không sớm hay muộn một phút; giờ mặt trời mọc, lặn làm tròn đúng',
+              r[0][1:4] == ['10', '45', '10:45'] and sorted(r[0][4:]) == ['Mặt trời lặn 17:22', 'Mặt trời mọc 06:31'] and r[1] == 0 and r[2][0] == '10:04', str(r))
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)

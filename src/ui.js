@@ -23,7 +23,8 @@ function dayCell(d, i) {
 }
 function chip(ic, lead, strong) { const c = document.createElement('span'); c.className = 'lt-chip'; c.innerHTML = icon(ic); c.appendChild(document.createTextNode(lead)); const b = document.createElement('b'); b.textContent = strong; c.appendChild(b); return c; }
 export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '#');
-export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
+// giờ, phút để hiện: cắt xuống phút đang chạy như đồng hồ thật (10:45:40 là 10:45; 1e-6 bù sai số số thực); near: làm tròn tới phút gần nhất, cho giờ mặt trời mọc, lặn
+export const hhmm = (hour, near = false) => { const m = ((Math.floor(hour * 60 + (near ? 0.5 : 1e-6)) % 1440) + 1440) % 1440; return [String(Math.floor(m / 60)).padStart(2, '0'), String(m % 60).padStart(2, '0')]; };
 // màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
 const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
 // thẻ cư dân: các công trình bấm vào được, xếp theo nhóm như danh sách Các điểm; giờ ghé theo giờ trên máy người xem
@@ -215,7 +216,7 @@ export class UI {
       el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}">${sign ? '<span class="mk-arr l">‹</span>' : ''}<span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(label)}</span>${sign ? '<span class="mk-arr r">›</span>' : ''}</span>` +
         (stack ? `<div class="mk-fan" role="group" aria-label="${esc(tr('Sản phẩm ở {0}', p.lot.name))}">${ps.map((q, i) => `<a class="mk-card" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener" style="--i:${i}"><b>${esc(q.name)}</b>${q.about ? `<small>${esc(q.about)}</small>` : ''}</a>`).join('')}</div>` : '');
       const head = el.querySelector('.mk-head');
-      p._mk = { x: 0, y: 0, cls: '', sign, stack: stack ? (ps.length > 2 ? 2 : 1) : 0, w: 0, hh: 0, fw: 0, fh: 0, pos: '', lift: 0, open: false, closeT: 0, touch: false };
+      p._mk = { x: 0, y: 0, cls: '', sign, stack: stack ? (ps.length > 2 ? 2 : 1) : 0, w: 0, hh: 0, fw: 0, fh: 0, pos: '', lift: 0, tight: false, open: false, closeT: 0, touch: false };
       head.addEventListener('pointerdown', (e) => { p._mk.touch = e.pointerType !== 'mouse'; });
       // tập thẻ trên điện thoại: chạm lần đầu chỉ xoè, chạm biển lần nữa mới chọn công trình như biển thường
       // chọn công trình thì tập thẻ gập lại: thẻ công trình ở đáy màn hình đã liệt kê đủ sản phẩm
@@ -284,9 +285,9 @@ export class UI {
           const box = (l, m) => ({ x0: x + dx - half - 5 - m, x1: x + dx + half + 5 + ex + m, y0: y - 58 - ex - l - m, y1: y - 18 - l + m });
           const was = p._mk.lift; let lift = 0;
           while (lift < 126 && hits(signs, box(lift, lift < was ? 16 : 0))) lift += 42;
-          p._mk.lift = lift;
-          // không nằm dưới khung giao diện (tên thành phố, hàng nút, đồng hồ…): ẩn, mờ dần
-          if (hits(this._ui, box(lift, 0))) off = true; else signs.push(box(lift, 0));
+          p._mk.lift = lift; p._mk.tight = hits(signs, box(lift, p._mk.tight ? 16 : 0));   // nâng hết cỡ mà vẫn chạm biển xếp trước; hết chạm cũng phải cách 16px mới tính là trống
+          // chật như vậy, hoặc nằm dưới khung giao diện (tên thành phố, hàng nút, đồng hồ…): ẩn, mờ dần
+          if (p._mk.tight || hits(this._ui, box(lift, 0))) off = true; else signs.push(box(lift, 0));
         }
       } else {
         // nhãn thường bị cắt ở mép màn hình thì ẩn đi (hoặc chỉ còn biểu tượng) cho gọn; nhãn đang chọn vẫn giữ
@@ -453,7 +454,7 @@ export class UI {
   }
   setSunTimes(rise, set) {
     for (const [sel, h, txt] of [['.tl-sun.rise', rise, 'Mặt trời mọc'], ['.tl-sun.set', set, 'Mặt trời lặn']]) {
-      const e = document.querySelector(sel); if (!e) continue; const [hh, mm] = hhmm(h); e.style.left = (h / 24 * 100).toFixed(2) + '%'; e.title = `${tr(txt)} ${hh}:${mm}`;
+      const e = document.querySelector(sel); if (!e) continue; const [hh, mm] = hhmm(h, true); e.style.left = (h / 24 * 100).toFixed(2) + '%'; e.title = `${tr(txt)} ${hh}:${mm}`;
     }
   }
   setSkyBand(stops) { $('#tl-band').style.background = `linear-gradient(90deg, ${stops.map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(', ')})`; }

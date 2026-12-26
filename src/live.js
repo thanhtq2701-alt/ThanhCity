@@ -73,6 +73,9 @@ export function parse(j, loc) {
   };
 }
 
+// số liệu đọc lại từ trình duyệt phải đủ các mục như parse() trả về; thiếu mục nào (lưu hỏng, hoặc bản sau này đổi dạng lưu) thì bỏ, lấy số liệu mới
+export const isWx = (w) => ['temp', 'precip', 'code', 'windKmh', 'windDir'].every((k) => num(w[k]) !== null) && ['feels', 'humidity', 'cloud'].every((k) => k in w) && typeof w.time === 'string' && Array.isArray(w.days);
+
 // dữ liệu thật -> thông số cho hệ thời tiết 3D (cùng dạng với PRESETS trong weather.js)
 export function sceneParams(wx, PRESETS) {
   const d = describe(wx.code), p = { ...PRESETS[d.base] };

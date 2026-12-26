@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số phiên bản theo `version` trong `package.json`.
+Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số phiên bản theo `version` trong `package.json`.
 
 ## [Chưa phát hành]
 
@@ -91,6 +91,16 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - Màn chờ trên điện thoại: khi trình duyệt còn thanh địa chỉ (đo ở 390×664 và 360×640), đầu thẻ có nút đổi ngôn ngữ bị đẩy khỏi mép trên và không cuộn tới được, nút **LÊN SÓNG** bị mép dưới cắt. Giờ thẻ bắt đầu từ trên và nút luôn nằm ở mép dưới, cả khi để điện thoại nằm ngang.
 - Dòng hướng dẫn dưới màn hình ("Kéo để di chuyển …") bị bản đồ nhỏ che khi cửa sổ hẹp hơn khoảng 1200 px, mất đúng câu nói bấm vào biển tên. Giờ dưới 1280 px và trên máy cảm ứng dòng này chỉ còn hai câu chính và dạt sang trái.
 - `tests/test_full.py`: 2 bài kiểm hai lỗi trên (M15, M16). Tổng 183 bài.
+- Nút Back của trình duyệt rời hẳn trang khi đang mở thẻ hay bản tin. Giờ nó đóng thẻ, về toàn cảnh; Forward mở lại. `tests/test_full.py`: 1 bài kiểm (D38). Tổng 186 bài.
+- Trang kẹt ở màn chờ khi số liệu thời tiết lưu trong trình duyệt bị thiếu mục. Giờ số liệu hỏng thì bỏ, lấy số liệu mới.
+- Lần đầu không lấy được thời tiết (mạng chập chờn, hoặc máy chậm bận dựng hình quá 9 giây) thì tự thử lại một lần sau 20 giây, thay vì đợi 10 phút.
+- Dựng thành phố bị lỗi giữa chừng thì hiện danh sách sản phẩm mở được ngay. Trước đây màn chờ đứng yên với các nút bấm không đi đâu.
+- Build báo lỗi khi link sản phẩm không bắt đầu bằng `http://` hoặc `https://` (trước đây chỉ kiểm bản tiếng Anh). `.gitignore` chặn mật khẩu, khoá, bảng tính và ghi chú riêng trên máy.
+- `tests/test_full.py`: 4 bài kiểm các lỗi trên (K10, D39, D40, D41). Tổng 190 bài.
+- Hai biển tên sản phẩm vẫn đè nhau khi camera hạ thấp (26 trên 36 hướng ở khung điện thoại 390×844), vì biển đã nâng hết cỡ thì không kiểm nữa. Giờ biển xếp sau mờ đi, và chỉ hiện lại khi đã cách biển khác 16 px.
+- Đồng hồ và thanh thời gian hiện sớm một phút từ giây 30 trở đi (làm tròn thay vì cắt); đồng hồ trên màn chờ có lúc hiện muộn một phút. Giờ cả ba hiện đúng phút đang chạy.
+- `tests/test_full.py`: 2 bài kiểm hai lỗi trên (D43, D44). Tổng 192 bài.
+- Câu mô tả trang (hiện khi tìm kiếm và khi chia sẻ link) ghi mọi công trình đều dẫn tới một sản phẩm; giờ ghi đúng là một số công trình.
 
 ## [1.3.0] - 2026-12-01
 
