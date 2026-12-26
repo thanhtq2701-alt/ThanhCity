@@ -710,6 +710,31 @@ with sync_playwright() as p:
             pg.evaluate("location.hash = '#truong%2Dhoc'"); settle(pg, "__city.state.selected", 3000); r.append(pg.evaluate("!!__city.state.selected && __city.state.selected.lot.id === 'truong-hoc'"))
         check('M14 link có dấu % thừa vẫn mở được trang; mã đúng vẫn mở đúng công trình', all(r) and not errs_of(logs), f'{r} {errs_of(logs)[:2]}')
         pg.close()
+        # trình duyệt điện thoại thật chừa chỗ cho thanh địa chỉ nên trang thấp hơn nhiều so với M11 (844 px): lúc mở phải thấy đầu thẻ (có nút đổi ngôn ngữ, chạm được), câu nói AI viết phần lớn mã và nút LÊN SÓNG;
+        # cuộn hết thì sản phẩm cuối nằm trên chân thẻ. Cả điện thoại nằm ngang. Cỡ thứ hai trở đi: đưa con trỏ vào nút như lúc vừa dựng xong
+        bad = []
+        for lg in ['vi', 'en']:
+            pg, logs, calls, wst = newpage(b, URL + '?q=low&lang=' + lg, viewport={'width': 390, 'height': 664}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            for w, h in [(390, 664), (360, 640), (844, 340)]:
+                if w != 390: pg.set_viewport_size({'width': w, 'height': h}); pg.evaluate("(() => { const g = document.getElementById('sb-go'); g.blur(); document.getElementById('loading').scrollTop = 0; g.focus(); })()")
+                r = pg.evaluate("""(() => { const L = document.getElementById('loading'), box = (s) => document.querySelector(s).getBoundingClientRect(), a = box('.sb-head .lang'), g = box('#sb-go'), I = document.getElementById('sb-intro');
+                  const out = { cuộn: L.scrollTop, đầu: Math.round(box('.sb-head').top), ngôn_ngữ: !!document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2)?.closest('.lang'), nút: g.top >= 0 && g.bottom <= innerHeight, ai: I.getClientRects().length > 0 && I.innerText.includes('AI') };
+                  L.scrollTop = 1e4; out.cuối = box('#sb-list .sb-seg:last-child').bottom <= box('.sb-foot').top + 1 && box('.sb-foot').bottom <= innerHeight + 1; L.scrollTop = 0; return out; })()""")
+                if r['cuộn'] or r['đầu'] < 0 or not (r['ngôn_ngữ'] and r['nút'] and r['ai'] and r['cuối']): bad.append(f'{lg} {w}x{h}: {r}')
+            bad += errs_of(logs); pg.context.close()
+        check('M15 màn chờ ở chiều cao thật của điện thoại, đứng và nằm ngang, hai ngôn ngữ: thấy đầu thẻ, nút đổi ngôn ngữ, câu nói về AI và nút LÊN SÓNG; cuộn tới được sản phẩm cuối', not bad, '; '.join(bad)[:700])
+        # dòng hướng dẫn ở dưới không nằm dưới bản đồ nhỏ, thanh thời gian; có chuột thì đủ bốn câu khi còn chỗ, máy cảm ứng không nói chuột phải, cuộn
+        bad = []
+        for lg in ['vi', 'en']:
+            for touch in [False, True]:
+                pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&nointro&lang=' + lg, viewport={'width': 1440, 'height': 800}, **({'is_mobile': True, 'has_touch': True} if touch else {}))
+                for w, h in ([(844, 390), (1024, 768)] if touch else [(1440, 800), (1280, 800), (1279, 800), (1100, 800), (1024, 768), (901, 800), (900, 800), (800, 800), (681, 800)]):
+                    pg.set_viewport_size({'width': w, 'height': h})   # hiện và đo trong cùng một lượt: trang tự ẩn dòng này sau 10 giây
+                    r = pg.evaluate("""(() => { __city.ui.hint(true); const H = document.getElementById('hint').getBoundingClientRect(), hit = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return H.left < r.right && H.right > r.left && H.top < r.bottom && H.bottom > r.top; };
+                      return [H.width > 0 && H.left >= 0 && H.right <= innerWidth, hit('minimap') || hit('timeline'), [...document.querySelectorAll('#hint > span')].filter((e) => e.getClientRects().length).length]; })()""")
+                    if not r[0] or r[1] or r[2] != (4 if w >= 1280 and not touch else 2): bad.append(f"{lg} {'chạm' if touch else 'chuột'} {w}: {r}")
+                pg.context.close()
+        check('M16 dòng hướng dẫn không nằm dưới bản đồ nhỏ; cửa sổ hẹp và máy cảm ứng chỉ còn hai câu chính', not bad, '; '.join(bad)[:700])
     if part in ('all', 'E'):
         # ---------- E: bản tiếng Anh (?lang=en) ----------
         # chữ tiếng Việt còn sót ở bất kỳ đâu trên trang, kể cả phần đang ẩn, nhãn cho trình đọc màn hình và chú thích khi rê chuột;

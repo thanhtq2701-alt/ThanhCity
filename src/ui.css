@@ -280,6 +280,8 @@ body.touring #markers .mk:not(.sel) { opacity: 0.55; }
 .hint > span { display: inline-flex; align-items: center; gap: 7px; }
 .hint > span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); margin-right: 9px; }
 .hint .ic { font-size: 15px; color: var(--amber); }
+/* cửa sổ hẹp: dòng đủ bốn câu bị bản đồ nhỏ che, nên chỉ giữ hai câu chính và dạt sang trái; máy cảm ứng cũng vậy vì hai câu giữa nói về chuột */
+@media (max-width: 1279px), (pointer: coarse) { .hint { left: var(--safe); transform: none; } .hint > span:nth-child(2), .hint > span:nth-child(3) { display: none; } }
 body.has-lower .hint { display: none; }
 
 /* ---------- mở đầu, đang tải ---------- */
@@ -294,13 +296,14 @@ body.has-lower .hint { display: none; }
 #intro-skip { position: fixed; right: var(--safe); bottom: var(--safe); pointer-events: auto; }
 @keyframes introText { 0% { opacity: 0; transform: translateY(18px); letter-spacing: 0.2em; } 22% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 @keyframes introBar { 0% { transform: scaleX(0); opacity: 0; } 20% { transform: none; opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
-.loading { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 26px 16px 16px; overflow: auto; background: radial-gradient(120% 90% at 50% 10%, #12284A, #0B1628 60%, #07101F); transition: opacity 0.6s ease; }
+.loading { position: fixed; inset: 0; z-index: 80; display: grid; padding: 26px 16px 16px; overflow: auto; background: radial-gradient(120% 90% at 50% 10%, #12284A, #0B1628 60%, #07101F); transition: opacity 0.6s ease; }
 .loading.done { opacity: 0; pointer-events: none; }
 /* màn chờ "Sắp lên sóng": sọc màu của màn chờ phát sóng, thẻ giới thiệu người dẫn chương trình và các sản phẩm */
 .sb-bars { position: absolute; left: 0; right: 0; top: 0; height: 10px; display: flex; }
 .sb-bars i { flex: 1; } .sb-bars i:nth-child(1) { background: #D8D8D8; } .sb-bars i:nth-child(2) { background: #E6D64A; } .sb-bars i:nth-child(3) { background: #3EC7C7; }
 .sb-bars i:nth-child(4) { background: #3FBF55; } .sb-bars i:nth-child(5) { background: #C14FC8; } .sb-bars i:nth-child(6) { background: #D9443A; } .sb-bars i:nth-child(7) { background: #2F62D6; }
-.sb-card { width: min(780px, 100%); border-radius: 18px; overflow: hidden; background: rgba(16, 32, 58, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+/* margin: auto thay cho căn giữa bằng lưới: thẻ cao hơn màn hình (điện thoại) thì đầu thẻ vẫn cuộn tới được */
+.sb-card { width: min(780px, 100%); margin: auto; border-radius: 18px; overflow: hidden; overflow: clip; background: rgba(16, 32, 58, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 .sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; padding: 13px 20px; background: linear-gradient(90deg, #D93A31, #B42A24); font: 700 15px/1.1 var(--display); letter-spacing: 0.14em; }
 .sb-onair i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #fff; animation: sbBlink 1.2s infinite; }
 @keyframes sbBlink { 50% { opacity: 0.25; } }
@@ -317,7 +320,7 @@ body.has-lower .hint { display: none; }
 .sb-seg:hover, .sb-seg:focus-visible { background: rgba(255, 255, 255, 0.11); }
 .sb-seg[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 2px var(--c); }   /* đã chọn từ lúc đang dựng */
 html[lang="en"] .sb-seg { display: grid; grid-template-columns: 8px 1fr; gap: 1px 10px; padding: 6px 10px; } html[lang="en"] .sb-seg i { grid-row: span 2; align-self: center; } html[lang="en"] .sb-seg span { margin: 0; }   /* tiếng Anh: câu giới thiệu dài nên nằm dưới tên */
-.sb-foot { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); }
+.sb-foot { position: sticky; bottom: -16px; display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #0C182C; }   /* thẻ dài hơn màn hình thì nút LÊN SÓNG vẫn nằm ở mép dưới (-16px: bù phần đệm dưới của .loading) */
 .load-bar { flex: 1; min-width: 60px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), #2A66D9); transition: width 0.3s ease; }
 #load-text { margin: 0; min-width: 140px; font-size: 13px; color: var(--ink-2); }
@@ -329,7 +332,7 @@ html[lang="en"] .sb-seg { display: grid; grid-template-columns: 8px 1fr; gap: 1p
 @media (max-width: 700px) {
   .sb-body { grid-template-columns: 1fr; } .sb-col + .sb-col { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
   .sb-head .lang { margin-left: auto; } html[lang="en"] .sb-seg { padding: 3px 10px; }
-  .load-title { font-size: 38px; } .sb-intro { display: none; } .sb-col { padding: 16px 18px; }
+  .load-title { font-size: 38px; } .sb-intro span { display: none; } .sb-col { padding: 16px 18px; }
   .sb-foot { flex-wrap: wrap; } .load-bar { flex-basis: 100%; } #load-text { flex: 1; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sb-onair i, .loading.ready .sb-go { animation: none; } }

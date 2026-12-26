@@ -49,6 +49,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- Màn chờ trên điện thoại hiện câu đầu của lời giới thiệu (Thanh lên ý tưởng và chỉ đạo, công cụ AI viết phần lớn mã); trước đây ẩn cả đoạn nên người mở bằng điện thoại không thấy câu này.
 - `README.md` viết lại: link và ảnh bản tiếng Anh, ba bước dùng thử, phần nào AI làm và phần nào Thanh làm, điều chưa ai kiểm tra, kết quả kiểm thử, giới hạn. Bỏ các câu nói quá (như "mọi công trình là một sản phẩm"). Thêm ảnh `docs/images/interface-en.jpg`.
 - Lời giới thiệu (`src/about.js`): nói rõ công cụ AI viết phần lớn mã và The Oval bắt đầu từ một nhóm hackathon 5 người (trước đây ghi "Mình tự làm các sản phẩm web").
 - Điện thoại rộng tới 400 px: lúc phát bản tin, nút ghi "Đang phát" thay vì "Đang phát bản tin". Trước đây chữ dài đẩy nút Giới thiệu xuống dưới cột nút bên phải ở màn hình 360 và 375 px.
@@ -85,6 +86,9 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 ### Sửa lỗi
 
 - Link có dấu `%` thừa trong phần sau dấu `#` (ví dụ `#truong-hoc%`) làm trang đứng mãi ở màn chờ. Giờ trang mở bình thường, coi như link không có mã. `tests/test_full.py`: thêm 1 bài kiểm (M14), tổng 181 bài.
+- Màn chờ trên điện thoại: khi trình duyệt còn thanh địa chỉ (đo ở 390×664 và 360×640), đầu thẻ có nút đổi ngôn ngữ bị đẩy khỏi mép trên và không cuộn tới được, nút **LÊN SÓNG** bị mép dưới cắt. Giờ thẻ bắt đầu từ trên và nút luôn nằm ở mép dưới, cả khi để điện thoại nằm ngang.
+- Dòng hướng dẫn dưới màn hình ("Kéo để di chuyển …") bị bản đồ nhỏ che khi cửa sổ hẹp hơn khoảng 1200 px, mất đúng câu nói bấm vào biển tên. Giờ dưới 1280 px và trên máy cảm ứng dòng này chỉ còn hai câu chính và dạt sang trái.
+- `tests/test_full.py`: 2 bài kiểm hai lỗi trên (M15, M16). Tổng 183 bài.
 
 ## [1.3.0] - 2026-12-01
 

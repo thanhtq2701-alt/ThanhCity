@@ -2,7 +2,7 @@
 //  GIỚI THIỆU VÀ LIÊN HỆ (bảng mở bằng nút "Giới thiệu")
 //  Sửa ở đây để đổi lời giới thiệu hoặc thêm, bớt, đổi cách liên hệ.
 //  Mục "Sản phẩm đang chạy" tự lấy từ trường products trong lots.js, không sửa ở đây.
-//  name: tên hiển thị; sub: dòng phụ dưới tên; intro: đoạn giới thiệu; note: dòng cuối bảng
+//  name: tên hiển thị; sub: dòng phụ dưới tên; intro: đoạn giới thiệu (màn chờ trên điện thoại chỉ hiện câu đầu, nên câu đầu phải nói ai làm và AI viết mã); note: dòng cuối bảng
 //  links: các cách liên hệ, hiện đúng theo thứ tự trong danh sách
 //    { name: 'GitHub', icon: 'code-xml', url: 'https://...' }  -> url chỉ nhận http:// hoặc https://
 //    { name: 'Email', icon: 'mail', email: ['ten', 'ten-mien.com'] }  -> địa chỉ tách hai mảnh quanh dấu @,
