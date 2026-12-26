@@ -22,19 +22,17 @@ Nguyên tắc:
 
 ## 2. Thứ tự làm
 
-| Thời gian | Việc chính | Xong khi |
+| Thứ tự | Việc chính | Xong khi |
 |---|---|---|
-| Tới 01/01/2027 | Cho 3–5 em đội cờ nhí dùng thử Cờ Chill; tự soạn câu hỏi cho Luyện đề | Có danh sách chỗ vướng |
-| 18/01–05/03/2027 | **Luyện đề đánh giá năng lực, tư duy**, bản đầu: một phần thi, bấm giờ, thống kê lỗi theo dạng | Thanh tự dùng được |
-| 22/03–07/05/2027 | Sửa theo góp ý; nếu rảnh thì làm Tìm lỗi trong lời giải | Không để việc dở |
-| Sau mùa thi | Lớp lập trình cho trẻ em, Ngân hàng bài Toán chuyên, Ký ức bàn cờ, từng cái một | Chọn lại thứ tự lúc đó |
-
-Các quãng trống là hai tuần trước mỗi đợt thi TSA: không làm dự án, chỉ sửa khi trang hỏng. Có lịch HSA chính thức thì thêm quãng nghỉ.
+| 1 | Cho 3–5 em đội cờ nhí dùng thử Cờ Chill; tự soạn câu hỏi cho Luyện đề | Có danh sách chỗ vướng |
+| 2 | **Luyện đề đánh giá năng lực, tư duy**, bản đầu: một phần thi, bấm giờ, thống kê lỗi theo dạng | Thanh tự dùng được |
+| 3 | Sửa theo góp ý; nếu rảnh thì làm Tìm lỗi trong lời giải | Không để việc dở |
+| 4 | Lớp lập trình cho trẻ em, Ngân hàng bài Toán chuyên, Ký ức bàn cờ, từng cái một | Chọn lại thứ tự lúc đó |
 
 ## 3. Danh sách sản phẩm
 
 - 290 đề xuất: 29 địa điểm, mỗi nơi 10, chấm mức muốn làm A–Z. Danh sách nằm trong file Excel Thanh giữ, **không đưa file đó vào repo** vì có thông tin cá nhân.
-- Đã duyệt 10 mục (12/12/2026); 280 mục còn lại xem sau mùa thi:
+- Đã duyệt 10 mục (12/12/2026); 280 mục còn lại xem sau:
   - Đang chạy: Cờ Chill (A), Science Lab (B), Quote Sim (E). Combina (làm thêm 19/12/2026, ngoài 10 mục đã duyệt) cũng đang chạy, ở Trường học.
   - Sẽ làm: Luyện đề đánh giá năng lực, tư duy (A), Lớp lập trình cho trẻ em (B), Ngân hàng bài Toán chuyên (C), Tìm lỗi trong lời giải (C), Ký ức bàn cờ (D).
   - Chưa làm riêng: Sổ lỗi sai cá nhân (C), thử ý này bằng phần thống kê lỗi trong Luyện đề; Nhịp ôn thi bền vững (K), dùng lịch có sẵn là đủ.
