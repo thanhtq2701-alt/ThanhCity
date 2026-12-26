@@ -41,6 +41,11 @@ body.booting .timeline, body.intro .timeline, body.booting .minimap, body.intro 
 .brand p span:not(.dot) { font-variant-numeric: tabular-nums; }
 .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; display: inline-block; }
 
+/* đổi ngôn ngữ: cạnh tên thành phố, trên màn chờ, trên màn hình không có WebGL */
+.lang { flex: none; display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; font: 600 12.5px/1 var(--text); letter-spacing: 0; color: #fff; text-decoration: none; white-space: nowrap; }
+.lang:hover { background: rgba(255, 255, 255, 0.16); }
+html[lang="en"]:not(.lang-ready) .sb-card { visibility: hidden; }   /* chữ gốc là tiếng Việt: đợi dịch xong mới hiện */
+
 .actions { position: fixed; top: calc(var(--safe) + 82px); left: var(--safe); z-index: 20; display: flex; gap: 8px; }
 .pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 13px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .pill .ic { font-size: 17px; }
@@ -296,7 +301,7 @@ body.has-lower .hint { display: none; }
 .sb-bars i { flex: 1; } .sb-bars i:nth-child(1) { background: #D8D8D8; } .sb-bars i:nth-child(2) { background: #E6D64A; } .sb-bars i:nth-child(3) { background: #3EC7C7; }
 .sb-bars i:nth-child(4) { background: #3FBF55; } .sb-bars i:nth-child(5) { background: #C14FC8; } .sb-bars i:nth-child(6) { background: #D9443A; } .sb-bars i:nth-child(7) { background: #2F62D6; }
 .sb-card { width: min(780px, 100%); border-radius: 18px; overflow: hidden; background: rgba(16, 32, 58, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
-.sb-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding: 13px 20px; background: linear-gradient(90deg, #D93A31, #B42A24); font: 700 15px/1.1 var(--display); letter-spacing: 0.14em; }
+.sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; padding: 13px 20px; background: linear-gradient(90deg, #D93A31, #B42A24); font: 700 15px/1.1 var(--display); letter-spacing: 0.14em; }
 .sb-onair i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #fff; animation: sbBlink 1.2s infinite; }
 @keyframes sbBlink { 50% { opacity: 0.25; } }
 .sb-body { display: grid; grid-template-columns: 1.15fr 1fr; }
@@ -311,6 +316,7 @@ body.has-lower .hint { display: none; }
 .sb-seg i { flex: none; width: 8px; height: 26px; border-radius: 3px; background: var(--c); } .sb-seg b { font-size: 14.5px; } .sb-seg span { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
 .sb-seg:hover, .sb-seg:focus-visible { background: rgba(255, 255, 255, 0.11); }
 .sb-seg[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 2px var(--c); }   /* đã chọn từ lúc đang dựng */
+html[lang="en"] .sb-seg { display: grid; grid-template-columns: 8px 1fr; gap: 1px 10px; padding: 6px 10px; } html[lang="en"] .sb-seg i { grid-row: span 2; align-self: center; } html[lang="en"] .sb-seg span { margin: 0; }   /* tiếng Anh: câu giới thiệu dài nên nằm dưới tên */
 .sb-foot { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); }
 .load-bar { flex: 1; min-width: 60px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), #2A66D9); transition: width 0.3s ease; }
@@ -322,6 +328,7 @@ body.has-lower .hint { display: none; }
 @keyframes sbPulse { 70% { box-shadow: 0 0 0 12px rgba(217, 58, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0); } }
 @media (max-width: 700px) {
   .sb-body { grid-template-columns: 1fr; } .sb-col + .sb-col { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .sb-head .lang { margin-left: auto; } html[lang="en"] .sb-seg { padding: 3px 10px; }
   .load-title { font-size: 38px; } .sb-intro { display: none; } .sb-col { padding: 16px 18px; }
   .sb-foot { flex-wrap: wrap; } .load-bar { flex-basis: 100%; } #load-text { flex: 1; min-width: 0; }
 }
@@ -331,6 +338,7 @@ body.has-lower .hint { display: none; }
 .nogl h2 { margin: 0 0 6px; font: 700 34px/1.1 var(--display); }
 .nogl p { margin: 0 0 18px; color: var(--ink-2); }
 .nogl .pitem { max-width: 520px; }
+#nogl-list { margin-top: 18px; }
 
 /* ---------- giới thiệu: bảng nổi và màn hình không có WebGL (đặt sau .nogl để thắng .nogl h2, .nogl p) ---------- */
 .about h2 { margin: 2px 4px 0; font: 700 30px/1 var(--display); letter-spacing: 0.03em; }

@@ -27,7 +27,7 @@ docs/images/           ảnh chụp dùng trong README
 licenses/              giấy phép bên thứ ba
 news/today.json        bản tin tuần (Thanh viết, đăng Chủ nhật)
 news/archive/          các số cũ, YYYY-MM-DD.json: chép today.json sang đây trước khi viết số mới
-src/                   mã trang: main.js, world.js, lots.js, about.js, layout.js, live.js, sun.js,
+src/                   mã trang: main.js, world.js, lots.js, about.js, en.js (tiếng Anh), layout.js, live.js, sun.js,
                        sky.js, weather.js, rig.js, post.js, ui.js, ui.css, index.template.html
 src/*.gen.js           TỰ SINH khi build (không nằm trong git)
 tests/                 test_full.py, test_shots.py (Playwright, Python); fixtures/ là số liệu GIẢ
@@ -47,7 +47,7 @@ npm install          # cài gói
 npm run build        # kiểm tra news/today.json, build ra dist/index.html
 npm run check        # công trình có đè lên đường, sông, biển không (hiện báo 5 chỗ, cả 5 là cố ý)
 pip install playwright && playwright install chromium   # một lần, để chạy kiểm thử
-python tests/test_full.py    # kiểm thử chức năng (build trước); có thể chạy từng phần: A, B, C, D, K, M, N
+python tests/test_full.py    # kiểm thử chức năng (build trước); có thể chạy từng phần: A, B, C, D, E, K, M, N
 python tests/test_shots.py   # chụp 8 khung cảnh vào tests/out/
 ```
 

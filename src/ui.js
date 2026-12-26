@@ -1,6 +1,7 @@
 // Phần giao diện phủ trên bản đồ: nhãn nổi, dải tên công trình, danh sách, bản đồ thu nhỏ, đồng hồ, thanh thời gian, cài đặt.
 import { icon } from './icons.gen.js';
-import { CATS, LOTS, productsOf } from './lots.js';
+import { CATS, PLACES, productsOf } from './lots.js';
+import { EN, tr, translatePage, wireLangSwitch } from './en.js';
 import { ABOUT } from './about.js';
 import { PRESETS, ORDER } from './weather.js';
 import { skyGradientStops } from './sky.js';
@@ -13,10 +14,10 @@ const PANELS = ['places', 'settings', 'wxpanel', 'about', 'resident'];
 // ô dự báo một ngày (chữ đặt bằng textContent, không ghép HTML từ dữ liệu)
 function dayCell(d, i) {
   const c = document.createElement('div'), w = describe(d.code); c.className = 'wx-day'; c.title = w.label;
-  const top = document.createElement('div'); top.textContent = i === 0 ? 'Hôm nay' : `${WEEKDAY[d.wd]} ${d.d}/${d.m}`; c.appendChild(top);
+  const top = document.createElement('div'); top.textContent = i === 0 ? tr('Hôm nay') : EN ? `${WEEKDAY[d.wd]} ${d.d}` : `${WEEKDAY[d.wd]} ${d.d}/${d.m}`; c.appendChild(top);
   const ic = document.createElement('span'); ic.innerHTML = icon(w.icon); c.appendChild(ic.firstChild);
   const t = document.createElement('b'); t.textContent = `${Math.round(d.max)}° / ${Math.round(d.min)}°`; c.appendChild(t);
-  if (d.pop !== null && d.pop !== undefined) { const r = document.createElement('div'); r.textContent = `Mưa ${Math.round(d.pop)}%`; c.appendChild(r); }
+  if (d.pop !== null && d.pop !== undefined) { const r = document.createElement('div'); r.textContent = tr('Mưa {0}%', Math.round(d.pop)); c.appendChild(r); }
   return c;
 }
 function chip(ic, lead, strong) { const c = document.createElement('span'); c.className = 'lt-chip'; c.innerHTML = icon(ic); c.appendChild(document.createTextNode(lead)); const b = document.createElement('b'); b.textContent = strong; c.appendChild(b); return c; }
@@ -25,22 +26,25 @@ export const hhmm = (hour) => { const m = ((Math.round(hour * 60) % 1440) + 1440
 // màu nhóm sáng hơn một chút để chữ đọc rõ trên nền kính tối
 const tint = (hex, k = 0.45) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
 // thẻ cư dân: các công trình bấm vào được, xếp theo nhóm như danh sách Các điểm; giờ ghé theo giờ trên máy người xem
-const RESIDENT_LOTS = Object.keys(CATS).flatMap((k) => LOTS.filter((l) => l.cat === k && l.click !== false));
+const RESIDENT_LOTS = Object.keys(CATS).flatMap((k) => PLACES.filter((l) => l.cat === k && l.click !== false));
 const pad2 = (n) => String(n).padStart(2, '0');
 // ngày dd/mm/yyyy; short: bỏ năm nếu là năm nay, năm khác thì ghi hai số cuối
-const dayOf = (ms, short = false) => { const d = new Date(ms), y = d.getFullYear(); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}` + (!short ? `/${y}` : y === new Date().getFullYear() ? '' : `/${String(y).slice(2)}`); };
+const dayOf = (ms, short = false) => { const d = new Date(ms), y = d.getFullYear();
+  if (EN) return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', ...(short && y === new Date().getFullYear() ? {} : { year: 'numeric' }) });   // chữ tháng, để không lẫn ngày với tháng
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}` + (!short ? `/${y}` : y === new Date().getFullYear() ? '' : `/${String(y).slice(2)}`); };
 const timeOf = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 // độ nghiêng của con dấu theo mã công trình: cố định, để vẽ lại thẻ không bị xoay khác đi
 const tiltOf = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h % 15) - 7; };
 // nội dung bảng Giới thiệu (dùng cả cho màn hình không có WebGL): chữ lấy từ about.js, sản phẩm lấy từ trường products trong lots.js.
 // Địa chỉ email lưu hai mảnh, chỉ ghép lúc chạy, để trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt.
-export function aboutHtml() {
+// products = false: bỏ danh sách sản phẩm (màn hình không có WebGL bản tiếng Anh đã có danh sách đó ngay phía trên)
+export function aboutHtml(products = true) {
   const row = (href, ic, name, sub, c) => `<a class="pitem" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}${c ? ` style="--c:${c}"` : ''}>` +
     `<span class="pico">${icon(ic)}</span><span class="pname">${esc(name)}</span>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}</a>`;
-  const prods = LOTS.flatMap((l) => productsOf(l).map((q) => [l, q]));
+  const prods = PLACES.flatMap((l) => productsOf(l).map((q) => [l, q]));
   return `<h2>${esc(ABOUT.name)}</h2><p class="ab-sub">${esc(ABOUT.sub)}</p><p class="ab-intro">${esc(ABOUT.intro)}</p>` +
-    '<h3>Liên hệ</h3>' + ABOUT.links.map((k) => { const mail = k.email && k.email.join('@'); return mail ? row('mailto:' + mail, k.icon, k.name, mail) : row(safeUrl(k.url), k.icon, k.name); }).join('') +
-    `<h3>Sản phẩm đang chạy (${prods.length})</h3>` + prods.map(([l, q]) => row(safeUrl(q.url), l.icon, q.name, l.name, CATS[l.cat].color)).join('') +
+    `<h3>${tr('Liên hệ')}</h3>` + ABOUT.links.map((k) => { const mail = k.email && k.email.join('@'); return mail ? row('mailto:' + mail, k.icon, k.name, mail) : row(safeUrl(k.url), k.icon, k.name); }).join('') +
+    (products ? `<h3>${tr('Sản phẩm đang chạy ({0})', prods.length)}</h3>` + prods.map(([l, q]) => row(safeUrl(q.url), l.icon, q.name, l.name, CATS[l.cat].color)).join('') : '') +
     `<p class="credit">${esc(ABOUT.note)}</p>`;
 }
 
@@ -48,6 +52,11 @@ export class UI {
   constructor() {
     this.h = {}; // các hàm xử lý do main.js gắn vào
     this.visits = {}; this.visitsSaved = true;   // thẻ cư dân, main.js gửi sang qua setVisits()
+    if (EN) {   // bản tiếng Anh: dịch chữ có sẵn trong HTML, bỏ số công trình (chỉ nói số sản phẩm) và mọi lối vào bản tin (bản tin chỉ có tiếng Việt)
+      translatePage(); const s = $('#stat-linked'); while (s.previousSibling) s.previousSibling.remove();
+      $('#btn-tour').hidden = $('#key-b').hidden = true;
+    }
+    wireLangSwitch(); document.documentElement.classList.add('lang-ready');   // chữ đã đúng ngôn ngữ: ui.css cho hiện màn chờ
     for (const el of document.querySelectorAll('[data-icon]')) { el.innerHTML = icon(el.dataset.icon); el.classList.add('icw'); }
     this._buildTimeline(); this._buildWeather(); $('#about-body').innerHTML = aboutHtml(); this._wire();
     this._clock = { hh: '', mm: '', wx: '', phase: '', wind: '' };
@@ -56,17 +65,17 @@ export class UI {
   _call(name, ...a) { if (this.h[name]) this.h[name](...a); }
 
   // ---------- đang tải, mở đầu ----------
-  loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text && !this._pick) $('#load-text').textContent = text; }   // đã chọn sớm thì giữ dòng "Dựng xong sẽ …"
+  loading(p, text) { $('#load-bar').style.width = Math.round(p * 100) + '%'; if (text && !this._pick) $('#load-text').textContent = tr(text); }   // đã chọn sớm thì giữ dòng "Dựng xong sẽ …"
   doneLoading() { const l = $('#loading'); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 700); }
   // màn chờ "Sắp lên sóng": người dẫn chương trình (about.js) và các sản phẩm (lots.js); mỗi sản phẩm là một nút bay thẳng tới công trình
   standby(time) {
     $('#sb-name').textContent = ABOUT.name; $('#sb-sub').textContent = ABOUT.sub; $('#sb-intro').textContent = ABOUT.intro; $('#sb-time').textContent = time;
-    const rows = LOTS.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
-    $('#sb-count').textContent = `TRONG SỐ NÀY · ${rows.length} SẢN PHẨM`;
-    $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}"><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(l.name)}</span></button>`).join('');
+    const rows = PLACES.filter((l) => l.click !== false).flatMap((l) => productsOf(l).map((q) => [l, q]));
+    $('#sb-count').textContent = tr('TRONG SỐ NÀY · {0} SẢN PHẨM', rows.length);
+    $('#sb-list').innerHTML = rows.map(([l, q]) => `<button type="button" class="sb-seg" data-go="${esc(l.id)}" style="--c:${CATS[l.cat].color}"><i aria-hidden="true"></i><b>${esc(q.name)}</b><span>${esc(EN ? q.about : l.name)}</span></button>`).join('');
     // người đã ghé từ lần trước: chào lại kèm số công trình đã ghé (lấy từ thẻ cư dân)
     const n = Object.keys(this.visits).length, back = $('#sb-back'); back.hidden = !n;
-    if (n) back.innerHTML = `${icon('id-card')}<span>Chào mừng trở lại · bạn đã ghé ${n}/${RESIDENT_LOTS.length} công trình</span>`;
+    if (n) back.innerHTML = `${icon('id-card')}<span>${tr('Chào mừng trở lại · bạn đã ghé {0}/{1} công trình', n, RESIDENT_LOTS.length)}</span>`;
   }
   standbyTime(time) { $('#sb-time').textContent = time; }
   // dựng xong: người xem đã bấm từ lúc đang dựng thì vào luôn theo lựa chọn đó, chưa bấm thì nút LÊN SÓNG sáng lên và được chọn sẵn
@@ -76,7 +85,7 @@ export class UI {
   _pickEarly(b) {
     this._pick = { id: b.dataset.go || null };
     for (const x of document.querySelectorAll('#loading [data-go]')) if (x === b) x.setAttribute('aria-pressed', 'true'); else x.removeAttribute('aria-pressed');
-    $('#load-text').textContent = this._pick.id ? `Dựng xong sẽ bay tới ${b.querySelector('b').textContent}` : 'Dựng xong sẽ tự lên sóng';
+    $('#load-text').textContent = this._pick.id ? tr('Dựng xong sẽ bay tới {0}', b.querySelector('b').textContent) : tr('Dựng xong sẽ tự lên sóng');
   }
   intro(on) { $('#intro').hidden = !on; document.body.classList.toggle('intro', on); document.body.classList.remove('booting'); }
 
@@ -103,7 +112,7 @@ export class UI {
     $('#tr-play').addEventListener('click', () => this._call('tourPause'));
     $('#tr-stop').addEventListener('click', () => this._call('tourStop'));
     $('#intro-skip').addEventListener('click', () => this._call('skipIntro'));
-    $('#loading').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (!b) return; if (this._ready) this._call('onAir', b.dataset.go || null); else this._pickEarly(b); });
+    $('#loading').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (!b) return; this._kb = e.detail === 0 && !!b.dataset.go; if (this._ready) this._call('onAir', b.dataset.go || null); else this._pickEarly(b); });
     $('#tl-play').addEventListener('click', () => this._call('timePlay'));
     $('#tl-live').addEventListener('click', () => this._call('live'));
     $('#tl-clock').addEventListener('click', () => this._call('live'));
@@ -137,7 +146,10 @@ export class UI {
   }
   closePanels() { for (const id of PANELS) this.togglePanel(id, false); }
   anyPanelOpen() { return PANELS.some((id) => !$('#' + id).hidden); }
-  setStats(total, linked) { $('#stat-total').textContent = total; $('#stat-linked').textContent = linked; $('#places-count').textContent = `${total} công trình`; }
+  setStats(total, linked) {
+    if (EN) { $('#stat-linked').textContent = linked; $('#places-count').textContent = tr('{0} sản phẩm', linked); return; }
+    $('#stat-total').textContent = total; $('#stat-linked').textContent = linked; $('#places-count').textContent = `${total} công trình`;
+  }
 
   // ---------- danh sách công trình ----------
   buildPlaces(pickables, container = $('#places-body')) {
@@ -149,9 +161,10 @@ export class UI {
       for (const p of items) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
         const ps = productsOf(p.lot), badge = ps.length > 1 ? `${ps.length} sản phẩm` : ps.length ? ps[0].name : 'Chưa xây';
-        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}<span class="pvis">${icon('check')}<span class="vh">Đã ghé</span></span></span><span class="pname">${esc(p.lot.name)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(badge)}</span>`;
+        const [main, side] = EN ? [ps.map((q) => q.name).join(', '), p.lot.name] : [p.lot.name, badge];   // bản tiếng Anh: tên sản phẩm đứng trước
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}<span class="pvis">${icon('check')}<span class="vh">${tr('Đã ghé')}</span></span></span><span class="pname">${esc(main)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(side)}</span>`;
         b.classList.toggle('visited', !!this.visits[p.lot.id]);
-        b.addEventListener('click', () => { this._call('pick', p.lot.id); this.togglePanel('places', false); });
+        b.addEventListener('click', (e) => { this._kb = e.detail === 0; this._call('pick', p.lot.id); this.togglePanel('places', false); });
         g.appendChild(b);
       }
       container.appendChild(g);
@@ -162,7 +175,7 @@ export class UI {
   // ---------- thẻ cư dân ----------
   // visits = { mã công trình: { first, last, n } } (lần đầu, lần gần nhất tính bằng mili giây, số lượt); saved = false khi trình duyệt chặn lưu
   setVisits(visits, saved = true) {
-    this.visits = visits; this.visitsSaved = saved;
+    this.visits = EN ? Object.fromEntries(RESIDENT_LOTS.filter((l) => visits[l.id]).map((l) => [l.id, visits[l.id]])) : visits; this.visitsSaved = saved;   // dấu của công trình không có trong bản tiếng Anh vẫn còn trong trình duyệt, chỉ không hiện
     for (const b of document.querySelectorAll('#places .pitem')) b.classList.toggle('visited', !!visits[b.dataset.id]);
     const p = $('#resident'); if (p.hidden) return;
     const had = p.contains(document.activeElement); this._renderResident();
@@ -170,21 +183,21 @@ export class UI {
   }
   _renderResident() {
     const v = this.visits, ids = Object.keys(v), n = ids.length, total = RESIDENT_LOTS.length, laps = ids.reduce((s, id) => s + v[id].n, 0);
-    const meta = n ? `${laps} lượt ghé · cấp ngày ${dayOf(Math.min(...ids.map((id) => v[id].first)))}` : 'Chưa có dấu nào. Bấm vào một công trình để đóng dấu đầu tiên.';
+    const meta = n ? tr('{0} lượt ghé · cấp ngày {1}', laps, dayOf(Math.min(...ids.map((id) => v[id].first)))) : tr('Chưa có dấu nào. Bấm vào một công trình để đóng dấu đầu tiên.');
     const cells = RESIDENT_LOTS.map((l) => { const s = v[l.id];
-      const tip = s ? `${l.name}: đã ghé ${s.n} lượt, lần đầu ${timeOf(s.first)} ngày ${dayOf(s.first)}, gần nhất ${timeOf(s.last)} ngày ${dayOf(s.last)}` : `${l.name}: chưa ghé`;
+      const tip = s ? tr('{0}: đã ghé {1} lượt, lần đầu {2} ngày {3}, gần nhất {4} ngày {5}', l.name, s.n, timeOf(s.first), dayOf(s.first), timeOf(s.last), dayOf(s.last)) : tr('{0}: chưa ghé', l.name);
       return `<button type="button" class="rs-stamp${s ? ' on' : ''}" data-id="${esc(l.id)}" style="--c:${CATS[l.cat].color};--r:${tiltOf(l.id)}deg" title="${esc(tip)}">` +
-        `<span class="rs-seal">${icon(l.icon)}</span><span class="rs-name">${esc(l.name)}</span><span class="rs-when">${s ? `${dayOf(s.last, true)} · ${s.n} lượt` : 'Chưa ghé'}</span></button>`; }).join('');
-    const note = this.visitsSaved ? 'Thẻ chỉ lưu trong trình duyệt này của bạn, không gửi đi đâu.' : 'Trình duyệt đang chặn lưu dữ liệu, nên các dấu chỉ còn tới khi đóng trang.';
-    $('#resident-body').innerHTML = `<div class="rs-card"><div class="rs-band">${icon('id-card')}<div><b>THẺ CƯ DÂN</b><small>THANH'S CITY</small></div></div>` +
-      `<div class="rs-meta"><p class="rs-count">${n}/${total}<span>công trình đã ghé</span></p><div class="rs-bar"><i style="width:${(n / total * 100).toFixed(1)}%"></i></div><p>${esc(meta)}</p></div></div>` +
-      `<h3>Dấu các công trình</h3><div class="rs-grid">${cells}</div>` +
-      `<div class="rs-foot"><p class="credit">${esc(note)}</p>${n ? '<button type="button" id="rs-clear" class="pill small">Xoá lịch sử ghé thăm</button>' : ''}</div>`;
+        `<span class="rs-seal">${icon(l.icon)}</span><span class="rs-name">${esc(l.name)}</span><span class="rs-when">${s ? tr('{0} · {1} lượt', dayOf(s.last, true), s.n) : tr('Chưa ghé')}</span></button>`; }).join('');
+    const note = tr(this.visitsSaved ? 'Thẻ chỉ lưu trong trình duyệt này của bạn, không gửi đi đâu.' : 'Trình duyệt đang chặn lưu dữ liệu, nên các dấu chỉ còn tới khi đóng trang.');
+    $('#resident-body').innerHTML = `<div class="rs-card"><div class="rs-band">${icon('id-card')}<div><b>${tr('THẺ CƯ DÂN')}</b><small>THANH'S CITY</small></div></div>` +
+      `<div class="rs-meta"><p class="rs-count">${n}/${total}<span>${tr('công trình đã ghé')}</span></p><div class="rs-bar"><i style="width:${(n / total * 100).toFixed(1)}%"></i></div><p>${esc(meta)}</p></div></div>` +
+      `<h3>${tr('Dấu các công trình')}</h3><div class="rs-grid">${cells}</div>` +
+      `<div class="rs-foot"><p class="credit">${esc(note)}</p>${n ? `<button type="button" id="rs-clear" class="pill small">${tr('Xoá lịch sử ghé thăm')}</button>` : ''}</div>`;
   }
   _clearClick(b) {
     if (b.classList.contains('armed')) { clearTimeout(this._clearT); this._call('clearVisits'); return; }
-    b.classList.add('armed'); b.textContent = 'Bấm lần nữa để xoá hết';
-    clearTimeout(this._clearT); this._clearT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Xoá lịch sử ghé thăm'; }, 4000);
+    b.classList.add('armed'); b.textContent = tr('Bấm lần nữa để xoá hết');
+    clearTimeout(this._clearT); this._clearT = setTimeout(() => { b.classList.remove('armed'); b.textContent = tr('Xoá lịch sử ghé thăm'); }, 4000);
   }
 
   // ---------- nhãn nổi ----------
@@ -197,7 +210,7 @@ export class UI {
       const ps = productsOf(p.lot), sign = ps.length > 0, stack = ps.length > 1, label = sign ? ps[0].name : p.lot.name;
       const el = document.createElement('div'); el.className = sign ? 'mk sign' : 'mk'; el.style.setProperty('--c', CATS[p.lot.cat].color);   // có class sign ngay để lần đo bề rộng đầu tiên đúng kiểu biển
       el.innerHTML = `<span class="mk-stem"></span><span class="mk-head" role="button" aria-label="${esc(p.lot.name)}">${sign ? '<span class="mk-arr l">‹</span>' : ''}<span class="mk-ico">${icon(p.lot.icon)}</span><span class="mk-name">${esc(label)}</span>${sign ? '<span class="mk-arr r">›</span>' : ''}</span>` +
-        (stack ? `<div class="mk-fan" role="group" aria-label="Sản phẩm ở ${esc(p.lot.name)}">${ps.map((q, i) => `<a class="mk-card" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener" style="--i:${i}"><b>${esc(q.name)}</b>${q.about ? `<small>${esc(q.about)}</small>` : ''}</a>`).join('')}</div>` : '');
+        (stack ? `<div class="mk-fan" role="group" aria-label="${esc(tr('Sản phẩm ở {0}', p.lot.name))}">${ps.map((q, i) => `<a class="mk-card" href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener" style="--i:${i}"><b>${esc(q.name)}</b>${q.about ? `<small>${esc(q.about)}</small>` : ''}</a>`).join('')}</div>` : '');
       const head = el.querySelector('.mk-head');
       p._mk = { x: 0, y: 0, cls: '', sign, stack: stack ? (ps.length > 2 ? 2 : 1) : 0, w: 0, hh: 0, fw: 0, fh: 0, pos: '', lift: 0, open: false, closeT: 0, touch: false };
       head.addEventListener('pointerdown', (e) => { p._mk.touch = e.pointerType !== 'mouse'; });
@@ -367,17 +380,19 @@ export class UI {
     slot.hidden = !p; slot.className = prods.length ? 'slot has' : 'slot';
     if (prods.length) {
       // câu giới thiệu (about): một sản phẩm thì hiện cạnh nút, nhiều sản phẩm thì hiện khi rê chuột lên từng nút
-      slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${q.about && prods.length > 1 ? ` title="${esc(q.about)}"` : ''}${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}Mở ${esc(q.name)}</a>`).join('') +
+      slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${q.about && prods.length > 1 ? ` title="${esc(q.about)}"` : ''}${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}${esc(tr('Mở {0}', q.name))}</a>`).join('') +
         (prods.length === 1 && prods[0].about ? `<span class="what">${esc(prods[0].about)}</span>` : '') +
-        (prods.length > SHOW ? `<button type="button" class="slot-more" aria-expanded="false" aria-controls="lt-slot">+${prods.length - SHOW} sản phẩm</button>` : '');
+        (prods.length > SHOW ? `<button type="button" class="slot-more" aria-expanded="false" aria-controls="lt-slot">${tr('+{0} sản phẩm', prods.length - SHOW)}</button>` : '');
       const more = slot.querySelector('.slot-more');
       if (more) more.addEventListener('click', () => { const open = more.getAttribute('aria-expanded') !== 'true';
         for (const a of slot.querySelectorAll('a[data-more]')) a.hidden = !open;
-        more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Thu gọn' : `+${prods.length - SHOW} sản phẩm`; });
+        more.setAttribute('aria-expanded', String(open)); more.textContent = open ? tr('Thu gọn') : tr('+{0} sản phẩm', prods.length - SHOW); });
     } else slot.innerHTML = `${icon('info')}<span><b>Chưa xây.</b> Chỗ này dành cho một sản phẩm sau này.</span>`;
     const touring = !!tour; L.classList.toggle('touring', touring); $('#lt-nav').hidden = touring; $('#lt-tour').hidden = !touring;
     L.hidden = false; L.classList.remove('show'); void L.offsetWidth; L.classList.add('show');
     document.body.classList.add('has-lower'); this._uiKey = '';   // thẻ đổi chiều cao: nhãn nổi đo lại các khung giao diện
+    // chọn bằng bàn phím (màn chờ, danh sách): đưa con trỏ tới thẳng nút "Mở …", khỏi phải Tab qua hết các nút khác
+    if (this._kb) { this._kb = false; const a = slot.querySelector('a'); if (a) a.focus({ preventScroll: true }); }
   }
   hidePlace() { $('#lower').hidden = true; document.body.classList.remove('has-lower'); this._uiKey = ''; }
   // thẻ của bản tin: nhãn, tiêu đề, mô tả, và một trong: dự báo các ngày tới, công trình liên quan, ghi chú nội dung mẫu, các số khác để chọn
@@ -410,7 +425,7 @@ export class UI {
     return row;
   }
   tourProgress(f) { $('#lt-prog').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
-  tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }
+  tourPaused(paused) { const b = $('#tr-play'); b.innerHTML = icon(paused ? 'play' : 'pause'); b.setAttribute('aria-label', tr(paused ? 'Tiếp tục' : 'Tạm dừng')); }
   tourButton(live) { const b = $('#btn-tour'); b.classList.toggle('live', live); b.innerHTML = `${icon(live ? 'radio' : 'play')}<span>${live ? 'Đang phát<span class="wide"> bản tin</span>' : 'Phát bản tin'}</span>`; document.body.classList.toggle('touring', live); }
 
   // ---------- đồng hồ, thời tiết ----------
@@ -427,13 +442,13 @@ export class UI {
   }
   setLive(on) {
     document.body.classList.toggle('live', on);
-    $('#tl-live').setAttribute('aria-pressed', String(on)); $('#tl-live-text').textContent = on ? 'Trực tiếp' : 'Về trực tiếp';
-    $('#tl-live').title = on ? 'Đang xem giờ và thời tiết thật' : 'Về giờ và thời tiết thật (L)';
-    $('#mode-text').textContent = on ? 'Trực tiếp' : 'Mô phỏng'; $('#tl-clock').setAttribute('aria-label', on ? 'Đang trực tiếp' : 'Về trực tiếp');
+    $('#tl-live').setAttribute('aria-pressed', String(on)); $('#tl-live-text').textContent = tr(on ? 'Trực tiếp' : 'Về trực tiếp');
+    $('#tl-live').title = tr(on ? 'Đang xem giờ và thời tiết thật' : 'Về giờ và thời tiết thật (L)');
+    $('#mode-text').textContent = tr(on ? 'Trực tiếp' : 'Mô phỏng'); $('#tl-clock').setAttribute('aria-label', tr(on ? 'Đang trực tiếp' : 'Về trực tiếp'));
   }
   setSunTimes(rise, set) {
     for (const [sel, h, txt] of [['.tl-sun.rise', rise, 'Mặt trời mọc'], ['.tl-sun.set', set, 'Mặt trời lặn']]) {
-      const e = document.querySelector(sel); if (!e) continue; const [hh, mm] = hhmm(h); e.style.left = (h / 24 * 100).toFixed(2) + '%'; e.title = `${txt} ${hh}:${mm}`;
+      const e = document.querySelector(sel); if (!e) continue; const [hh, mm] = hhmm(h); e.style.left = (h / 24 * 100).toFixed(2) + '%'; e.title = `${tr(txt)} ${hh}:${mm}`;
     }
   }
   setSkyBand(stops) { $('#tl-band').style.background = `linear-gradient(90deg, ${stops.map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(', ')})`; }
@@ -446,17 +461,17 @@ export class UI {
   markLocation(id) { for (const b of document.querySelectorAll('#loc-list button')) { const on = b.dataset.loc === id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } }
   renderWeather({ wx, status, loc }) {
     this.markLocation(loc.id);
-    const st = $('#wx-status'), msg = { loading: `Đang lấy thời tiết ở ${loc.name}…`, ok: `Trực tiếp ở ${loc.name}, số liệu lúc ${wx ? wx.time.slice(11, 16) : ''}`,
-      stale: `Chưa cập nhật được. Đang hiện số liệu lúc ${wx ? wx.time.slice(11, 16) : ''}.`, error: 'Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.' }[status] || '';
+    const st = $('#wx-status'), msg = { loading: tr('Đang lấy thời tiết ở {0}…', loc.name), ok: tr('Trực tiếp ở {0}, số liệu lúc {1}', loc.name, wx ? wx.time.slice(11, 16) : ''),
+      stale: tr('Chưa cập nhật được. Đang hiện số liệu lúc {0}.', wx ? wx.time.slice(11, 16) : ''), error: tr('Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.') }[status] || '';
     st.classList.toggle('err', status === 'error' || status === 'stale'); st.innerHTML = icon(status === 'error' || status === 'stale' ? 'circle-alert' : 'radio'); const sp = document.createElement('span'); sp.textContent = msg; st.appendChild(sp);
     const now = $('#wx-now'), days = $('#wx-days'); now.textContent = ''; days.textContent = '';
     if (!wx) return;
     const d = describe(wx.code), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
     now.appendChild(el('div', 'big', `${Math.round(wx.temp)}°`));
     const cond = el('div', 'cond'); cond.innerHTML = icon(d.icon); cond.appendChild(el('span', '', d.label)); now.appendChild(cond);
-    now.appendChild(el('div', 'feel', wx.feels !== null ? `Cảm giác như ${Math.round(wx.feels)}°` : ''));
+    now.appendChild(el('div', 'feel', wx.feels !== null ? tr('Cảm giác như {0}°', Math.round(wx.feels)) : ''));
     const facts = el('div', 'wx-facts');
-    for (const [k, v] of [['Độ ẩm', wx.humidity !== null ? `${Math.round(wx.humidity)}%` : 'Không rõ'], ['Gió', `${Math.round(wx.windKmh)} km/h ${compass(wx.windDir)}`], ['Mưa', `${wx.precip.toFixed(1)} mm`]]) { const f = el('div', '', k); f.appendChild(el('b', '', v)); facts.appendChild(f); }
+    for (const [k, v] of [[tr('Độ ẩm'), wx.humidity !== null ? `${Math.round(wx.humidity)}%` : tr('Không rõ')], [tr('Gió'), `${Math.round(wx.windKmh)} km/h ${compass(wx.windDir)}`], [tr('Mưa'), `${wx.precip.toFixed(1)} mm`]]) { const f = el('div', '', k); f.appendChild(el('b', '', v)); facts.appendChild(f); }
     now.appendChild(facts);
     wx.days.forEach((dd, i) => days.appendChild(dayCell(dd, i)));
   }
@@ -480,7 +495,7 @@ export class UI {
     r.setAttribute('aria-valuetext', txt); const b = $('#tl-bubble'); if (b.textContent !== txt) b.textContent = txt;
     b.parentElement.style.setProperty('--p', (m / 1435).toFixed(4));
   }
-  setPlaying(on) { const b = $('#tl-play'); b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? 'Dừng thời gian' : 'Chạy thời gian'); }
+  setPlaying(on) { const b = $('#tl-play'); b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', tr(on ? 'Dừng thời gian' : 'Chạy thời gian')); }
   _buildWeather() {
     const seg = $('#wx-seg');
     for (const [i, k] of ORDER.entries()) {
@@ -498,12 +513,12 @@ export class UI {
   setWeather(k) { document.querySelectorAll('#wx-seg button').forEach((b, i) => { const on = b.dataset.w === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (!k && i === 0) ? 0 : -1; }); }
   setQuality(mode, active, label, scale = 1) {
     for (const b of document.querySelectorAll('#q-seg button')) b.setAttribute('aria-checked', String(b.dataset.q === mode));
-    const res = scale < 1 ? `, độ phân giải ${Math.round(scale * 100)}%` : '';
-    $('#q-note').textContent = mode === 'auto' ? `Đang dùng mức ${label.toLowerCase()}${res}. Tự hạ khi máy chạy không mượt.` : `Đang dùng mức ${label.toLowerCase()}.`;
+    const res = scale < 1 ? tr(', độ phân giải {0}%', Math.round(scale * 100)) : ''; label = tr(label);
+    $('#q-note').textContent = mode === 'auto' ? tr('Đang dùng mức {0}{1}. Tự hạ khi máy chạy không mượt.', label.toLowerCase(), res) : tr('Đang dùng mức {0}.', label.toLowerCase());
   }
   setFlashOption(enabled, forcedOff) { const i = $('#opt-flash'); i.checked = enabled; i.disabled = forcedOff; $('#flash-note').hidden = !forcedOff; }
 
   // ---------- thông báo, gợi ý ----------
-  toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, ms); }
+  toast(text, ms = 2600) { const t = $('#toast'); t.textContent = tr(text); t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, ms); }
   hint(on) { $('#hint').hidden = !on; }
 }

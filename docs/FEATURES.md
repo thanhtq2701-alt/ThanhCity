@@ -35,6 +35,10 @@ Màn hình hẹp được thu gọn: dưới 1180 px các nút thời tiết ch�
 
 Màn hình dọc (điện thoại) có góc toàn cảnh riêng: lùi xa và nhìn từ trên cao hơn để thấy đủ bề ngang thành phố, bớt phần biển phía dưới. Máy tính bảng dựng đứng hay cửa sổ hẹp nằm giữa hai góc. Xoay máy xong thì bấm **Về toàn cảnh** (nút nhà) để lấy góc hợp với chiều mới; camera không tự bay khi xoay máy. Góc máy từng công trình trên màn hình dọc cũng lùi xa hơn và đặt công trình cao hơn, nằm trọn phía trên thẻ thông tin; muốn nhìn kỹ thì bấm **Lại gần** (kính lúp) trên thẻ.
 
+**Bản tiếng Anh:** nút "English" cạnh tên thành phố, trên màn chờ và trên màn hình không có WebGL mở trang bằng `?lang=en`; nút "Tiếng Việt" ở cùng chỗ để quay lại. Chỉ `?lang=en` là tiếng Anh, mọi giá trị khác là tiếng Việt; không lưu lựa chọn. Bản tiếng Anh chỉ cho bấm các công trình đã có sản phẩm (nơi khác là cảnh nền), mở link tiếng Anh của từng sản phẩm, và không có bản tin.
+
+**Khi trình duyệt không có WebGL:** trang hiện danh sách các sản phẩm, mỗi dòng một liên kết mở thẳng, đi được hết bằng phím Tab. Bản tiếng Việt có thêm danh sách đủ các công trình ở dưới.
+
 ## 2. Trực tiếp và mô phỏng
 
 **Trực tiếp** (mặc định khi mở trang):

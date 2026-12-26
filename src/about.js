@@ -8,7 +8,9 @@
 //    { name: 'Email', icon: 'mail', email: ['ten', 'ten-mien.com'] }  -> địa chỉ tách hai mảnh quanh dấu @,
 //      lúc trang chạy mới ghép lại, để máy quét thư rác khó nhặt được địa chỉ từ file
 //  icon: tên biểu tượng (bộ Lucide); Lucide không có logo GitHub, Facebook, Instagram nên dùng biểu tượng chung
+//  en: bản tiếng Anh (mở bằng ?lang=en); links: tên các cách liên hệ được hiện trong bản tiếng Anh
 // =====================================================================
+import { EN } from './en.js';
 
 export const ABOUT = {
   name: 'Thanh City',
@@ -21,4 +23,12 @@ export const ABOUT = {
     { name: 'Instagram', icon: 'camera',   url: 'https://www.instagram.com/pussinboots009/' },
   ],
   note: 'Trang không dùng cookie hay công cụ theo dõi.',
+  en: {
+    name: 'Thanh Tran',
+    sub: 'Grade 12, specialized math class · Hanoi – Amsterdam High School for the Gifted',
+    intro: 'I come up with these web projects and direct the work; AI tools wrote most of the code. The Oval began with a hackathon team of five. The signs on the map lead to the projects.',
+    links: ['Email', 'GitHub'],
+    note: 'This page uses no cookies and no tracking tools.',
+  },
 };
+if (EN) Object.assign(ABOUT, ABOUT.en, { links: ABOUT.links.filter((k) => ABOUT.en.links.includes(k.name)) });

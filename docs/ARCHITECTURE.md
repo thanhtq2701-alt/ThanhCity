@@ -19,6 +19,7 @@ src/
   main.js              điều phối: trực tiếp và mô phỏng, chọn công trình, bản tin, phím tắt, chất lượng
   world.js             địa hình, núi, rừng, hồ, trang trại, đồng lúa, sông, biển, đảo, cây, 29 công trình, gộp khối để vẽ nhanh
   lots.js              danh sách công trình, nhóm, biểu tượng, góc máy, thứ tự bay qua
+  en.js                bản tiếng Anh (?lang=en): từ điển, hàm tr(), nút đổi ngôn ngữ
   about.js             nội dung bảng "Giới thiệu": tên, đoạn giới thiệu, các cách liên hệ
   layout.js            đường, sông, bờ biển, đường ray
   live.js              thời tiết thật từ Open-Meteo, danh sách nơi xem
@@ -67,14 +68,17 @@ Trong `src/lots.js`, thêm sản phẩm vào danh sách `products` của công t
 ```js
 { id: 'quang-truong', name: 'Quảng trường', ...,
   products: [
-    { name: 'Cờ Chill', url: 'https://cochill.vn/', about: 'Chơi cờ tướng, học từ nước đi của mình' },
-    { name: 'Sản phẩm thứ hai', url: 'https://...' },
+    { name: 'Cờ Chill', url: 'https://cochill.vn/', about: 'Chơi cờ tướng, học từ nước đi của mình',
+      en: { url: 'https://cochill.vn/?lang=en', about: 'Learn Xiangqi (Chinese chess)' } },
+    { name: 'Sản phẩm thứ hai', url: 'https://...', en: { url: 'https://...', about: '...' } },
   ] },
 ```
 
 Rồi chạy `npm run build`. Thẻ của công trình có mỗi sản phẩm một nút "Mở …" (mở thẻ mới); từ sản phẩm thứ tư trở đi được gói vào nút "+N sản phẩm", bấm thì hiện hết, để thẻ không quá cao trên điện thoại. Danh sách Các điểm ghi tên sản phẩm (hoặc "N sản phẩm" khi có từ hai trở lên) thay cho "Chưa xây", bộ đếm sản phẩm ở góc trái tăng lên, và sản phẩm tự có mặt trong mục "Sản phẩm đang chạy" của bảng Giới thiệu. Chỉ liên kết `http://` hoặc `https://` được chấp nhận; liên kết khác bị thay bằng `#`.
 
 Trên bản đồ, công trình có sản phẩm tự mang biển ghi tên sản phẩm đầu tiên (`buildMarkers`, `updateMarkers` trong `src/ui.js`). Có từ hai sản phẩm thì biển thành tập thẻ: phía sau lộ mép thẻ, rê chuột vào (điện thoại: chạm lần đầu) thì xoè thành cột thẻ, mỗi thẻ một sản phẩm kèm câu `about`, bấm là mở sản phẩm. `updateMarkers` đặt cột ở phía trên, dưới, phải hoặc trái biển, chỗ nào ít bị khung giao diện che nhất; khi phát bản tin, `tourFocus` cho tập thẻ của công trình đang tới tự xoè. `about` (tùy chọn, tối đa 60 ký tự) là một câu nói sản phẩm là gì: công trình có một sản phẩm thì câu này hiện cạnh nút "Mở …", có nhiều sản phẩm thì hiện khi rê chuột lên từng nút. Viết câu bằng tiếng Việt như phần còn lại của trang.
+
+`en` (bắt buộc) là link bản tiếng Anh và câu giới thiệu tiếng Anh, dùng khi mở trang bằng `?lang=en`. Bản tiếng Anh chỉ hiện các công trình đã có sản phẩm, nên lần đầu gắn sản phẩm vào một công trình thì dịch thêm tên, mô tả và nhóm của nó trong `src/en.js`; thiếu thì build dừng và báo đúng chỗ. Đổi một câu tiếng Việt ở bất kỳ file nào thì đổi cả khoá của câu đó trong `src/en.js`.
 
 Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/lots.js`. Lệnh build dừng và báo lỗi nếu một công trình còn dùng trường `product` kiểu cũ (một sản phẩm), hoặc `products` không phải danh sách `{ name, url }`, hoặc `about` không phải một câu tối đa 60 ký tự.
 
