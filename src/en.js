@@ -31,10 +31,10 @@ export const DICT = {
   'Phần trước': 'Previous stop', 'Tạm dừng': 'Pause', 'Phần sau': 'Next stop', 'Thoát bản tin': 'Stop the flight', 'Tiếp tục': 'Resume',
   'Bản đồ thu nhỏ. Bấm để bay tới chỗ đó.': 'Small map. Click to fly to a spot.', 'Bản đồ': 'Map',
   'Chạy thời gian': 'Play time', 'Dừng thời gian': 'Pause time', 'Bình minh': 'Sunrise', 'Hoàng hôn': 'Sunset', 'Giờ trong ngày': 'Time of day', 'Về trực tiếp (L)': 'Back to live (L)',
-  'Kéo để di chuyển': 'Drag to move', 'Chuột phải để xoay': 'Right-drag to turn', 'Cuộn để phóng to': 'Scroll to zoom', 'Bấm vào biển tên để dùng thử': 'Click a sign to try a project',
+  'Kéo để di chuyển': 'Drag to move', 'Chuột phải để xoay': 'Right-drag to turn', 'Cuộn để phóng to': 'Scroll to zoom', 'Bấm vào biển tên để dùng thử': 'Pick a sign to try a project',
   'Bỏ qua': 'Skip', 'Một thành phố, đồng lúa và biển đảo': 'A small 3D city. The signs mark my projects; the rest is scenery.',
   // ---- màn chờ
-  "Thanh's City sắp lên sóng": "Thanh's City start screen", 'SẮP LÊN SÓNG': 'ON AIR SOON', "KÊNH THANH'S CITY ·": 'HANOI TIME', 'DẪN CHƯƠNG TRÌNH': 'WHO MADE THIS',
+  "Thanh's City sắp lên sóng": "Thanh's City start screen", 'SẮP LÊN SÓNG': 'STUDENT PORTFOLIO', "KÊNH THANH'S CITY ·": 'HANOI TIME', 'DẪN CHƯƠNG TRÌNH': 'WHO MADE THIS',
   'TRONG SỐ NÀY': 'PROJECTS', 'TRONG SỐ NÀY · {0} SẢN PHẨM': '{0} PROJECTS · PICK ONE', 'LÊN SÓNG ▸': 'EXPLORE THE CITY ▸',
   'Chào mừng trở lại · bạn đã ghé {0}/{1} công trình': 'Welcome back · you have visited {0} of {1} places',
   'Dựng xong sẽ bay tới {0}': 'Flying to {0} when ready', 'Dựng xong sẽ tự lên sóng': 'Starting when ready',
@@ -44,17 +44,13 @@ export const DICT = {
   // ---- không có WebGL
   'Trình duyệt này không chạy được bản đồ 3D': 'This browser cannot run the 3D map', "Thanh's City cần WebGL. Bạn vẫn xem được danh sách công trình bên dưới.": 'The map needs WebGL. You can still open every project from the list below.',
   'Sản phẩm đang mở': 'Projects',
-  // ---- công trình đã có sản phẩm (lots.js); gắn sản phẩm vào công trình khác thì thêm tên, mô tả, nhóm của nó ở đây (build nhắc nếu quên)
+  // ---- công trình đã có sản phẩm (lots.js); gắn sản phẩm vào công trình khác thì thêm tên, nhóm của nó ở đây (build nhắc nếu quên)
   'Kinh tế': 'Business', 'Giáo dục': 'Education', 'Văn hóa và giải trí': 'Culture and leisure',
-  'Quảng trường': 'Main square', 'Quảng trường lát đá ở trung tâm, có đài phun nước và quán cà phê ngoài trời.': 'A paved square in the city center, with a fountain and an outdoor cafe.',
-  'Khu làm việc': 'Office district', 'Các tòa văn phòng hiện đại, mái phủ cây xanh.': 'Modern office blocks with green roofs.',
-  'Trường học': 'School', 'Trường học xây gạch, sân bóng ở phía trước.': 'A brick school with a soccer field in front.',
-  'Cầu tàu vui chơi': 'Amusement pier', 'Cầu tàu vươn ra biển với vòng quay và đu quay ngựa gỗ.': 'A pier over the sea with a Ferris wheel and a carousel.',
-  'Công viên giải trí': 'Theme park', 'Tàu lượn siêu tốc, đu quay dây văng và tháp rơi tự do ở phía tây thành phố.': 'A roller coaster, a swing ride and a drop tower on the west side of the city.',
+  'Quảng trường': 'Main square', 'Khu làm việc': 'Office district', 'Trường học': 'School', 'Cầu tàu vui chơi': 'Amusement pier', 'Công viên giải trí': 'Theme park',
   // ---- thẻ công trình, giới thiệu, thẻ cư dân (ui.js, main.js)
   'Mở {0}': 'Open {0}', '+{0} sản phẩm': '+{0} projects', 'Thu gọn': 'Show less', 'Sản phẩm ở {0}': 'Projects at {0}', 'Liên hệ': 'Contact', 'Sản phẩm đang chạy ({0})': 'Projects ({0})',
   '{0} công trình': '{0} places', '{0} sản phẩm': '{0} projects', 'Đã ghé': 'Visited', 'Chưa ghé': 'Not visited',
-  'THẺ CƯ DÂN': 'VISITOR CARD', 'công trình đã ghé': 'places visited', 'Dấu các công trình': 'Place stamps', 'Xoá lịch sử ghé thăm': 'Clear visit history', 'Bấm lần nữa để xoá hết': 'Click again to clear it all',
+  'THẺ CƯ DÂN': 'VISITOR CARD', 'công trình đã ghé': 'places visited', 'Dấu các công trình': 'Stamps by place', 'Xoá lịch sử ghé thăm': 'Clear visit history', 'Bấm lần nữa để xoá hết': 'Click again to clear it all',
   '{0} lượt ghé · cấp ngày {1}': 'Visits: {0} · first visit {1}', 'Chưa có dấu nào. Bấm vào một công trình để đóng dấu đầu tiên.': 'No stamps yet. Click a sign on the map to get the first one.',
   '{0}: đã ghé {1} lượt, lần đầu {2} ngày {3}, gần nhất {4} ngày {5}': '{0}: visits {1}, first at {2} on {3}, latest at {4} on {5}', '{0}: chưa ghé': '{0}: not visited', '{0} · {1} lượt': '{0} · {1}×',
   'Thẻ chỉ lưu trong trình duyệt này của bạn, không gửi đi đâu.': 'The card is saved only in this browser and is never sent anywhere.',
@@ -76,15 +72,16 @@ export const DICT = {
   'CN': 'Sun', 'T2': 'Mon', 'T3': 'Tue', 'T4': 'Wed', 'T5': 'Thu', 'T6': 'Fri', 'T7': 'Sat',
   'Ban đêm': 'Night', 'Buổi sáng': 'Morning', 'Buổi trưa': 'Midday', 'Buổi chiều': 'Afternoon',
   'Hôm nay': 'Today', 'Mưa {0}%': 'Rain {0}%', 'Mặt trời mọc': 'Sunrise', 'Mặt trời lặn': 'Sunset', 'Mô phỏng': 'Simulated', 'Đang trực tiếp': 'Live now',
+  'Ở {0} đang là ban đêm. Kéo thanh thời gian để xem thành phố ban ngày.': 'It is night in {0} now. Drag the time slider to see the city by day.',
   'Đang xem giờ và thời tiết thật': 'Showing the real time and weather in Vietnam', 'Về giờ và thời tiết thật (L)': 'Back to the real time and weather (L)',
   'Đang lấy thời tiết ở {0}…': 'Getting the weather in {0}…', 'Trực tiếp ở {0}, số liệu lúc {1}': 'Live in {0}, measured at {1}', 'Chưa cập nhật được. Đang hiện số liệu lúc {0}.': 'Could not update. Showing data from {0}.',
   'Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.': 'Could not get the real weather. Check your internet connection.',
-  'Cảm giác như {0}°': 'Feels like {0}°', 'Độ ẩm': 'Humidity', 'Gió': 'Wind', 'Đang lấy thời tiết': 'Getting the weather', 'Chưa có thời tiết thật': 'No live weather yet',
+  'Cảm giác như {0}°': 'Feels like {0}°C', 'Độ ẩm': 'Humidity', 'Gió': 'Wind', 'Đang lấy thời tiết': 'Getting the weather', 'Chưa có thời tiết thật': 'No live weather yet',
   'Không cập nhật được thời tiết, đang hiện số liệu gần nhất.': 'Could not update the weather. Showing the latest data.',
   'Không lấy được thời tiết thật lúc này. Giờ vẫn chạy theo thời gian thực.': 'Could not get the real weather right now. The clock still shows the real time.',
   'Trực tiếp: giờ và thời tiết thật ở {0}': 'Live: real time and weather in {0}', 'Trực tiếp: giờ thật ở Việt Nam': 'Live: real time in Vietnam', 'Đang xem thời tiết ở {0}': 'Showing the weather in {0}',
   // ---- chất lượng hình ảnh
-  ', độ phân giải {0}%': ', resolution {0}%', 'Đang dùng mức {0}{1}. Tự hạ khi máy chạy không mượt.': 'Using {0}{1}. Lowers itself if the page is not smooth.', 'Đang dùng mức {0}.': 'Using {0}.',
+  ', độ phân giải {0}%': ', resolution {0}%', 'Đang dùng mức {0}{1}. Tự hạ khi máy chạy không mượt.': 'Using {0}{1}. It drops by itself if the page runs slowly.', 'Đang dùng mức {0}.': 'Using {0}.',
   'Đã giảm chất lượng hình ảnh để chạy mượt hơn': 'Image quality lowered to run more smoothly', 'Card đồ họa vừa bị ngắt. Hãy tải lại trang.': 'The graphics card was disconnected. Please reload the page.',
 };
 

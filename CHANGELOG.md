@@ -9,6 +9,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 - **Bản tiếng Anh** (`?lang=en`, nút "English" ở góc trái, trên màn chờ và trên màn hình không có WebGL): mọi chữ giao diện, sáu sản phẩm kèm câu giới thiệu và link tiếng Anh, lời giới thiệu nói rõ phần AI làm. Chỉ công trình đã có sản phẩm bấm được, không có bản tin. Tiếng Việt vẫn là mặc định. Chữ tiếng Anh ở `src/en.js`; mỗi sản phẩm trong `src/lots.js` có thêm `en: { url, about }`, thiếu thì build báo lỗi.
 - Màn hình không có WebGL: danh sách sản phẩm đứng đầu trang, phím Tab đi thẳng vào danh sách (trước đây qua 15 nút đang bị che). Chọn sản phẩm bằng bàn phím trên màn chờ hoặc trong Các điểm thì con trỏ tới thẳng nút "Mở …".
 - `tests/test_full.py`: phần E, 11 bài kiểm bản tiếng Anh (chữ tiếng Việt còn sót, link, hai lần bấm, nút đè nhau ở 9 cỡ màn hình), và 1 bài kiểm danh sách khi không có WebGL. Tổng 180 bài.
+- `tests/test_full.py`: 2 bài kiểm bản tiếng Anh (thẻ, danh sách và bảng About nêu đủ tên sản phẩm kèm câu giới thiệu; lời nhắc khi vào lúc ban đêm). Tổng 185 bài.
 - **Kho bản tin cũ:** các số trước nằm trong `news/archive/YYYY-MM-DD.json` thay vì bị số mới ghi đè. Thẻ mở đầu và thẻ kết của bản tin có hàng "Xem số khác"; số cũ phát như số mới, chỉ bỏ phần thời tiết. Mỗi số có đường dẫn riêng (`#ban-tin-2026-12-20`), mở ra là phát luôn. Build kiểm số cũ bằng cùng quy tắc với số mới, thêm tên file, ngày và bản mẫu. Hiện chưa có số cũ nào nên hàng này chưa hiện.
 - `tests/test_full.py`: phần K, 9 bài kiểm kho bản tin cũ. Tổng 167 bài.
 - `tests/test_full.py`: 1 bài kiểm các nút không đè nhau lúc đang phát bản tin trên màn hình rộng 360–700 px. Tổng 168 bài.
@@ -49,6 +50,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Số p
 
 ### Thay đổi
 
+- Bản tiếng Anh nói về sản phẩm thay vì toà nhà: thẻ ghi tên sản phẩm và câu giới thiệu (tên toà nhà là dòng nhỏ phía trên), danh sách Projects mỗi sản phẩm một dòng kèm câu giới thiệu, bảng About cũng vậy. Màn chờ ghi "Student portfolio" thay vì "On air soon". Nhiệt độ ghi °C. Vào thành phố lúc ở Hà Nội đang là đêm thì có lời nhắc kéo thanh thời gian để xem ban ngày. Trên điện thoại nút About có chữ. Viết lại câu giới thiệu tiếng Anh của Quote Sim và Dual Face. Bản tiếng Việt không đổi.
 - Màn chờ trên điện thoại hiện câu đầu của lời giới thiệu (Thanh lên ý tưởng và chỉ đạo, công cụ AI viết phần lớn mã); trước đây ẩn cả đoạn nên người mở bằng điện thoại không thấy câu này.
 - `README.md` viết lại: link và ảnh bản tiếng Anh, ba bước dùng thử, phần nào AI làm và phần nào Thanh làm, điều chưa ai kiểm tra, kết quả kiểm thử, giới hạn. Bỏ các câu nói quá (như "mọi công trình là một sản phẩm"). Thêm ảnh `docs/images/interface-en.jpg`.
 - Lời giới thiệu (`src/about.js`): nói rõ công cụ AI viết phần lớn mã và The Oval bắt đầu từ một nhóm hackathon 5 người (trước đây ghi "Mình tự làm các sản phẩm web").

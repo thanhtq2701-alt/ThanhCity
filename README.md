@@ -19,9 +19,9 @@ A small 3D city in the browser. Signs on five of its buildings lead to my six we
 | [Cờ Chill](https://cochill.vn/?lang=en) | Learn Xiangqi (Chinese chess) |
 | [Science Lab](https://science-phenomenons.onrender.com/?lang=en) | 81 science simulations, 6 of them in English |
 | [Combina](https://combina-m17o.onrender.com/?lang=en) | Math exam problems turned into games |
-| [Dual Face](https://thanhtq2701-alt.github.io/dualface/?lang=en) | Flappy Bird played with your own face |
+| [Dual Face](https://thanhtq2701-alt.github.io/dualface/?lang=en) | Flappy Bird where the bird is your face |
 | [The Oval](https://thanhtq2701-alt.github.io/the-oval/?lang=en) | Run a space station with hard choices |
-| [Quote Sim](https://quote-sim.onrender.com/) | Sales-quote approval simulator with made-up data; the first load can take a minute |
+| [Quote Sim](https://quote-sim.onrender.com/) | Approve or reject price quotes drafted by a simulated agent (made-up data; the first load can take a minute) |
 
 ## Worth a look
 
@@ -45,7 +45,7 @@ Results on 26 December 2026, on Windows 11 with Intel Iris Xe graphics:
 
 - `npm run build` builds `dist/index.html`.
 - `npm run check` prints 5 layout notes, all intentional.
-- `python tests/test_full.py` passes 183 of 183 checks with `GPU=1`.
+- `python tests/test_full.py` passes 185 of 185 checks with `GPU=1`.
 
 GitHub Actions runs the first two on every pull request to `main`. The browser tests run only on my computer.
 
