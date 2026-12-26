@@ -45,7 +45,7 @@ Results on 26 December 2026, on Windows 11 with Intel Iris Xe graphics:
 
 - `npm run build` builds `dist/index.html`.
 - `npm run check` prints 5 layout notes, all intentional.
-- `python tests/test_full.py` passes 192 of 192 checks with `GPU=1`.
+- `python tests/test_full.py` passes 193 of 193 checks with `GPU=1`.
 
 GitHub Actions runs the first two on every pull request to `main`. The browser tests run only on my computer.
 

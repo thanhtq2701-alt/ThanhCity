@@ -698,6 +698,15 @@ with sync_playwright() as p:
             ctx.close()
         check('D44 đồng hồ, thanh thời gian và màn chờ hiện đúng phút đang chạy, không sớm hay muộn một phút; giờ mặt trời mọc, lặn làm tròn đúng',
               r[0][1:4] == ['10', '45', '10:45'] and sorted(r[0][4:]) == ['Mặt trời lặn 17:22', 'Mặt trời mọc 06:31'] and r[1] == 0 and r[2][0] == '10:04', str(r))
+        # màn chờ che kín thành phố nên trong lúc chờ không vẽ thành phố phía sau (đỡ tốn pin); bấm vào thì vẽ tiếp
+        pg, logs, calls, wst = newpage(b, URL + '?q=low', viewport={'width': 1280, 'height': 800}); settle(pg, "document.getElementById('loading').classList.contains('ready')", 30000); pg.wait_for_timeout(500)
+        N = "__city.renderer.info.render.frame"; r = []
+        n0 = pg.evaluate(N); pg.wait_for_timeout(1000); r.append(pg.evaluate(N) - n0)
+        GAP = "Math.abs(__city.weather.state.overcast - __city.weather.target.overcast)"   # số liệu thời tiết tới trong lúc nghỉ: vào thành phố là đúng ngay, không đổi dần trước mắt
+        pg.evaluate("__city.weather.set('clear', true); __city.refreshWeather()"); settle(pg, GAP + ' > 0.05', 10000); r.append(pg.evaluate(GAP) > 0.05)
+        r.append(pg.evaluate("() => { document.getElementById('sb-go').click(); return " + GAP + "; }") < 0.001)
+        pg.wait_for_timeout(1500); n1 = pg.evaluate(N); pg.wait_for_timeout(1000); r.append(pg.evaluate(N) - n1)
+        check('D42 màn chờ đứng yên thì không vẽ thành phố phía sau; bấm LÊN SÓNG thì vẽ lại, đúng thời tiết ngay', n0 > 0 and r[:3] == [0, True, True] and r[3] > 2 and not errs_of(logs), f'{n0} {r}'); pg.context.close()
     if part in ('all', 'M'):
         # ---------- M: điện thoại 390x844 ----------
         pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)

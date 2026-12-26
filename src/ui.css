@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   border: 1px solid var(--stroke); box-shadow: var(--shadow);
 }
 .ui { transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.2, .8, .2, 1); }
-body.booting .ui, body.intro .ui { opacity: 0; pointer-events: none; }
+body.booting .ui, body.intro .ui { opacity: 0; pointer-events: none; } body.booting .ui { visibility: hidden; }   /* màn chờ che kín: ẩn hẳn để trình duyệt không phải làm mờ nền kính liên tục phía sau */
 body.booting .brand, body.intro .brand, body.booting .actions, body.intro .actions { transform: translateY(-14px); }
 body.booting .clock, body.intro .clock, body.booting .tools, body.intro .tools { transform: translateY(-14px); }
 body.booting .timeline, body.intro .timeline, body.booting .minimap, body.intro .minimap { transform: translateY(16px); }
@@ -305,7 +305,7 @@ body.has-lower .hint { display: none; }
 /* margin: auto thay cho căn giữa bằng lưới: thẻ cao hơn màn hình (điện thoại) thì đầu thẻ vẫn cuộn tới được */
 .sb-card { width: min(780px, 100%); margin: auto; border-radius: 18px; overflow: hidden; overflow: clip; background: rgba(16, 32, 58, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 .sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; padding: 13px 20px; background: linear-gradient(90deg, #D93A31, #B42A24); font: 700 15px/1.1 var(--display); letter-spacing: 0.14em; }
-.sb-onair i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #fff; animation: sbBlink 1.2s infinite; }
+.sb-onair i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #fff; animation: sbBlink 1.2s 10; }   /* nháy 10 lần, nút LÊN SÓNG toả 6 lần rồi đứng yên: để lâu không tốn pin */
 @keyframes sbBlink { 50% { opacity: 0.25; } }
 .sb-body { display: grid; grid-template-columns: 1.15fr 1fr; }
 .sb-col { padding: 20px 22px; min-width: 0; } .sb-col + .sb-col { border-left: 1px solid rgba(255, 255, 255, 0.08); }
@@ -328,7 +328,7 @@ html[lang="en"] .sb-onair i { display: none; }   /* tiếng Anh ghi "Student por
 .sb-go { flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #D93A31; color: #fff; font: 700 16px/1 var(--display); letter-spacing: 0.12em; cursor: pointer; }
 .loading:not(.ready) .sb-go { opacity: 0.55; }   /* đang dựng: mờ hơn nhưng vẫn bấm được, dựng xong tự lên sóng */
 .loading:not(.ready) .sb-go[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 198, 90, 0.75); }
-.loading.ready .sb-go { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0.6); animation: sbPulse 1.8s infinite; }
+.loading.ready .sb-go { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0.6); animation: sbPulse 1.8s 6; }
 @keyframes sbPulse { 70% { box-shadow: 0 0 0 12px rgba(217, 58, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(217, 58, 49, 0); } }
 @media (max-width: 700px) {
   .sb-body { grid-template-columns: 1fr; } .sb-col + .sb-col { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }

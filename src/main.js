@@ -79,7 +79,7 @@ async function start() {
   // màn chờ "Sắp lên sóng" hiện ngay trong lúc dựng thành phố; giờ theo giờ Việt Nam như đồng hồ của trang
   const sbTime = () => hhmm(nowAt(TZ).hour).join(':');
   let visits = loadVisits(), visitsSaved = true; ui.setVisits(visits);   // trước màn chờ, để màn chờ chào lại người đã ghé
-  let standbyOn = false; ui.standby(sbTime()); const sbClock = setInterval(() => ui.standbyTime(sbTime()), 15000);
+  let standbyOn = false, resting = false; ui.standby(sbTime()); const sbClock = setInterval(() => ui.standbyTime(sbTime()), 15000);
   const canvas = document.getElementById('scene');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { noGL(); return; }
@@ -407,7 +407,8 @@ async function start() {
   }
   // bấm "LÊN SÓNG": chạy đoạn mở đầu; bấm một sản phẩm: vào thẳng toàn cảnh rồi bay tới công trình đó
   ui.on('onAir', (id) => { if (!standbyOn) return; standbyOn = false; clearInterval(sbClock); ui.doneLoading();
-    if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow(); });
+    if (id && byId.has(id)) { rig.apply(homeShot()); ui.intro(false); select(id); } else startShow();
+    if (resting) { resting = false; applyLive(true); frame(); } });   // applyLive(true): số liệu tới trong lúc nghỉ thì vào là đúng thời tiết ngay, không đổi dần trước mắt
   // mở thẳng một công trình (#id), một số bản tin (#ban-tin-…) hoặc ?nointro: bỏ qua màn chờ, trừ khi người xem đã bấm một nút trên màn chờ lúc đang dựng (làm theo lần bấm đó)
   const link = hashId();
   if ((params.has('nointro') || byId.has(link) || issueOf(link)) && !ui.picked()) { clearInterval(sbClock); ui.loading(1, 'Sẵn sàng'); ui.doneLoading(); startShow(); }
@@ -445,7 +446,8 @@ async function start() {
     if (fps.since > 6 && f > 50 && i > 0) { if (++fps.high >= 3) setScale(SCALES[i - 1]); } else fps.high = 0;
   }
   function frame() {
-    requestAnimationFrame(frame);
+    // màn chờ che kín thành phố: vẽ khung đầu (biên dịch shader) rồi nghỉ hẳn tới khi người xem bấm vào (onAir chạy tiếp), đỡ tốn pin
+    if (standbyOn) resting = true; else requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05) * timeScale; t += dt;
     if (moveQueued) { setHover(pickAt(moveQueued[0], moveQueued[1])); moveQueued = null; }
     if (state.playing) state.hour = (state.hour + dt * HOURS_PER_SEC) % 24;
