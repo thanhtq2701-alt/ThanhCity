@@ -762,7 +762,14 @@ with sync_playwright() as p:
         check('E2 mỗi sản phẩm tới được trong hai lần bấm, đúng link bản tiếng Anh', not bad and rows == 0, str(bad))
         r = pg.evaluate("""() => { const c = __city, seen = {}; seen.places = c.pickables.length; seen.markers = document.querySelectorAll('#markers .mk').length; seen.dots = c.ui.mm.lots.length; seen.list = document.querySelectorAll('#places .pitem').length;
           seen.head = document.querySelector('.brand p').textContent.trim(); seen.tour = getComputedStyle(document.getElementById('btn-tour')).display; return seen; }""")
-        check('E3 chỉ 5 công trình có sản phẩm bấm được; đầu trang ghi 6 projects; không có nút bản tin', r == {'places': 5, 'markers': 5, 'dots': 5, 'list': 5, 'head': '6 projects', 'tour': 'none'}, str(r))
+        check('E3 chỉ 5 công trình có sản phẩm bấm được, danh sách mỗi sản phẩm một dòng; đầu trang ghi 6 projects; không có nút bản tin', r == {'places': 5, 'markers': 5, 'dots': 5, 'list': 6, 'head': '6 projects', 'tour': 'none'}, str(r))
+        # người đọc tiếng Anh cần biết sản phẩm là gì, không phải toà nhà: thẻ, danh sách và bảng Giới thiệu nêu tên sản phẩm kèm câu giới thiệu
+        r = pg.evaluate("""() => { const t = (e) => e.textContent.trim(), prods = __city.pickables.flatMap((p) => p.lot.products.map((q) => [p, q])), bad = [];
+          for (const [p, q] of prods) { __city.select(p.lot.id, { fly: false }); const name = t(document.getElementById('lt-name')), desc = t(document.getElementById('lt-desc')), top = t(document.getElementById('lt-cat'));
+            if (!name.includes(q.name) || !desc.includes(q.about) || top !== p.lot.name || t(document.getElementById('lt-idx'))) bad.push(['thẻ', q.name, top, name, desc]);
+            for (const id of ['places', 'about']) if (![...document.querySelectorAll('#' + id + ' .pitem')].some((e) => t(e).includes(q.name) && t(e).includes(q.about))) bad.push([id, q.name]); }
+          return bad; }""")
+        check('E11 thẻ, danh sách và bảng Giới thiệu nêu tên sản phẩm kèm câu giới thiệu', not r, str(r)[:500])
         pg.keyboard.press('b'); r = [pg.evaluate("__city.tour.on")]; pg.evaluate("location.hash = '#ban-tin-' + __city.NEWS.date"); pg.wait_for_timeout(200); r.append(pg.evaluate("__city.tour.on"))
         check('E4 phím B và link bản tin không mở bản tin trong bản tiếng Anh', r == [False, False], str(r))
         # đi qua mọi trạng thái có chữ: từng bảng, thẻ cư dân bấm xoá, chuyến bay, mô phỏng, giờ và thời tiết các kiểu, mọi mã thời tiết, lỗi mạng
@@ -781,6 +788,12 @@ with sync_playwright() as p:
         check('E5 không còn chữ tiếng Việt ở mọi bảng, thẻ, thông báo, kiểu thời tiết, lỗi mạng', not left, '; '.join(sorted(set(left)))[:400])
         q = pg.evaluate("[...document.querySelectorAll('#q-seg button')].map((b) => b.textContent)")
         check('E5b không có lỗi trang; các mức hình ảnh là tiếng Anh', q == ['Auto', 'High', 'Medium', 'Low'] and not errs_of(logs), f'{q} {errs_of(logs)}'[:300]); pg.context.close()
+        # giờ làm việc ở Mỹ là đêm ở Hà Nội: vào thành phố lúc trời tối thì có lời nhắc kéo thanh thời gian; ban ngày, ?sim và bản tiếng Việt thì không. Chỉ giữ cố định ngày giờ của trang, bộ đếm vẫn chạy
+        r = {}
+        for k, at, q in [('đêm', '2026-12-26T18:00:00Z', '&lang=en'), ('ngày', '2026-12-26T05:00:00Z', '&lang=en'), ('đêm sim', '2026-12-26T18:00:00Z', '&lang=en&sim'), ('đêm vi', '2026-12-26T18:00:00Z', '')]:
+            ctx = b.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); pg.clock.set_fixed_time(at); pg.route('https://api.open-meteo.com/**', lambda t: t.fulfill(status=200, body=FIX, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}))
+            pg.goto(URL + '?q=low&reduce&nointro' + q); pg.wait_for_function('window.__city !== undefined', timeout=120000); r[k] = pg.text_content('#toast'); ctx.close()
+        check('E12 vào thành phố lúc Hà Nội là đêm: bản tiếng Anh nhắc kéo thanh thời gian để xem ban ngày', 'night in Hanoi' in r['đêm'] and not any('night' in r[k] or 'ban đêm' in r[k] for k in ['ngày', 'đêm sim', 'đêm vi']), str(r))
         # bàn phím từ màn chờ: Tab tới dòng đầu, Enter, con trỏ tới thẳng nút Open
         pg, logs, calls, wst = newpage(b, URL + '?q=low&reduce&lang=en', viewport={'width': 1280, 'height': 800})
         pg.focus('#sb-list .sb-seg'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)

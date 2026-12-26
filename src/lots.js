@@ -5,7 +5,7 @@
 //  products: [{ name: 'Cờ Chill', url: 'https://cochill.vn/', about: '...' }, ...] -> mỗi sản phẩm một nút "Mở …" (một công trình chứa được nhiều sản phẩm)
 //    about (tùy chọn, tối đa 60 ký tự): một câu nói sản phẩm là gì, hiện cạnh nút mở; công trình có sản phẩm mang biển ghi tên sản phẩm trên bản đồ
 //    en: { url, about } (bắt buộc): link bản tiếng Anh và câu giới thiệu tiếng Anh (tối đa 60 ký tự), dùng khi mở trang bằng ?lang=en;
-//      tên, mô tả, nhóm của công trình có sản phẩm dịch trong en.js
+//      tên, nhóm của công trình có sản phẩm dịch trong en.js (bản tiếng Anh không hiện mô tả công trình)
 //  at: [x, z] vị trí (x hướng đông, z hướng nam); coast: k = cách bờ biển k đơn vị (số dương là ra biển)
 //  fp: [rộng theo x, sâu theo z]; sign: chữ trên biển tên gắn ở tòa nhà
 //  icon: tên biểu tượng (bộ Lucide); shot: góc quay riêng khi bay tới { az, polar, dist } (tùy chọn)
@@ -35,7 +35,7 @@ export const LOTS = [
   { id: 'tttm',          name: 'Trung tâm thương mại', cat: 'kinhte',     at: [30, -6],    fp: [18, 12], build: 'mall', icon: 'shopping-bag',       desc: 'Trung tâm mua sắm lớn với sảnh kính, nhiều tầng cửa hàng.', sign: 'TRUNG TÂM THƯƠNG MẠI' },
   { id: 'cho',           name: 'Chợ trung tâm',        cat: 'kinhte',     at: [2, 20],     fp: [12, 7],  build: 'market', icon: 'shopping-basket',     desc: 'Nhà chợ mái vòm kính, sạp hàng bày ra phía trước.', sign: 'CHỢ' },
   { id: 'khu-lam-viec',  name: 'Khu làm việc',         cat: 'kinhte',     at: [26, -22],   fp: [12, 10], build: 'offices', icon: 'briefcase',    desc: 'Các tòa văn phòng hiện đại, mái phủ cây xanh.', products: [{ name: 'Quote Sim', url: 'https://quote-sim.onrender.com/', about: 'Mô phỏng báo giá',
-    en: { url: 'https://quote-sim.onrender.com/', about: 'Sales-quote approvals (slow first load)' } }] },
+    en: { url: 'https://quote-sim.onrender.com/', about: 'Approve a bot\'s price quotes (slow first load)' } }] },
   { id: 'benh-vien',     name: 'Bệnh viện',            cat: 'yte',        at: [58, -6],    fp: [16, 14], build: 'hospital', icon: 'hospital',   desc: 'Bệnh viện lớn của thành phố, có bãi đáp trực thăng trên mái.', sign: 'BỆNH VIỆN' },
   { id: 'truong-hoc',    name: 'Trường học',           cat: 'giaoduc',    at: [54, -28],   fp: [12, 12], build: 'school', icon: 'school',     desc: 'Trường học xây gạch, sân bóng ở phía trước.', sign: 'TRƯỜNG HỌC', products: [{ name: 'Science Lab', url: 'https://science-phenomenons.onrender.com/', about: 'Mô phỏng Hóa, Lí, Sinh lớp 12',
     en: { url: 'https://science-phenomenons.onrender.com/?lang=en', about: '81 science simulations (6 in English)' } },
@@ -46,7 +46,7 @@ export const LOTS = [
   { id: 'bao-tang',      name: 'Bảo tàng',             cat: 'vanhoa',     at: [-30, -36],  fp: [11, 9],  build: 'museum', icon: 'palette',     desc: 'Bảo tàng hiện đại, có khối kính và tượng ngoài sân.', sign: 'BẢO TÀNG' },
   { id: 'lau-dai',       name: 'Lâu đài trên đồi',     cat: 'vanhoa',     at: [-50, -38],  fp: [12, 12], build: 'castle', icon: 'castle',     desc: 'Lâu đài cổ trên đỉnh đồi, nhìn xuống toàn thành phố.' , shot: { az: 0.62, polar: 0.98, dist: 50 } },
   { id: 'khu-vui-choi',  name: 'Cầu tàu vui chơi',     cat: 'vanhoa',     at: [-30], coast: 6, fp: [12, 18], build: 'pier', icon: 'ferris-wheel', desc: 'Cầu tàu vươn ra biển với vòng quay và đu quay ngựa gỗ.' , shot: { az: 0.18, polar: 1.06, dist: 54 }, products: [{ name: 'Dual Face', url: 'https://dualface.onrender.com/', about: 'Flappy Bird bằng khuôn mặt bạn',
-    en: { url: 'https://thanhtq2701-alt.github.io/dualface/?lang=en', about: 'Flappy Bird played with your own face' } }] },
+    en: { url: 'https://thanhtq2701-alt.github.io/dualface/?lang=en', about: 'Flappy Bird where the bird is your face' } }] },
   { id: 'san-the-thao',  name: 'Sân thể thao',         cat: 'vanhoa',     at: [36, 19],    fp: [14, 9],  build: 'sports', icon: 'trophy',     desc: 'Sân bóng có khán đài một bên và đèn chiếu sáng.' },
   { id: 'cong-vien',     name: 'Công viên và hồ',      cat: 'thiennhien', at: [-58, 16],   fp: [16, 12], build: 'park', icon: 'trees',       desc: 'Hồ nước, đường dạo, chòi nghỉ và nhiều cây xanh.' },
   { id: 'bai-bien',      name: 'Bãi biển',             cat: 'thiennhien', at: [-58], coast: 0.5, fp: [14, 6], build: 'beach', icon: 'umbrella', desc: 'Bãi cát với ô dù, nhà thay đồ sơn màu và chòi cứu hộ.' },
@@ -81,10 +81,10 @@ export const LOTS = [
     desc: 'Đảo có bãi cát trắng, hàng dừa, nhà gỗ trên mặt nước và cầu tàu.', shot: { az: 0.35, polar: 1.04, dist: 58 } },
 ];
 
-// bản tiếng Anh: đổi tên, mô tả, nhóm, link và câu giới thiệu sang tiếng Anh ngay tại đây, để mọi chỗ khác dùng như thường
+// bản tiếng Anh: đổi tên, nhóm, link và câu giới thiệu sang tiếng Anh ngay tại đây, để mọi chỗ khác dùng như thường
 if (EN) {
   for (const c of Object.values(CATS)) c.name = tr(c.name);
-  for (const l of LOTS) { l.name = tr(l.name); l.desc = tr(l.desc); for (const q of productsOf(l)) Object.assign(q, q.en); }
+  for (const l of LOTS) { l.name = tr(l.name); for (const q of productsOf(l)) Object.assign(q, q.en); }
 }
 // các công trình bấm vào được: bản tiếng Việt là tất cả, bản tiếng Anh chỉ những công trình đã có sản phẩm (còn lại là cảnh nền)
 export const PLACES = EN ? LOTS.filter((l) => productsOf(l).length) : LOTS;

@@ -376,7 +376,9 @@ async function start() {
   function hideHint() { clearTimeout(hintTimer); ui.hint(false); }
   function afterIntro() {
     const id = hashId();
-    if (byId.has(id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000); }
+    if (byId.has(id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); else { ui.hint(true); hintTimer = setTimeout(() => ui.hint(false), 10000);
+      // giờ làm việc ở Mỹ là đêm ở Hà Nội: nói rõ vì sao cảnh tối và cách xem ban ngày
+      if (EN && state.mode === 'live' && sky.out.nightFactor > 0.5) ui.toast(tr('Ở {0} đang là ban đêm. Kéo thanh thời gian để xem thành phố ban ngày.', state.loc.name), 7000); }
   }
   function endIntro() { if (!introActive) return; introActive = false; clearTimeout(introTimer); ui.intro(false); afterIntro(); }
   function skipIntro() { if (!introActive) return; rig.stopFlight(); rig.apply(homeShot()); endIntro(); }

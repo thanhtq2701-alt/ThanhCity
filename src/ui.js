@@ -11,12 +11,13 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // chỉ cho phép liên kết http(s), tránh lỡ tay gắn javascript: hay data: vào lots.js
 const PANELS = ['places', 'settings', 'wxpanel', 'about', 'resident'];
+const DEG = EN ? '°C' : '°';   // người Mỹ quen độ F, nên bản tiếng Anh ghi rõ độ C
 // ô dự báo một ngày (chữ đặt bằng textContent, không ghép HTML từ dữ liệu)
 function dayCell(d, i) {
   const c = document.createElement('div'), w = describe(d.code); c.className = 'wx-day'; c.title = w.label;
   const top = document.createElement('div'); top.textContent = i === 0 ? tr('Hôm nay') : EN ? `${WEEKDAY[d.wd]} ${d.d}` : `${WEEKDAY[d.wd]} ${d.d}/${d.m}`; c.appendChild(top);
   const ic = document.createElement('span'); ic.innerHTML = icon(w.icon); c.appendChild(ic.firstChild);
-  const t = document.createElement('b'); t.textContent = `${Math.round(d.max)}° / ${Math.round(d.min)}°`; c.appendChild(t);
+  const t = document.createElement('b'); t.textContent = `${Math.round(d.max)}° / ${Math.round(d.min)}${DEG}`; c.appendChild(t);
   if (d.pop !== null && d.pop !== undefined) { const r = document.createElement('div'); r.textContent = tr('Mưa {0}%', Math.round(d.pop)); c.appendChild(r); }
   return c;
 }
@@ -39,12 +40,12 @@ const tiltOf = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCo
 // Địa chỉ email lưu hai mảnh, chỉ ghép lúc chạy, để trong file HTML không có nguyên địa chỉ cho máy quét thư rác nhặt.
 // products = false: bỏ danh sách sản phẩm (màn hình không có WebGL bản tiếng Anh đã có danh sách đó ngay phía trên)
 export function aboutHtml(products = true) {
-  const row = (href, ic, name, sub, c) => `<a class="pitem" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}${c ? ` style="--c:${c}"` : ''}>` +
-    `<span class="pico">${icon(ic)}</span><span class="pname">${esc(name)}</span>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}</a>`;
+  const row = (href, ic, name, sub, c, under) => `<a class="pitem" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}${c ? ` style="--c:${c}"` : ''}>` +
+    `<span class="pico">${icon(ic)}</span><span class="pname">${esc(name)}${under ? `<small>${esc(under)}</small>` : ''}</span>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}</a>`;
   const prods = PLACES.flatMap((l) => productsOf(l).map((q) => [l, q]));
   return `<h2>${esc(ABOUT.name)}</h2><p class="ab-sub">${esc(ABOUT.sub)}</p><p class="ab-intro">${esc(ABOUT.intro)}</p>` +
     `<h3>${tr('Liên hệ')}</h3>` + ABOUT.links.map((k) => { const mail = k.email && k.email.join('@'); return mail ? row('mailto:' + mail, k.icon, k.name, mail) : row(safeUrl(k.url), k.icon, k.name); }).join('') +
-    (products ? `<h3>${tr('Sản phẩm đang chạy ({0})', prods.length)}</h3>` + prods.map(([l, q]) => row(safeUrl(q.url), l.icon, q.name, l.name, CATS[l.cat].color)).join('') : '') +
+    (products ? `<h3>${tr('Sản phẩm đang chạy ({0})', prods.length)}</h3>` + prods.map(([l, q]) => row(safeUrl(q.url), l.icon, q.name, EN ? '' : l.name, CATS[l.cat].color, EN && q.about)).join('') : '') +
     `<p class="credit">${esc(ABOUT.note)}</p>`;
 }
 
@@ -153,17 +154,18 @@ export class UI {
   }
 
   // ---------- danh sách công trình ----------
+  // bản tiếng Việt: mỗi công trình một dòng; bản tiếng Anh: mỗi sản phẩm một dòng kèm câu giới thiệu, vì người đọc cần biết sản phẩm là gì chứ không phải toà nhà
   buildPlaces(pickables, container = $('#places-body')) {
     container.innerHTML = '';
     for (const [k, c] of Object.entries(CATS)) {
       const items = pickables.filter((p) => p.lot.cat === k); if (!items.length) continue;
       const g = document.createElement('div'); g.className = 'pgroup'; g.style.setProperty('--c', c.color);
       g.innerHTML = `<h4><i></i>${esc(c.name)}</h4>`;
-      for (const p of items) {
+      for (const [p, q] of EN ? items.flatMap((p) => productsOf(p.lot).map((q) => [p, q])) : items.map((p) => [p])) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pitem'; b.dataset.id = p.lot.id; b.style.setProperty('--c', c.color);
         const ps = productsOf(p.lot), badge = ps.length > 1 ? `${ps.length} sản phẩm` : ps.length ? ps[0].name : 'Chưa xây';
-        const [main, side] = EN ? [ps.map((q) => q.name).join(', '), p.lot.name] : [p.lot.name, badge];   // bản tiếng Anh: tên sản phẩm đứng trước
-        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}<span class="pvis">${icon('check')}<span class="vh">${tr('Đã ghé')}</span></span></span><span class="pname">${esc(main)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(side)}</span>`;
+        b.innerHTML = `<span class="pico">${icon(p.lot.icon)}<span class="pvis">${icon('check')}<span class="vh">${tr('Đã ghé')}</span></span></span>` +
+          (q ? `<span class="pname">${esc(q.name)}<small>${esc(q.about)}</small></span>` : `<span class="pname">${esc(p.lot.name)}</span><span class="pstate${ps.length ? ' on' : ''}">${esc(badge)}</span>`);
         b.classList.toggle('visited', !!this.visits[p.lot.id]);
         b.addEventListener('click', (e) => { this._kb = e.detail === 0; this._call('pick', p.lot.id); this.togglePanel('places', false); });
         g.appendChild(b);
@@ -370,19 +372,21 @@ export class UI {
 
   // ---------- dải tên công trình ----------
   showPlace(p, { index, total, tour = false, tourLabel = '' }) {
-    const L = $('#lower'), c = p ? CATS[p.lot.cat] : null, color = c ? c.color : '#3DD6C6';
+    const L = $('#lower'), c = p ? CATS[p.lot.cat] : null, color = c ? c.color : '#3DD6C6', prods = p ? productsOf(p.lot) : [];
+    // bản tiếng Việt: thẻ nói về công trình; bản tiếng Anh: thẻ nói về sản phẩm (tên, câu giới thiệu), tên công trình lên dòng nhỏ phía trên, số thứ tự chỉ hiện khi đang bay qua tất cả
+    const [top, name, desc] = !p ? [] : !EN ? [c.name, p.lot.name, p.lot.desc] : [p.lot.name, prods.map((q) => q.name).join(', '), prods.length > 1 ? prods.map((q) => `${q.name}: ${q.about}.`).join(' ') : prods[0].about];
     L.style.setProperty('--c', color); L.style.setProperty('--ct', tint(color));
-    $('#lt-cat').innerHTML = p ? `${icon(p.lot.icon)}<span>${esc(c.name)}</span>` : `${icon('radio')}<span>${esc(tourLabel || 'Bản tin')}</span>`;
-    $('#lt-idx').textContent = total ? `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}` : '';
-    $('#lt-name').textContent = p ? p.lot.name : (tour.title || '');
-    $('#lt-desc').textContent = p ? p.lot.desc : (tour.desc || '');
+    $('#lt-cat').innerHTML = p ? `${icon(p.lot.icon)}<span>${esc(top)}</span>` : `${icon('radio')}<span>${esc(tourLabel || 'Bản tin')}</span>`;
+    $('#lt-idx').textContent = total && (tour || !EN) ? `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}` : '';
+    $('#lt-name').textContent = p ? name : (tour.title || '');
+    $('#lt-desc').textContent = p ? desc : (tour.desc || '');
     // sản phẩm: tối đa 3 nút "Mở …", còn nhiều hơn thì nút "+N sản phẩm" mở rộng ngay trong thẻ (để thẻ không quá cao trên điện thoại)
-    const slot = $('#lt-slot'), prods = p ? productsOf(p.lot) : [], SHOW = 3;
+    const slot = $('#lt-slot'), SHOW = 3;
     slot.hidden = !p; slot.className = prods.length ? 'slot has' : 'slot';
     if (prods.length) {
-      // câu giới thiệu (about): một sản phẩm thì hiện cạnh nút, nhiều sản phẩm thì hiện khi rê chuột lên từng nút
+      // câu giới thiệu (about): một sản phẩm thì hiện cạnh nút (bản tiếng Anh đã có ở phần mô tả), nhiều sản phẩm thì hiện khi rê chuột lên từng nút
       slot.innerHTML = prods.map((q, i) => `<a href="${esc(safeUrl(q.url))}" target="_blank" rel="noopener"${q.about && prods.length > 1 ? ` title="${esc(q.about)}"` : ''}${i >= SHOW ? ' data-more hidden' : ''}>${icon('square-play')}${esc(tr('Mở {0}', q.name))}</a>`).join('') +
-        (prods.length === 1 && prods[0].about ? `<span class="what">${esc(prods[0].about)}</span>` : '') +
+        (!EN && prods.length === 1 && prods[0].about ? `<span class="what">${esc(prods[0].about)}</span>` : '') +
         (prods.length > SHOW ? `<button type="button" class="slot-more" aria-expanded="false" aria-controls="lt-slot">${tr('+{0} sản phẩm', prods.length - SHOW)}</button>` : '');
       const more = slot.querySelector('.slot-more');
       if (more) more.addEventListener('click', () => { const open = more.getAttribute('aria-expanded') !== 'true';
@@ -432,7 +436,7 @@ export class UI {
   // ---------- đồng hồ, thời tiết ----------
   // d: { hour, label, icon, temp (số hoặc null), phase, wind, night, loc }
   setClock(d) {
-    const [hh, mm] = hhmm(d.hour), c = this._clock, wx = d.label + '|' + d.icon, tp = typeof d.temp === 'number' ? `${Math.round(d.temp)}°` : '';
+    const [hh, mm] = hhmm(d.hour), c = this._clock, wx = d.label + '|' + d.icon, tp = typeof d.temp === 'number' ? Math.round(d.temp) + DEG : '';
     if (c.hh !== hh || c.mm !== mm) { $('#clock-hh').textContent = hh; $('#clock-mm').textContent = mm; $('#tl-clock-time').textContent = `${hh}:${mm}`; c.hh = hh; c.mm = mm; }
     if (c.wx !== wx) { $('#wx-label').textContent = d.label; $('#wx-icon').innerHTML = icon(d.icon); $('#tl-clock-icon').innerHTML = icon(d.icon); c.wx = wx; }
     if (c.temp !== tp) { const e = $('#wx-temp'); e.textContent = tp; e.hidden = !tp; c.temp = tp; }
@@ -468,7 +472,7 @@ export class UI {
     const now = $('#wx-now'), days = $('#wx-days'); now.textContent = ''; days.textContent = '';
     if (!wx) return;
     const d = describe(wx.code), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-    now.appendChild(el('div', 'big', `${Math.round(wx.temp)}°`));
+    now.appendChild(el('div', 'big', Math.round(wx.temp) + DEG));
     const cond = el('div', 'cond'); cond.innerHTML = icon(d.icon); cond.appendChild(el('span', '', d.label)); now.appendChild(cond);
     now.appendChild(el('div', 'feel', wx.feels !== null ? tr('Cảm giác như {0}°', Math.round(wx.feels)) : ''));
     const facts = el('div', 'wx-facts');
