@@ -12,11 +12,13 @@ Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt,
 
 **Trạng thái (21/12/2026):** bản 1.3. Có 29 công trình bấm được, **đã gắn 6 sản phẩm**: Cờ Chill, Science Lab, Combina, Quote Sim, Dual Face, The Oval. Giờ và thời tiết chạy theo thời gian thực. Bản tin tuần đọc từ file `news/today.json`; bản tin thật đầu tiên đăng ngày 20/12/2026.
 
+**Ai làm gì:** Thanh lên ý tưởng, chỉ đạo, đặt lộ trình, viết bản tin tuần và quyết định thay đổi nào được đưa vào. Công cụ AI, trong đó có Claude Code, viết phần lớn mã, bài kiểm thử và tài liệu. The Oval bắt đầu từ một nhóm hackathon 5 người. Chưa có ai ngoài dự án đọc lại mã.
+
 ## Ý tưởng
 
 Thành phố kiểu châu Âu nằm trong một thung lũng nhìn ra biển. Phía bắc là đồng lúa và làng quê Việt Nam nằm dưới chân núi, không sát phố. Hai bên là núi chạy ra tới biển. Ngoài khơi có quần đảo đá vôi, làng chài và đảo nghỉ dưỡng. Mỗi công trình sau này sẽ dẫn tới một sản phẩm cụ thể, ví dụ Cờ Chill đặt trong một quán cà phê dạy cờ.
 
-Vùng xem được chỉ bao quanh các công trình: mép nào của bản đồ cũng có một công trình cách mép đúng 5 đơn vị. Bên ngoài vùng đó chỉ còn núi và biển làm nền, camera không đi ra đó được.
+Bản đồ nhỏ bao quanh các công trình: mép nào cũng có một công trình cách mép đúng 5 đơn vị. Camera đi được trong vùng đó và xa thêm về phía bắc, tới hồ, đồi ngắm cảnh và trang trại dưới chân núi. Bên ngoài chỉ còn núi và biển làm nền, camera không đi ra đó được.
 
 <p align="center">
   <img src="docs/images/interface.jpg" alt="Giao diện kiểu bản tin thời tiết">
