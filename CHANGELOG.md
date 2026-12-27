@@ -6,6 +6,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số p
 
 ### Thêm
 
+- Tiêu đề và mô tả tiếng Anh ở `?lang=en`, và trang chia sẻ `/en/` (`dist/en/index.html`): gửi link này lên Facebook, LinkedIn thì hiện bản xem trước tiếng Anh, bấm vào thì tới bản tiếng Anh. Trước đây link tiếng Anh hiện bản xem trước tiếng Việt. Chữ ở `META` trong `src/en.js`; mô tả quá 160 ký tự hoặc thiếu tên sản phẩm thì build báo lỗi. `tests/test_full.py`: 1 bài kiểm (E13). Tổng 196 bài.
 - **Bản tiếng Anh** (`?lang=en`, nút "English" ở góc trái, trên màn chờ và trên màn hình không có WebGL): mọi chữ giao diện, sáu sản phẩm kèm câu giới thiệu và link tiếng Anh, lời giới thiệu nói rõ phần AI làm. Chỉ công trình đã có sản phẩm bấm được, không có bản tin. Tiếng Việt vẫn là mặc định. Chữ tiếng Anh ở `src/en.js`; mỗi sản phẩm trong `src/lots.js` có thêm `en: { url, about }`, thiếu thì build báo lỗi.
 - Màn hình không có WebGL: danh sách sản phẩm đứng đầu trang, phím Tab đi thẳng vào danh sách (trước đây qua 15 nút đang bị che). Chọn sản phẩm bằng bàn phím trên màn chờ hoặc trong Các điểm thì con trỏ tới thẳng nút "Mở …".
 - `tests/test_full.py`: phần E, 11 bài kiểm bản tiếng Anh (chữ tiếng Việt còn sót, link, hai lần bấm, nút đè nhau ở 9 cỡ màn hình), và 1 bài kiểm danh sách khi không có WebGL. Tổng 180 bài.

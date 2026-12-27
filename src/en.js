@@ -9,6 +9,12 @@
 // thẻ <script> đầu src/index.template.html đọc ?lang và đặt <html lang>; ở đây chỉ đọc lại (chạy bằng Node lúc build thì không có trang: tiếng Việt)
 export const EN = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 
+// tiêu đề và mô tả tiếng Anh: hiện ở ?lang=en, và ghi sẵn vào trang chia sẻ dist/en/index.html lúc build (tối đa 160 ký tự, nhắc đủ tên sản phẩm; build kiểm)
+export const META = {
+  title: "Thanh's City: web projects by Thanh Tran",
+  desc: 'A small 3D city in the browser with six web projects by Thanh Tran, a student in Hanoi: Cờ Chill, Science Lab, Combina, Dual Face, The Oval, Quote Sim.',
+};
+
 export const DICT = {
   // ---- khung trang (index.template.html)
   "Bản đồ 3D của Thanh's City. Dùng nút Các điểm để duyệt bằng bàn phím.": "3D map of Thanh's City. Use the Projects button to browse with a keyboard.",
@@ -90,6 +96,7 @@ export const tr = (s, ...a) => { const x = (EN && DICT[s]) || s; return a.length
 
 // dịch chữ viết sẵn trong HTML: chữ hiện trên trang, nhãn cho trình đọc màn hình, chú thích khi rê chuột
 export function translatePage() {
+  document.title = META.title; document.querySelector('meta[name="description"]').content = META.desc;
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, s = n.nodeValue.trim(); if (DICT[s]) n.nodeValue = n.nodeValue.replace(s, () => DICT[s]); }
   for (const a of ['aria-label', 'title']) for (const e of document.querySelectorAll(`body [${a}]`)) e.setAttribute(a, tr(e.getAttribute(a)));

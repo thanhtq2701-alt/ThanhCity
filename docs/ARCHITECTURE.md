@@ -41,6 +41,7 @@ tools/
   check_layout.mjs     kiểm tra công trình có đè lên đường, sông, biển không
 dist/index.html        kết quả build (không đưa vào git, Render tự build)
 dist/preview.jpg       ảnh xem trước khi chia sẻ link, build chép từ docs/images/hero.jpg
+dist/en/index.html     trang chia sẻ tiếng Anh (/en/), chuyển ngay sang ?lang=en
 ```
 
 Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm run ...`. Lệnh `import` trong đó dùng đường dẫn tương đối tới file (`../src/...`), còn mọi đường dẫn đọc/ghi file (`news/today.json`, `src/...`, `assets/fonts/...`, `node_modules/...`, `dist/`) tính từ thư mục gốc.
@@ -56,6 +57,7 @@ Các script trong `tools/` luôn được chạy từ thư mục gốc qua `npm 
 5. **Biểu tượng tab:** lấy SVG logo góc trái (`<div class="logo">` trong `src/index.template.html`), thêm `xmlns`, mã hoá thành `data:image/svg+xml,...`. Đổi logo thì biểu tượng tab đổi theo; không tìm thấy logo thì build dừng.
 6. **Ghép trang:** thay `/*FAVICON*/`, `/*FONTS*/`, `/*CSS*/` (nội dung `src/ui.css`), `/*JS*/` và hai con số `/*LOTS*/` (số công trình), `/*PRODUCTS*/` (số sản phẩm) trong `src/index.template.html`, ghi ra `dist/index.html`.
 7. **Ảnh xem trước:** chép `docs/images/hero.jpg` thành `dist/preview.jpg`. Facebook, Zalo, X không đọc được ảnh nhúng trong trang nên ảnh này phải là file riêng; thẻ `og:image` trong `src/index.template.html` trỏ tới `https://thanhcity.onrender.com/preview.jpg`. Thay ảnh khác cỡ thì sửa cả `og:image:width`, `og:image:height` (bài D12 trong `tests/test_full.py` báo lỗi nếu lệch).
+8. **Trang chia sẻ tiếng Anh:** ghi `dist/en/index.html` với tiêu đề, mô tả tiếng Anh (`META` trong `src/en.js`) và cùng ảnh xem trước. Mạng xã hội không chạy JavaScript nên `?lang=en` luôn cho bản xem trước tiếng Việt; trang này cho bản tiếng Anh, rồi chuyển sang `?lang=en`, giữ tham số và `#mã`.
 
 Không bao giờ sửa tay `dist/` hay `src/*.gen.js`: lần build sau sẽ ghi đè.
 

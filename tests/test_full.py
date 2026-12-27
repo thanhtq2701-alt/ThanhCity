@@ -918,6 +918,17 @@ with sync_playwright() as p:
         pg, logs, calls, wst = newpage(b, URL + '?q=low&lang=en', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         r = pg.evaluate("(() => { const c = document.querySelector('.sb-card').getBoundingClientRect(), g = document.getElementById('sb-go').getBoundingClientRect(); return [c.left >= 0 && c.right <= innerWidth + 1, c.top >= 0, g.bottom <= innerHeight, [...document.querySelectorAll('.sb-card *')].every((e) => e.scrollWidth <= e.clientWidth + 1 || !e.clientWidth)]; })()")
         check('E10 màn chờ tiếng Anh trên điện thoại gọn trong màn hình', all(r), str(r)); pg.context.close()
+        # tiêu đề, mô tả tiếng Anh: Google chạy mã nên đọc được ở ?lang=en; Facebook, LinkedIn chỉ đọc HTML gốc nên có trang nhỏ en/index.html mang sẵn thẻ tiếng Anh rồi chuyển sang bản tiếng Anh
+        HEAD = "(() => { const m = (k) => (document.querySelector(`meta[name=\"${k}\"], meta[property=\"${k}\"]`) || {}).content || ''; return { lang: document.documentElement.lang, title: document.title, desc: m('description'), ot: m('og:title'), od: m('og:description'), url: m('og:url'), loc: m('og:locale'), img: m('og:image'), card: m('twitter:card') }; })()"
+        SIX = ['Cờ Chill', 'Science Lab', 'Combina', 'Dual Face', 'The Oval', 'Quote Sim']; ok = lambda d: 'student' in d and all(n in d for n in SIX) and len(d) <= 160
+        pg, logs, calls, wst = newpage(b, URL + '?q=low&nointro&lang=en', viewport={'width': 1280, 'height': 800}); full = pg.evaluate(HEAD); pg.context.close()
+        ctx = b.new_context(java_script_enabled=False); pg = ctx.new_page(); EURL = URL.replace('index.html', 'en/index.html'); raw = {}
+        if (ROOT / 'dist' / 'en' / 'index.html').exists(): pg.goto(EURL); raw = {**pg.evaluate(HEAD), 'link': pg.get_attribute('a', 'href')}
+        ctx.close(); went = ''
+        if raw: pg, logs, calls, wst = newpage(b, EURL + '?q=low&nointro#truong-hoc', viewport={'width': 1280, 'height': 800}); went = [pg.url.split('/dist/')[-1], pg.evaluate("[document.documentElement.lang, __city.state.selected && __city.state.selected.lot.id]")]; pg.context.close()
+        check('E13 tiêu đề, mô tả tiếng Anh ở ?lang=en và ở trang chia sẻ /en/ (đọc được khi không chạy mã); mở /en/ thì tới bản tiếng Anh, giữ tham số và #mã',
+              ok(full['desc']) and 'Thanh Tran' in full['title'] and bool(raw) and raw['lang'] == 'en' and raw['title'] == raw['ot'] == full['title'] and raw['desc'] == raw['od'] == full['desc'] and raw['loc'] == 'en_US'
+              and raw['url'].endswith('.com/en/') and raw['img'].endswith('.com/preview.jpg') and raw['card'] == 'summary_large_image' and raw['link'] == '../?lang=en' and went == ['index.html?q=low&nointro=&lang=en#truong-hoc', ['en', 'truong-hoc']], f'{full} | {raw} | {went}'[:900])
     b.close()
     if part in ('all', 'N'):
         # ---------- N: máy không có WebGL ----------
