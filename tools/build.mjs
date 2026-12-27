@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
 import { LOTS, CATS, productsOf } from '../src/lots.js';
 import { ABOUT } from '../src/about.js';
-import { DICT } from '../src/en.js';
+import { DICT, META } from '../src/en.js';
 
 // 0) bản tin hằng ngày: kiểm tra news/today.json thật kỹ; sai ở đâu thì dừng build và báo đúng chỗ đó
 function loadNews(path = 'news/today.json') {
@@ -102,6 +102,9 @@ if (!desc || !ogDesc || desc[1] !== ogDesc[1]) throw new Error('src/index.templa
 if (desc[1].length > 160) throw new Error(`src/index.template.html: mô tả dài ${desc[1].length} ký tự, tối đa 160`);
 const missing = LOTS.flatMap(productsOf).map((q) => q.name).filter((n) => !desc[1].includes(n));
 if (missing.length) throw new Error(`src/index.template.html: mô tả chưa nhắc tới sản phẩm ${missing.join(', ')}`);
+if (META.desc.length > 160) throw new Error(`src/en.js: META.desc dài ${META.desc.length} ký tự, tối đa 160`);
+const missingEn = LOTS.flatMap(productsOf).map((q) => q.name).filter((n) => !META.desc.includes(n));
+if (missingEn.length) throw new Error(`src/en.js: META.desc chưa nhắc tới sản phẩm ${missingEn.join(', ')}`);
 
 // số trong HTML gốc lấy từ src/lots.js, cùng cách đếm với main.js (setStats): số công trình, tổng số sản phẩm
 const html = tpl
@@ -115,4 +118,35 @@ mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 // 5) ảnh xem trước khi chia sẻ link (Facebook, Zalo, X): mạng xã hội không đọc được ảnh nhúng, cần một file có địa chỉ thật
 copyFileSync('docs/images/hero.jpg', 'dist/preview.jpg');
+// 6) trang chia sẻ tiếng Anh, địa chỉ /en/: Facebook, LinkedIn chỉ đọc HTML gốc nên ?lang=en luôn ra bản xem trước tiếng Việt. Trang này mang sẵn thẻ tiếng Anh
+//    rồi chuyển ngay sang bản tiếng Anh (giữ tham số và #mã); không chạy mã thì có liên kết để bấm
+const at = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), size = (k) => tpl.match(new RegExp(`<meta property="og:image:${k}" content="(\\d+)">`))[1];
+mkdirSync('dist/en', { recursive: true });
+writeFileSync('dist/en/index.html', `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${at(META.title)}</title>
+<script>{ const u = new URL(location.protocol === 'file:' ? '../index.html' : '../', location.href); u.search = location.search; u.searchParams.set('lang', 'en'); u.hash = location.hash; location.replace(u); }</script>
+<meta name="description" content="${at(META.desc)}">
+<meta name="theme-color" content="#0B1628">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thanh's City">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://thanhcity.onrender.com/en/">
+<meta property="og:title" content="${at(META.title)}">
+<meta property="og:description" content="${at(META.desc)}">
+<meta property="og:image" content="https://thanhcity.onrender.com/preview.jpg">
+<meta property="og:image:width" content="${size('width')}">
+<meta property="og:image:height" content="${size('height')}">
+<meta property="og:image:alt" content="Thanh's City in the morning, with signs on the buildings that lead to the projects">
+<meta name="twitter:card" content="summary_large_image">
+<style>body { margin: 40px 24px; background: #0B1628; color: #F2F6FB; font: 17px/1.5 system-ui, sans-serif; } a { color: #3DD6C6; }</style>
+</head>
+<body>
+<p><a href="../?lang=en">Open Thanh's City in English</a></p>
+</body>
+</html>
+`);
 console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' KB');

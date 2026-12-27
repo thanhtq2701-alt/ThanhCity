@@ -25,6 +25,8 @@ Không sửa thử trực tiếp trên bản đang chạy.
 
 **Ảnh xem trước khi chia sẻ link:** Render đăng cả thư mục `dist/`, nên `preview.jpg` có ở `https://thanhcity.onrender.com/preview.jpg`. Muốn đổi ảnh thì thay `docs/images/hero.jpg` (khác cỡ thì sửa cả `og:image:width`, `og:image:height` trong `src/index.template.html`). Facebook giữ bản xem trước cũ một thời gian: sau khi deploy, mở Sharing Debugger của Facebook (https://developers.facebook.com/tools/debug/), dán địa chỉ trang và bấm "Scrape Again".
 
+**Gửi link cho người đọc tiếng Anh:** dùng `https://thanhcity.onrender.com/en/` khi đăng hay nhắn tin, vì bản xem trước của link này bằng tiếng Anh. Mở ra thì tới `?lang=en`.
+
 **Phiên bản Node:** dự án dùng Node 26 (LTS). File `.nvmrc` chỉ ghi số bản chính `26`, nên Render và CI tự lấy bản vá mới nhất của dòng 26. Trường `engines` trong `package.json` cho phép `>=22 <27` (có giới hạn trên, vì tài liệu Render cảnh báo khoảng không có giới hạn trên sẽ luôn lấy bản Node mới nhất). Theo tài liệu Render (https://render.com/docs/node-version), Render đọc phiên bản theo thứ tự: biến môi trường `NODE_VERSION` trên Dashboard, file `.node-version`, file `.nvmrc`, rồi `engines` trong `package.json`. Nếu không ghi gì, Render dùng bản mặc định của nó (24.22.1 với dịch vụ tạo từ 21/10/2026).
 
 Lưu ý: tài liệu Render không có danh sách phiên bản được hỗ trợ và không nói rõ thứ tự trên có áp dụng cho Static Site hay không. Ở lần deploy đầu, mở log build trên Render và kiểm tra dòng báo phiên bản Node là 26.x.
