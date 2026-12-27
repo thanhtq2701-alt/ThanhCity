@@ -202,8 +202,9 @@ const FOREST_LOW = new Map();   // nhóm cây rừng -> số cây giữ lại �
 export function forestDetail(low) {
   for (const [key, n] of FOREST_LOW) { const im = INST_MESHES.get(key); if (!im) continue; im.count = low ? n : im.instanceMatrix.count; if (!key.startsWith('far')) im.castShadow = !low; }
 }
-function flushInst(scene) {
+async function flushInst(scene) {
   for (const [key, b] of buckets) {
+    if (tired()) await rest();
     const im = new THREE.InstancedMesh(b.geo, b.material, b.items.length); im.name = key; INST_MESHES.set(key, im);
     b.items.forEach((it, i) => { _m.compose(_v.set(it.x, it.y, it.z), it.q ? _q.copy(it.q) : _q.setFromEuler(_e.set(it.rx, it.ry, 0)), _s.set(it.sx, it.sy, it.sz)); im.setMatrixAt(i, _m); if (it.color) im.setColorAt(i, new THREE.Color(it.color)); });
     im.castShadow = b.cast; im.receiveShadow = true; if (b.material === WHITE) im.customDepthMaterial = SWAY_DEPTH; scene.add(im);
@@ -1281,11 +1282,12 @@ const REED = new THREE.ConeGeometry(0.07, 1.3, 4); REED.translate(0, 0.65, 0);
 const BROAD = ['#3E7A39', '#4A8840', '#5A9B48', '#37703A', '#518E46', '#66A24E'], NEEDLE = ['#2E6437', '#3A7040', '#2A5A34', '#44703F', '#336B3B'];
 
 // rừng: rải cây theo độ cao, độ dốc và một mặt nạ mật độ (cây mọc thành từng đám), như ForestGenerator của three.js nhưng dùng inst() sẵn có
-function wildForest(gridH) {
+async function wildForest(gridH) {
   const nearItems = [], farItems = [];
   const cells = []; for (let gz = -1150; gz < 60; gz += 6) for (let gx = -1150; gx < 1150; gx += 6) if (Math.hypot(gx - 10, gz + 40) >= 380) cells.push([gx, gz, 2.6]);
   for (let gz = -430; gz < 60; gz += 5) for (let gx = -390; gx < 400; gx += 5) if (Math.hypot(gx - 10, gz + 40) < 380) cells.push([gx, gz, 2.2]);
   for (const [gx, gz, jit] of cells) {
+    if (tired()) await rest();
     if (gz > -70 && Math.abs(gx) < 150) continue;   // thành phố và đồng bằng: cây đã trồng riêng
     const x = gx + fr(-jit, jit), z = gz + fr(-jit, jit), mk = mountainK(x, z); if (mk < 0.05) continue;
     const dens = forestDens(x, z); if (RF() > dens * 0.9) continue;
@@ -1448,12 +1450,15 @@ function buildCountryside(scene, cityStatic) {
     inst('reed', REED, mat('#6E8F3E'), x, LAKE.y - 0.2, z, fr(0, 6), fr(0.8, 1.3), fr(0.8, 1.4), fr(0.8, 1.3), null, false);
   }
 }
-function seaDecor(scene) {
+async function seaDecor(scene) {
   const avoid = LOTS.filter((l) => SEA_LOTS.has(l.build)).map((l) => { const [x, z] = lotPos(l); return { x, z, r: Math.max(l.fp[0], l.fp[1]) / 2 + 4 }; });
   scene.add(karstField(40, 210, 260, 80, 34, 1.6, 5.2, 3301, avoid).mesh);
+  if (tired()) await rest();
   scene.add(karstField(-200, 96, 40, 22, 9, 1.4, 4.2, 3302, avoid).mesh);
+  if (tired()) await rest();
   scene.add(karstField(240, 100, 50, 26, 10, 1.4, 4.6, 3303, avoid).mesh);
   for (const [x, z, rx, rz, sd] of [[-150, 165, 16, 11, 51], [170, 175, 20, 13, 52], [10, 300, 26, 16, 53]]) {
+    if (tired()) await rest();
     const isl = islandGeo(rx, rz, sd, 3.2 + rx * 0.08), m = new THREE.Mesh(isl.geo, ISLAND_MAT); m.position.set(x, 0, z); scene.add(shadow(m));
     for (let i = 0; i < Math.round(rx * 0.9); i++) { const a = R() * 6.28, d = 0.2 + Math.sqrt(R()) * 0.55, lx = Math.cos(a) * rx * d, lz = Math.sin(a) * rz * d; palm(x + lx, z + lz, between(0.9, 1.2), 'coco', isl.heightAt(lx, lz) - 0.05); }
     islands.push({ x, z, r: (rx + rz) / 2 }); halo(x, z, rx * 2.6 + 6, rz * 2.6 + 6);
@@ -1515,10 +1520,10 @@ function splitByMaterial(o) {
 }
 // ---- gộp tiếp các khối đứng yên của mọi công trình và cây cầu: cùng vật liệu thì cả thành phố chỉ một lần vẽ
 // Chạy sau khi đã tính vùng bấm và điểm neo nhãn từ khung bao của từng công trình.
-function mergeCity(scene, list) {
+async function mergeCity(scene, list) {
   scene.updateMatrixWorld(true);
   const groups = new Map(); for (const [key, o] of list) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o); }
-  mergeGroups(groups, new THREE.Matrix4().copy(scene.matrixWorld).invert(), scene);
+  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(); for (const one of groups) { if (tired()) await rest(); mergeGroups([one], inv, scene); }
 }
 function mergeGroups(groups, inv, g) {
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
@@ -1565,6 +1570,9 @@ function waterNormalTexture(size = 256) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+// dựng thành phố mất vài giây trên máy yếu: đã chạy liền quá 40 ms thì nghỉ một nhịp cho trình duyệt vẽ màn chờ và nhận cú bấm, rồi dựng tiếp đúng thứ tự cũ
+let restAt = 0;
+const tired = () => performance.now() - restAt > 40, rest = () => new Promise((r) => setTimeout(() => { restAt = performance.now(); r(); }, 0));
 export async function buildWorld(scene, progress = () => {}) {
   const step = (p, label) => { progress(p, label); return new Promise((r) => requestAnimationFrame(() => r())); };
   await step(0.06, 'Dựng địa hình');
@@ -1572,11 +1580,12 @@ export async function buildWorld(scene, progress = () => {}) {
   // ---- địa hình liền một khối tới chân trời
   const xs = axis(-2600, 2600, -170, 170, 1, 1.09, 55), zs = axis(-2600, 2200, -142, 66, 1, 1.09, 55), NX = xs.length, NZ = zs.length;
   const hs = new Float32Array(NX * NZ), pos = new Float32Array(NX * NZ * 3), col = new Float32Array(NX * NZ * 3), pad = new Float32Array(NX * NZ);
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, h = H(xs[i], zs[j]); hs[k] = h; pos[k * 3] = xs[i]; pos[k * 3 + 1] = h; pos[k * 3 + 2] = zs[j]; }
+  for (let j = 0; j < NZ; j++) { if (tired()) await rest(); for (let i = 0; i < NX; i++) { const k = j * NX + i, h = H(xs[i], zs[j]); hs[k] = h; pos[k * 3] = xs[i]; pos[k * 3 + 1] = h; pos[k * 3 + 2] = zs[j]; } }
   const C = { sand: new THREE.Color('#E6D3A3'), wet: new THREE.Color('#B9A57A'), g1: new THREE.Color('#A9CE7C'), g2: new THREE.Color('#93C26B'), g3: new THREE.Color('#7DAE5C'),
     plain: new THREE.Color('#A4C978'), rock: new THREE.Color('#9A968C'), forest: new THREE.Color('#6F9B56'), forest2: new THREE.Color('#5A8848'), high: new THREE.Color('#8D9886'), haze: new THREE.Color('#93A6B9'),
     meadow: new THREE.Color('#9CC873'), meadow2: new THREE.Color('#B7D47F'), wood: new THREE.Color('#4F8245'), wood2: new THREE.Color('#5E9150'), alpine: new THREE.Color('#90A374'), cliff: new THREE.Color('#8A8479') }, c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    if (i === 0 && tired()) await rest();
     const k = j * NX + i, x = xs[i], z = zs[j], h = hs[k];
     const i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(NZ - 1, j + 1);
     const sl = Math.max(Math.abs(hs[j * NX + i1] - hs[j * NX + i0]) / (xs[i1] - xs[i0]), Math.abs(hs[j1 * NX + i] - hs[j0 * NX + i]) / (zs[j1] - zs[j0]));
@@ -1627,6 +1636,7 @@ export async function buildWorld(scene, progress = () => {}) {
   const rm = (cl) => { const m = new THREE.MeshStandardMaterial({ color: cl, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); surfaces.roads.push(m); return m; };
   const roadMat = { street: rm('#BDB2A0'), avenue: rm('#B3A894'), promenade: rm('#E4D8C0'), lane: rm('#CFCAC0') };
   for (const r of ROADS) {
+    if (tired()) await rest();
     const ss = sampleCurve(r.pts, 0.8); ss.forEach((p) => { p.y = H(p.x, p.z); p.wet = riverDist(p.x, p.z, 6) < 3.8; });
     for (let i = 0; i < ss.length;) {
       if (!ss[i].wet) { i++; continue; }
@@ -1663,6 +1673,7 @@ export async function buildWorld(scene, progress = () => {}) {
 
   await step(0.5, 'Dựng công trình');
   for (const l of LOTS) {
+    if (tired()) await rest();
     const [x, z] = lotPos(l), g = new THREE.Group(), free = FREE_LOTS.has(l.build), y = free ? 0 : H(x, z);
     g.position.set(x, y, z); g.rotation.y = l.ry || 0; scene.add(g); g.updateMatrixWorld(true);
     if (!free) plinth(g, l.fp[0] + 0.3, l.fp[1] + 0.3);
@@ -1674,6 +1685,7 @@ export async function buildWorld(scene, progress = () => {}) {
   await step(0.68, 'Trồng cây');
   // trong thành phố: chỉ điểm xuyết trên bãi cỏ, dày hơn một chút trên các đồi
   for (let k = 0; k < 6000; k++) {
+    if (tired()) await rest();
     const x = between(CORE.x0, CORE.x1), z = between(CORE.z0, CORE.z1); if (occ(x, z)) continue;
     const h = H(x, z); if (h < 0.9 || h > 14.5 || plainK(x, z) > 0.3) continue;
     const p = h > 8 ? 0.24 : h > 4.6 ? 0.16 : 0.035; if (R() > p) continue;
@@ -1695,13 +1707,14 @@ export async function buildWorld(scene, progress = () => {}) {
     b.position.set(x0b, 0, zb); b.rotation.y = sp > 0 ? 0 : Math.PI; b.scale.setScalar(1.4); scene.add(b);
     ambient.push((t) => { let x = x0b + t * sp; x = ((x + 260) % 520 + 520) % 520 - 260; b.position.x = x; b.position.y = Math.sin(t * 1.4 + k) * 0.06; });
   }
-  seaDecor(scene); wildForest(gridH); buildHalos(scene);
+  await seaDecor(scene); await wildForest(gridH); buildHalos(scene);
 
-  flushInst(scene);
+  await flushInst(scene);
 
   // ---- vùng bấm chọn và điểm neo nhãn cho mỗi công trình
   const hitMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   for (const p of pickables) {
+    if (tired()) await rest();
     const bb = new THREE.Box3().setFromObject(p.focus), size = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
     if (p.focus === p.group && !FREE_LOTS.has(p.lot.build)) bb.min.y = Math.max(bb.min.y, p.group.position.y - 0.2);
     // hộp sát của từng khối (cắt gọn trong hộp lớn): hộp lớn bao cả khoảng trống (cầu tàu bao luôn vòng quay), khi tia trúng nhiều hộp lớn chồng nhau thì dựa vào đây để chọn
@@ -1712,7 +1725,7 @@ export async function buildWorld(scene, progress = () => {}) {
     p.hit = hit; p.top = new THREE.Vector3(ctr.x, bb.max.y + 0.6, ctr.z); p.center = new THREE.Vector3(lx, p.group.position.y, lz);
     p.radius = Math.max(p.lot.fp[0], p.lot.fp[1]) / 2; p.height = bb.max.y - p.group.position.y;
   }
-  mergeCity(scene, cityStatic);
+  await mergeCity(scene, cityStatic);
   // khối đã gộp chung (đứng yên) giữ hộp sát; khối còn ở lại trong công trình (đang chuyển động hoặc không gộp được) thì lúc bấm bắn tia thẳng vào hình thật
   for (const p of pickables) { p.live = []; p.parts = p.parts.filter(([, o]) => { for (let q = o; q; q = q.parent) if (q === p.focus) { p.live.push(o); return false; } return true; }).map(([k]) => k); }
   await step(0.92, 'Thắp đèn');

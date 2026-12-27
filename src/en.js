@@ -75,7 +75,7 @@ export const DICT = {
   'Ở {0} đang là ban đêm. Kéo thanh thời gian để xem thành phố ban ngày.': 'It is night in {0} now. Drag the time slider to see the city by day.',
   'Đang xem giờ và thời tiết thật': 'Showing the real time and weather in Vietnam', 'Về giờ và thời tiết thật (L)': 'Back to the real time and weather (L)',
   'Đang lấy thời tiết ở {0}…': 'Getting the weather in {0}…', 'Trực tiếp ở {0}, số liệu lúc {1}': 'Live in {0}, measured at {1}', 'Chưa cập nhật được. Đang hiện số liệu lúc {0}.': 'Could not update. Showing data from {0}.',
-  'Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.': 'Could not get the real weather. Check your internet connection.',
+  'Không lấy được thời tiết thật. Kiểm tra kết nối mạng.': 'Could not get the real weather. Check your internet connection.',
   'Cảm giác như {0}°': 'Feels like {0}°C', 'Độ ẩm': 'Humidity', 'Gió': 'Wind', 'Đang lấy thời tiết': 'Getting the weather', 'Chưa có thời tiết thật': 'No live weather yet',
   'Không cập nhật được thời tiết, đang hiện số liệu gần nhất.': 'Could not update the weather. Showing the latest data.',
   'Không lấy được thời tiết thật lúc này. Giờ vẫn chạy theo thời gian thực.': 'Could not get the real weather right now. The clock still shows the real time.',
