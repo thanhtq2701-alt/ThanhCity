@@ -468,7 +468,7 @@ export class UI {
   renderWeather({ wx, status, loc }) {
     this.markLocation(loc.id);
     const st = $('#wx-status'), msg = { loading: tr('Đang lấy thời tiết ở {0}…', loc.name), ok: tr('Trực tiếp ở {0}, số liệu lúc {1}', loc.name, wx ? wx.time.slice(11, 16) : ''),
-      stale: tr('Chưa cập nhật được. Đang hiện số liệu lúc {0}.', wx ? wx.time.slice(11, 16) : ''), error: tr('Không lấy được thời tiết thật. Kiểm tra kết nối mạng; trang xem trước trên claude.ai cũng chặn việc này.') }[status] || '';
+      stale: tr('Chưa cập nhật được. Đang hiện số liệu lúc {0}.', wx ? wx.time.slice(11, 16) : ''), error: tr('Không lấy được thời tiết thật. Kiểm tra kết nối mạng.') }[status] || '';
     st.classList.toggle('err', status === 'error' || status === 'stale'); st.innerHTML = icon(status === 'error' || status === 'stale' ? 'circle-alert' : 'radio'); const sp = document.createElement('span'); sp.textContent = msg; st.appendChild(sp);
     const now = $('#wx-now'), days = $('#wx-days'); now.textContent = ''; days.textContent = '';
     if (!wx) return;
