@@ -87,7 +87,7 @@ export const DICT = {
   'Không lấy được thời tiết thật lúc này. Giờ vẫn chạy theo thời gian thực.': 'Could not get the real weather right now. The clock still shows the real time.',
   'Trực tiếp: giờ và thời tiết thật ở {0}': 'Live: real time and weather in {0}', 'Trực tiếp: giờ thật ở Việt Nam': 'Live: real time in Vietnam', 'Đang xem thời tiết ở {0}': 'Showing the weather in {0}',
   // ---- chất lượng hình ảnh
-  ', độ phân giải {0}%': ', resolution {0}%', 'Đang dùng mức {0}{1}. Tự hạ khi máy chạy không mượt.': 'Using {0}{1}. It drops by itself if the page runs slowly.', 'Đang dùng mức {0}.': 'Using {0}.',
+  ', độ phân giải {0}%': ', resolution {0}%', 'Đang dùng mức {0}{1}. Tự nâng, hạ theo sức máy.': 'Using {0}{1}. It adjusts by itself to how fast your device runs.', 'Đang dùng mức {0}.': 'Using {0}.',
   'Đã giảm chất lượng hình ảnh để chạy mượt hơn': 'Image quality lowered to run more smoothly', 'Card đồ họa vừa bị ngắt. Hãy tải lại trang.': 'The graphics card was disconnected. Please reload the page.',
 };
 

@@ -219,6 +219,26 @@ with sync_playwright() as p:
         sc = pg.evaluate("[__city.post.scale, __city.renderer.domElement.width, innerWidth, document.getElementById('q-note').textContent]")
         check('A26d tự chọn Thấp: trở lại đủ độ phân giải, ghi chú không còn độ phân giải', sc[0] == 1 and sc[1] == sc[2] and 'độ phân giải' not in sc[3], str(sc))
         pg.click('#q-seg [data-q="auto"]'); pg.wait_for_timeout(600)
+        # Tự động nâng mức khi máy dư sức, không báo gì; nâng xong mà kém mượt thì trở về và không thử lại; tự chọn mức thì giữ nguyên; điện thoại chỉ lên tới Vừa.
+        # Giả lập: bỏ qua phần vẽ cho khung hình thật nhanh, hoặc mỗi khung chờ thêm 30 ms (đo ra khoảng 37–40 hình mỗi giây: chưa tới ngưỡng hạ 34, nhưng kém mượt hơn lúc chưa nâng)
+        FAST_JS = """() => { const c = __city, draw = c.post.render.bind(c.post), raf = window.requestAnimationFrame.bind(window), say = c.ui.toast; window.__fast = true; window.__said = [];
+          c.post.render = (...a) => { if (!window.__fast) draw(...a); }; c.ui.toast = (m, ...a) => { __said.push(m); say.call(c.ui, m, ...a); };
+          window.requestAnimationFrame = (cb) => raf((t) => { if (window.__slow) { const e = performance.now() + 30; while (performance.now() < e); } cb(t); }); c.applyQuality('low'); c.setTimeScale(0.8); }"""
+        p2, l2, c2, w2 = newpage(b, URL + '?nointro&sim&reduce', viewport={'width': 1280, 'height': 800}); p2.evaluate(FAST_JS); tier = lambda: p2.evaluate('__city.state.tier')
+        settle(p2, "__city.state.tier === 'high'", 60000); r = [tier()]; p2.evaluate('window.__fast = false'); p2.wait_for_timeout(1500)
+        p2.evaluate('window.__fast = window.__slow = true'); settle(p2, "__city.state.tier === 'medium'", 40000); r.append(tier())
+        p2.evaluate('window.__slow = false'); p2.wait_for_timeout(20000); r.append(tier())
+        p2.evaluate("__city.ui.h.quality('low')"); p2.wait_for_timeout(20000); r += [tier(), p2.evaluate('__said'), errs_of(l2)[:2]]; p2.context.close()
+        check('A26e Tự động: máy dư sức thì tự nâng tới Cao, kém mượt thì trở về Vừa và không thử lại, không báo gì; tự chọn Thấp thì ở yên', r == ['high', 'medium', 'medium', 'low', [], []], str(r))
+        p2, l2, c2, w2 = newpage(b, URL + '?nointro&sim&reduce', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); r = [tier()]; p2.evaluate(FAST_JS)
+        settle(p2, "__city.state.tier === 'medium'", 40000); r.append(tier()); p2.wait_for_timeout(20000); r += [tier(), errs_of(l2)[:2]]; p2.context.close()
+        check('A26f Tự động trên điện thoại: bắt đầu ở Thấp, dư sức thì lên Vừa, không lên Cao', r == ['low', 'medium', 'medium', []], str(r))
+        # máy có card rời (giả lập tên card) mở ở mức Cao; đã từng tự nâng rồi bấm lại Tự động thì mức Cao vẫn chỉ hạ khi dưới 34 hình mỗi giây, không phải 45
+        p2, l2, c2, w2 = newpage(b, URL + '?nointro&sim&reduce', viewport={'width': 1280, 'height': 800})
+        p2.add_init_script("""Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); const g = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (k) { return k === 37446 ? 'NVIDIA GeForce RTX' : g.call(this, k); };""")
+        p2.reload(); p2.wait_for_function('window.__city !== undefined', timeout=180000); r = [tier()]; p2.evaluate(FAST_JS)
+        settle(p2, "__city.state.tier === 'medium'", 40000); r.append(tier()); p2.evaluate("__city.ui.h.quality('auto')"); r.append(tier()); p2.evaluate('window.__slow = true'); p2.wait_for_timeout(18000); r += [tier(), errs_of(l2)[:2]]; p2.context.close()
+        check('A26g Tự động trên máy có card rời: mở ở Cao, chạy 37–40 hình mỗi giây vẫn giữ Cao', r == ['high', 'medium', 'high', 'high', []], str(r))
         pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A27 tắt nhãn', pg.evaluate("__city.state.labels === false"))
         pg.click('#opt-labels'); pg.wait_for_timeout(200); check('A28 bật lại nhãn', pg.evaluate("__city.state.labels === true"))
         pg.click('#opt-flash'); check('A29 tắt chớp', pg.evaluate("__city.weather.flashesEnabled === false")); pg.click('#opt-flash')

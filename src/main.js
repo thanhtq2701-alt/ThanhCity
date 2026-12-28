@@ -127,11 +127,13 @@ async function start() {
   // ---------- chất lượng hình ảnh ----------
   // tên card đồ họa (nếu trình duyệt cho biết) để chọn mức khởi đầu; bộ đo khung hình vẫn tự hạ tiếp nếu cần
   const gpuName = (() => { try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch { return ''; } })();
-  const autoTier = () => { const touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 700, cores = navigator.hardwareConcurrency || 4;
-    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName) || touch || small) return 'low';
+  const soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpuName), onPhone = () => matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+  const autoTier = () => { const cores = navigator.hardwareConcurrency || 4; topTier = soft ? 0 : onPhone() ? 1 : 2;
+    if (soft || onPhone()) return 'low';
     if (/intel/i.test(gpuName) && !/\barc\b/i.test(gpuName)) return 'low';
     return cores <= 4 ? 'medium' : 'high'; };
-  const applyQuality = (tier) => { state.tier = tier; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); forestDetail(tier === 'low'); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
+  const TIERS = ['low', 'medium', 'high']; let topTier = 2, raised = false;   // mức cao nhất được tự nâng tới: điện thoại, máy tính bảng tới Vừa (mức Cao tốn nhiều bộ nhớ); nâng thử mà chậm thì hạ xuống
+  const applyQuality = (tier) => { state.tier = tier; raised = false; const q = QUALITY[tier]; post.setQuality(tier, innerWidth, innerHeight); sky.setShadowSize(q.shadow); forestDetail(tier === 'low'); weather.rainScale = q.rain; ui.setQuality(state.quality, tier, q.label); };
   const qp = params.get('q'); if (['high', 'medium', 'low'].includes(qp)) state.quality = qp;
   applyQuality(state.quality === 'auto' ? autoTier() : state.quality);
 
@@ -424,7 +426,7 @@ async function start() {
     const P = PRESETS[state.preset]; return { ...base, label: night ? P.night : P.label, icon: night ? P.iconNight : P.icon, temp: null, wind: windLabel(w.wind) };
   }
   // ---------- vòng lặp ----------
-  const clock = new THREE.Clock(), v = new THREE.Vector3(), fps = { acc: 0, n: 0, low: 0, high: 0, since: 0 };
+  const clock = new THREE.Clock(), v = new THREE.Vector3(), fps = { acc: 0, n: 0, low: 0, high: 0, since: 0, busy: false };
   let t = 0, mmAcc = 1, timeScale = 1;   // timeScale chỉ dùng cho kiểm thử tự động
   function viewPolygon() {
     const out = [];
@@ -435,15 +437,28 @@ async function start() {
   // (1 → 0,85 → 0,75), trên 50 ba lần liền thì nâng lại một bậc; sau mỗi lần đổi chờ ít nhất 6 giây
   const SCALES = [1, 0.85, 0.75];
   const setScale = (s) => { post.setScale(s, innerWidth, innerHeight); fps.since = 0; fps.low = 0; fps.high = 0; ui.setQuality(state.quality, state.tier, QUALITY[state.tier].label, s); };
+  // máy dư sức (trên 55 hình mỗi giây ba lần đo liền, lúc camera không tự bay): nâng một mức. Biên dịch shader của mức mới ở nền trước rồi mới đổi, để đỡ khựng;
+  // mức vừa tự nâng (raised) phải giữ được 45 hình mỗi giây, không thì trở về mức cũ và thôi thử
+  async function raise() {
+    const from = state.tier, to = TIERS[TIERS.indexOf(from) + 1]; fps.busy = true;
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    try { renderer.setRenderTarget(rt); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); }
+    rt.dispose(); fps.busy = false; fps.since = 0; fps.low = 0; fps.high = 0;
+    if (state.quality === 'auto' && state.tier === from) { applyQuality(to); raised = true; }
+  }
   function monitor(dt) {
-    if (state.quality !== 'auto' || introActive || document.hidden) { fps.acc = 0; fps.n = 0; return; }
+    if (state.quality !== 'auto' || introActive || document.hidden || fps.busy) { fps.acc = 0; fps.n = 0; return; }
     fps.since += dt; fps.acc += dt; fps.n++;
     if (fps.acc < 2) return;
     const f = fps.n / fps.acc; fps.acc = 0; fps.n = 0;
-    if (state.tier !== 'low') { if (fps.since > 6 && f < 34) { if (++fps.low >= 2) { applyQuality(state.tier === 'high' ? 'medium' : 'low'); fps.low = 0; fps.since = 0; ui.toast('Đã giảm chất lượng hình ảnh để chạy mượt hơn'); } } else fps.low = 0; return; }
+    if (post.scale === 1 && TIERS.indexOf(state.tier) < topTier) { if (fps.since > 6 && f > 55 && !rig.flying && !tour.on) { if (++fps.high >= 3) { raise(); return; } } else fps.high = 0; }
+    if (state.tier !== 'low') {
+      if (fps.since > 6 && f < (raised ? 45 : 34)) { if (++fps.low >= 2) { topTier = TIERS.indexOf(state.tier) - 1; if (!raised) ui.toast('Đã giảm chất lượng hình ảnh để chạy mượt hơn'); applyQuality(TIERS[topTier]); fps.low = 0; fps.since = 0; } } else fps.low = 0;
+      return;
+    }
     const i = SCALES.indexOf(post.scale);
     if (fps.since > 6 && f < 34 && i < SCALES.length - 1) { if (++fps.low >= 2) setScale(SCALES[i + 1]); } else fps.low = 0;
-    if (fps.since > 6 && f > 50 && i > 0) { if (++fps.high >= 3) setScale(SCALES[i - 1]); } else fps.high = 0;
+    if (i > 0) { if (fps.since > 6 && f > 50) { if (++fps.high >= 3) setScale(SCALES[i - 1]); } else fps.high = 0; }
   }
   function frame() {
     // màn chờ che kín thành phố: vẽ khung đầu (biên dịch shader) rồi nghỉ hẳn tới khi người xem bấm vào (onAir chạy tiếp), đỡ tốn pin
