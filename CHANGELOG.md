@@ -92,6 +92,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số p
 
 ### Sửa lỗi
 
+- Xoay điện thoại (hoặc đổi cỡ cửa sổ) trong lúc trang đang dựng làm thành phố bị bóp méo tới lần xoay sau. Giờ camera lấy đúng tỉ lệ màn hình khi dựng xong. `tests/test_full.py`: thêm 1 bài kiểm (M17), tổng 200 bài.
 - Link có dấu `%` thừa trong phần sau dấu `#` (ví dụ `#truong-hoc%`) làm trang đứng mãi ở màn chờ. Giờ trang mở bình thường, coi như link không có mã. `tests/test_full.py`: thêm 1 bài kiểm (M14), tổng 181 bài.
 - Màn chờ trên điện thoại: khi trình duyệt còn thanh địa chỉ (đo ở 390×664 và 360×640), đầu thẻ có nút đổi ngôn ngữ bị đẩy khỏi mép trên và không cuộn tới được, nút **LÊN SÓNG** bị mép dưới cắt. Giờ thẻ bắt đầu từ trên và nút luôn nằm ở mép dưới, cả khi để điện thoại nằm ngang.
 - Dòng hướng dẫn dưới màn hình ("Kéo để di chuyển …") bị bản đồ nhỏ che khi cửa sổ hẹp hơn khoảng 1200 px, mất đúng câu nói bấm vào biển tên. Giờ dưới 1280 px và trên máy cảm ứng dòng này chỉ còn hai câu chính và dạt sang trái.

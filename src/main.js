@@ -394,6 +394,7 @@ async function start() {
   window.addEventListener('hashchange', () => { const id = hashId(); if (!id) goHome(); else if (byId.has(id) && (!state.selected || state.selected.lot.id !== id)) select(id); else if (issueOf(id)) startTour('news', issueOf(id)); });
 
   // ---------- chuẩn bị khung hình đầu ----------
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();   // máy có thể đã xoay trong lúc dựng thành phố, khi phần đổi cỡ cửa sổ chưa chạy
   rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
   const s0 = sunToday(); applyLive(true);
   const w0 = weather.update(0, 0, camera, rig.target, H, 0);
