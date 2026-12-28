@@ -57,7 +57,7 @@ CI chỉ chạy build và check, không chạy Playwright.
 
 - Không bao giờ sửa `dist/` hay `src/*.gen.js` bằng tay. Sửa nguồn (`src/`, `news/today.json`, `tools/build.mjs`) rồi build lại.
 - Quy trình: mọi thay đổi đều qua pull request, không đẩy thẳng lên `main`. Tạo nhánh mới → sửa và thử trên máy (`npm run build`, mở `dist/index.html`) → commit → đẩy nhánh lên → mở PR vào `main` trên GitHub → CI xanh → merge → xoá nhánh (trên GitHub và trên máy) → Render tự deploy. Không thử nghiệm trên bản đang chạy. Bản lỗi thì `git revert` trên một nhánh mới rồi cũng đi qua PR.
-- GitHub Free không khoá được `main` của repo private, nên quy tắc "chỉ qua PR" do người làm tự giữ.
+- Repo công khai từ 28/12/2026: mọi thứ đẩy lên, kể cả mô tả PR, ai cũng đọc được. `main` được khoá bằng ruleset trên GitHub: chỉ vào qua PR, mục kiểm `build` phải xanh, không force push.
 - Tiêu đề commit và PR viết bằng tiếng Anh, ngắn, nói đúng thay đổi đó làm gì (ví dụ `docs: add roadmap`, `feat: …`, `fix: …`), không đặt theo số phiên bản. Không ghi tên Claude trong commit hay PR (không `Co-Authored-By`, không "Generated with Claude Code").
 - Thay đổi chỉ là sắp xếp hoặc tài liệu thì `dist/index.html` phải giống hệt từng byte trước và sau (so SHA-256).
 - Giữ dòng ghi nguồn Open-Meteo trên trang (CC BY 4.0, dịch vụ miễn phí chỉ cho mục đích phi thương mại).

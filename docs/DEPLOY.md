@@ -15,7 +15,7 @@ Quy trình nên giữ: sửa và thử trên máy (VS Code) → mở pull reques
 3. **Merge:** CI xanh thì merge pull request vào `main`, rồi xoá nhánh trên GitHub. Trên máy: `git switch main`, `git pull`, `git branch -d <tên-nhánh>`.
 4. **Render:** tự build và deploy khi `main` có commit mới.
 
-Repo là private trên GitHub Free nên không bật được chế độ khoá nhánh `main`; quy tắc "chỉ qua pull request" do người làm tự giữ.
+Repo công khai từ 28/12/2026. Nhánh `main` được khoá bằng ruleset tên `main` (Settings → Rules → Rulesets): chỉ vào qua pull request, mục kiểm `build` phải xanh, không force push, không xoá nhánh.
 
 Không sửa thử trực tiếp trên bản đang chạy.
 
