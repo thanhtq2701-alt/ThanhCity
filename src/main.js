@@ -1,6 +1,6 @@
 // Thanh's City: điều phối thế giới 3D, bầu trời, thời tiết, camera, hậu kỳ và giao diện.
 import * as THREE from 'three';
-import { buildWorld, night, ambient, H, lotPos, WIND, islands, SCENERY, forestDetail } from './world.js';
+import { buildWorld, night, ambient, H, lotPos, WIND, islands, SCENERY, forestDetail, rest } from './world.js';
 import { SkySystem, skyGradientStops, dayPhase } from './sky.js';
 import { Weather, ORDER, PRESETS, windLabel } from './weather.js';
 import { solarTimes, skyHour, nowAt } from './sun.js';
@@ -116,10 +116,11 @@ async function start() {
     shot.target.x += Math.sin(shot.az) * lift; shot.target.z += Math.cos(shot.az) * lift; return shot; };
 
   // ---------- giao diện ----------
+  await rest();   // nghỉ giữa các việc nặng còn lại, như lúc dựng thành phố (rest trong world.js)
   ui.buildPlaces(pickables); ui.buildMarkers(pickables);
   ui.setStats(pickables.length, pickables.reduce((n, p) => n + productsOf(p.lot).length, 0));
   const mmCfg = { bounds: MAP_BOUNDS, shoreZ, river: RIVER, roads: ROADS, track: TRACK, islands, mountainZ: -128, lots: pickables.map((p) => ({ id: p.lot.id, x: p.center.x, z: p.center.z, color: CATS[p.lot.cat].color })) };
-  ui.initMinimap(mmCfg);
+  await rest(); ui.initMinimap(mmCfg);
   ui.setWeather(state.mode === 'live' ? null : state.preset); weather.set(state.preset, true); ui.setLive(state.mode === 'live');
   ui.buildLocations(LOCATIONS, state.loc.id);
   ui.setFlashOption(!reduceMotion, reduceMotion); ui.setPlaying(false);
@@ -397,10 +398,10 @@ async function start() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();   // máy có thể đã xoay trong lúc dựng thành phố, khi phần đổi cỡ cửa sổ chưa chạy
   rig.apply(reduceMotion || params.has('nointro') ? homeShot() : INTRO);
   const s0 = sunToday(); applyLive(true);
-  const w0 = weather.update(0, 0, camera, rig.target, H, 0);
+  const w0 = weather.update(0, 0, camera, rig.target, H, 0); await rest();
   sky.update(skyHour(clockHour(), s0.rise, s0.set), w0, rig.target, performance.now());
   renderWx(); refreshWeather();
-  ui.loading(0.96, 'Chuẩn bị hình ảnh');
+  ui.loading(0.96, 'Chuẩn bị hình ảnh'); await rest();
   // biên dịch shader đúng loại khung đầu sẽ dùng: mức có hậu kỳ vẽ cảnh vào bộ đệm của nó (không chỉnh màu ở bước này), khác loại vẽ thẳng ra màn hình;
   // biên dịch nhầm loại thì khung đầu phải biên dịch lại hết (tải lần đầu ở mức Vừa, Cao lâu gần gấp đôi)
   try { renderer.setRenderTarget(post.composer ? post.composer.renderTarget1 : null); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await ready; } catch { renderer.setRenderTarget(null); /* bỏ qua: sẽ biên dịch ở khung đầu */ }

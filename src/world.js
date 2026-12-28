@@ -1573,6 +1573,7 @@ function waterNormalTexture(size = 256) {
 // dựng thành phố mất vài giây trên máy yếu: đã chạy liền quá 40 ms thì nghỉ một nhịp cho trình duyệt vẽ màn chờ và nhận cú bấm, rồi dựng tiếp đúng thứ tự cũ
 let restAt = 0;
 const tired = () => performance.now() - restAt > 40, rest = () => new Promise((r) => setTimeout(() => { restAt = performance.now(); r(); }, 0));
+export { rest };
 export async function buildWorld(scene, progress = () => {}) {
   const step = (p, label) => { progress(p, label); return new Promise((r) => requestAnimationFrame(() => r())); };
   await step(0.06, 'Dựng địa hình');
