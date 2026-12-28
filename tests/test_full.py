@@ -850,6 +850,14 @@ with sync_playwright() as p:
                     if not r[0] or r[1] or r[2] != (4 if w >= 1280 and not touch else 2): bad.append(f"{lg} {'chạm' if touch else 'chuột'} {w}: {r}")
                 pg.context.close()
         check('M16 dòng hướng dẫn không nằm dưới bản đồ nhỏ; cửa sổ hẹp và máy cảm ứng chỉ còn hai câu chính', not bad, '; '.join(bad)[:700])
+        # xoay máy trong lúc thành phố đang dựng: camera phải theo đúng tỉ lệ màn hình mới (trước khi sửa: thành phố bị bóp méo tới lần xoay sau)
+        r = []
+        for w, h in [(390, 844), (844, 390)]:
+            ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); pg = ctx.new_page(); pg.route('https://api.open-meteo.com/**', lambda t: t.abort()); pg.goto(URL + '?q=low&nointro', wait_until='commit')
+            pg.wait_for_function("document.getElementById('load-text')?.textContent === 'Dựng công trình'", polling=5, timeout=60000); pg.set_viewport_size({'width': h, 'height': w}); early = pg.evaluate("typeof __city === 'undefined'")
+            pg.wait_for_function('window.__city !== undefined', timeout=180000); pg.wait_for_timeout(300)
+            r.append([early] + pg.evaluate("[+__city.camera.aspect.toFixed(2), +(innerWidth / innerHeight).toFixed(2), __city.renderer.domElement.width / innerWidth === __city.renderer.domElement.height / innerHeight]")); ctx.close()
+        check('M17 xoay điện thoại lúc trang đang dựng: thành phố không bị méo', all(x[0] and x[1] == x[2] and x[3] for x in r), str(r))
     if part in ('all', 'E'):
         # ---------- E: bản tiếng Anh (?lang=en) ----------
         # chữ tiếng Việt còn sót ở bất kỳ đâu trên trang, kể cả phần đang ẩn, nhãn cho trình đọc màn hình và chú thích khi rê chuột;
