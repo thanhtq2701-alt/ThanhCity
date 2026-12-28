@@ -520,7 +520,7 @@ export class UI {
   setQuality(mode, active, label, scale = 1) {
     for (const b of document.querySelectorAll('#q-seg button')) b.setAttribute('aria-checked', String(b.dataset.q === mode));
     const res = scale < 1 ? tr(', độ phân giải {0}%', Math.round(scale * 100)) : ''; label = tr(label);
-    $('#q-note').textContent = mode === 'auto' ? tr('Đang dùng mức {0}{1}. Tự hạ khi máy chạy không mượt.', label.toLowerCase(), res) : tr('Đang dùng mức {0}.', label.toLowerCase());
+    $('#q-note').textContent = mode === 'auto' ? tr('Đang dùng mức {0}{1}. Tự nâng, hạ theo sức máy.', label.toLowerCase(), res) : tr('Đang dùng mức {0}.', label.toLowerCase());
   }
   setFlashOption(enabled, forcedOff) { const i = $('#opt-flash'); i.checked = enabled; i.disabled = forcedOff; $('#flash-note').hidden = !forcedOff; }
 

@@ -51,6 +51,7 @@ Ghi theo dạng [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Số p
 
 ### Thay đổi
 
+- **Tự động biết nâng mức hình:** máy chạy dư sức (trên 55 hình mỗi giây ba lần đo liền) thì tự lên mức cao hơn, tới Cao; điện thoại, máy tính bảng tới Vừa. Trước đây chế độ Tự động chỉ biết hạ, nên iPhone, iPad mới hay máy cảm ứng có card rời ở mãi mức Thấp. Lên mức mới mà không giữ được 45 hình mỗi giây thì trở về và thôi thử. Máy đang ở mức Cao không đổi gì. Ghi chú trong Cài đặt đổi thành "Tự nâng, hạ theo sức máy". 3 bài kiểm (A26e, A26f, A26g), tổng 199 bài.
 - Bản tiếng Anh nói về sản phẩm thay vì toà nhà: thẻ ghi tên sản phẩm và câu giới thiệu (tên toà nhà là dòng nhỏ phía trên), danh sách Projects mỗi sản phẩm một dòng kèm câu giới thiệu, bảng About cũng vậy. Màn chờ ghi "Student portfolio" thay vì "On air soon". Nhiệt độ ghi °C. Vào thành phố lúc ở Hà Nội đang là đêm thì có lời nhắc kéo thanh thời gian để xem ban ngày. Trên điện thoại nút About có chữ. Viết lại câu giới thiệu tiếng Anh của Quote Sim và Dual Face. Bản tiếng Việt không đổi.
 - Máy yếu đỡ bị đứng lúc mở trang: thành phố được dựng thành từng đoạn ngắn, xen kẽ cho trình duyệt vẽ màn chờ và nhận cú bấm. Đo ngày 26/12/2026 với CPU giả lập chậm 4 lần: lần đứng dài nhất từ 2,5–3,7 giây còn 1,0–1,5 giây, số lần đứng quá 1 giây từ 4–5 còn 1; cảnh dựng xong giống hệt. Ở tốc độ thường trang mở chậm hơn khoảng 0,1–0,2 giây. `tests/test_full.py`: 1 bài kiểm (D46). Tổng 195 bài.
 - Thông báo không lấy được thời tiết không còn nhắc tới bản xem trước trên claude.ai.

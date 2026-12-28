@@ -121,14 +121,14 @@ Mọi chỗ hiện sản phẩm đều đọc qua hàm `productsOf` trong `src/l
   | Vừa | 1,5x | 2048 | Không | Có | SMAA | 70% |
   | Thấp | 1x | 1024 | Không | Không | MSAA của trình duyệt | 45% |
 
-  Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp (mỗi lần 2 giây) thì tự hạ một mức (mức chất lượng chỉ hạ, không tự nâng). Tới mức Thấp mà vẫn dưới 34 thì giảm độ phân giải của hình 3D từng bậc: 85%, rồi 75% (chữ, nút HTML vẫn nét); trên 50 hình mỗi giây trong ba lần đo liên tiếp thì nâng lại một bậc độ phân giải; sau mỗi lần đổi chờ ít nhất 6 giây. Hai ngưỡng cách xa nhau để không nhảy qua lại, kể cả khi card nghẽn hoàn toàn ở số điểm ảnh. Khi độ phân giải dưới 100%, Cài đặt ghi thêm, ví dụ "Đang dùng mức thấp, độ phân giải 85%". Tự chọn một mức thì trở lại 100%.
+  Mặc định là **Tự động**: máy vẽ bằng phần mềm, màn hình cảm ứng, cửa sổ có cạnh ngắn dưới 700 điểm ảnh và card Intel (trừ Intel Arc) bắt đầu ở mức Thấp; máy có từ 4 luồng xử lý trở xuống (`navigator.hardwareConcurrency`) bắt đầu ở mức Vừa; còn lại bắt đầu ở mức Cao. Sau đó nếu máy chạy dưới 34 hình mỗi giây trong hai lần đo liên tiếp (mỗi lần 2 giây) thì tự hạ một mức. Ngược lại, nếu chạy trên 55 hình mỗi giây trong ba lần đo liên tiếp, lúc camera không tự bay, thì tự nâng một mức, tới Cao (màn hình cảm ứng và cửa sổ nhỏ chỉ tới Vừa, máy vẽ bằng phần mềm thì không nâng). Shader của mức mới được biên dịch ở nền trước khi đổi: đo trên Intel Iris Xe, lúc đổi trang khựng khoảng 0,85 giây, không làm vậy thì 8–12 giây. Mức vừa tự nâng phải giữ được 45 hình mỗi giây; không thì trở về mức cũ, không hiện thông báo, và không thử lại trong lần mở trang đó. Tới mức Thấp mà vẫn dưới 34 thì giảm độ phân giải của hình 3D từng bậc: 85%, rồi 75% (chữ, nút HTML vẫn nét); trên 50 hình mỗi giây trong ba lần đo liên tiếp thì nâng lại một bậc độ phân giải; sau mỗi lần đổi chờ ít nhất 6 giây. Hai ngưỡng cách xa nhau để không nhảy qua lại, kể cả khi card nghẽn hoàn toàn ở số điểm ảnh. Khi độ phân giải dưới 100%, Cài đặt ghi thêm, ví dụ "Đang dùng mức thấp, độ phân giải 85%". Tự chọn một mức thì trở lại 100%.
 - **Tôn trọng "giảm chuyển động" của hệ điều hành:** bỏ đoạn bay mở đầu, tắt chớp, cây, mây, vòng quay, thuyền đứng yên, mưa rơi chậm.
 
 ### Tham số trên đường dẫn
 
 | Tham số | Tác dụng |
 |---|---|
-| `?q=high`, `?q=medium`, `?q=low` | Ép mức chất lượng, tắt tự hạ |
+| `?q=high`, `?q=medium`, `?q=low` | Ép mức chất lượng, tắt tự nâng, tự hạ |
 | `?nointro` | Bỏ màn chờ "Sắp lên sóng" và đoạn mở đầu |
 | `?reduce` | Giả lập "giảm chuyển động" |
 | `?sim` | Mở ở chế độ mô phỏng thay vì trực tiếp |
