@@ -2,7 +2,7 @@
 
 # Thanh's City
 
-A small 3D city in the browser where visitors can try six web projects by Thanh Tran, a Grade 12 student in Hanoi, Vietnam. Signs on five of its buildings lead to the projects. AI tools wrote most of the code; [How it was built](#how-it-was-built) says who did what.
+A small 3D city in the browser where visitors can try six web projects by Thanh Tran, a Grade 12 student in Hanoi, Vietnam. Signs on five of its buildings lead to the projects. Claude Code wrote most of the code; [How it was built](#how-it-was-built) says who did what.
 
 **[Open the city in English](https://thanhcity.onrender.com/?lang=en)** · [Vietnamese version](https://thanhcity.onrender.com/) · [![Build](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml/badge.svg)](https://github.com/thanhtq2701-alt/ThanhCity/actions/workflows/build.yml)
 
@@ -25,17 +25,22 @@ A small 3D city in the browser where visitors can try six web projects by Thanh 
 
 ## Worth a look
 
-- **The sun follows the real date.** [`src/sun.js`](src/sun.js) calculates sunrise and sunset for eight Vietnamese cities in about 30 lines, without a library or an API. On six test dates its times were within about a minute of the US Naval Observatory's.
-- **Mistakes stop the build.** [`tools/build.mjs`](tools/build.mjs) refuses to build if a bulletin has an impossible date or names an unknown building, or if a project has no English text.
-- **Signs stay readable while the camera turns.** `updateMarkers` in [`src/ui.js`](src/ui.js) lifts signs that would touch, and hides one that still touches another or would sit under the controls.
+- **The whole city is drawn by code.** The page loads no 3D model and no picture file. [`src/world.js`](src/world.js) builds the 29 places, the mountains, the sea and more than 19,000 trees from simple shapes and formulas.
+- **The sky is real.** [`src/sun.js`](src/sun.js) calculates sunrise and sunset for eight Vietnamese cities in about 30 lines, without a library. On six test dates its times were within about a minute of the US Naval Observatory's. Clouds, rain and wind follow the live weather.
+- **It got faster without looking worse.** Merging parts that move together, or not at all, cut the draw calls per frame at the lowest quality from 893 to 348 (381 since the mountains were added). [Section 6 of the architecture notes](docs/ARCHITECTURE.md) (in Vietnamese) records the measurements, including ideas that were tried and dropped.
+- **The tests try to break it.** [`tests/test_full.py`](tests/test_full.py) turns the phone while the city is loading, cuts off the weather service, switches WebGL off and slows the processor down four times.
 
 ## How it was built
 
 Plain JavaScript and [Three.js](https://threejs.org/), bundled by [esbuild](https://esbuild.github.io/) into one HTML file of about 1.2 MB. Live weather comes from Open-Meteo.
 
-**What AI did.** AI tools, including Claude Code, wrote most of the code, tests and documentation. A rule in [`CLAUDE.md`](CLAUDE.md) keeps Claude's name out of commits and pull requests.
+**What AI did.** Claude Code wrote most of the code, tests and documentation; I used no other AI tool here. A rule in [`CLAUDE.md`](CLAUDE.md) keeps Claude's name out of commits and pull requests. The history starts at version 1.2, on 30 November 2026.
 
-**What I did.** I come up with the projects and direct the work. I set the [roadmap](docs/ROADMAP.md) (in Vietnamese), write the weekly [bulletin](news/today.json) shown on the Vietnamese page and decide what gets merged.
+**What I did.** I come up with the projects, direct the work and make the design choices:
+- **Look and theme:** I chose the visual style, the background, the layout, the illustrations and the theme: a city shown like a TV weather broadcast, from the [start screen](https://github.com/thanhtq2701-alt/ThanhCity/pull/17) to the weekly bulletin.
+- **Direction:** I set the [roadmap](docs/ROADMAP.md) (in Vietnamese): one new project at a time, each on its own site, with no shared accounts or tracking.
+- **Trade-offs:** I put picture quality before speed. I turned down three speedups that would have changed the picture, and approved [raising the quality on fast devices](https://github.com/thanhtq2701-alt/ThanhCity/pull/51).
+- **Content and releases:** I write the [bulletin](news/today.json) shown on the Vietnamese page. After the first two commits, every change went through a pull request that I merged.
 
 **What nobody has checked yet.** No one outside the project has reviewed the code. The automated tests run only in Chromium, and phone sizes are emulated.
 
@@ -43,11 +48,10 @@ Plain JavaScript and [Three.js](https://threejs.org/), bundled by [esbuild](http
 
 Results on 28 December 2026, on Windows 11 with Intel Iris Xe graphics:
 
-- `npm run build` builds `dist/index.html`.
-- `npm run check` prints 5 layout notes, all intentional; any other one makes it fail.
+- `npm run build` builds `dist/index.html`. `npm run check` prints 5 layout notes, all intentional; any other one makes it fail.
 - `python tests/test_full.py` passes 201 of 201 checks with `GPU=1`.
 
-GitHub Actions runs the first two on every pull request to `main`. The browser tests run only on my computer.
+GitHub Actions runs `build` and `check` on every pull request to `main`. The browser tests run only on my computer.
 
 ## Limits
 
@@ -64,16 +68,13 @@ npm install
 npm run build
 ```
 
-To run the tests, use PowerShell on Windows with Python 3 installed. They take about nine minutes:
+To run the tests, use PowerShell on Windows with Python 3 installed. They take about eleven minutes:
 
 ```powershell
 pip install playwright; playwright install chromium
-$env:GPU = "1"
-python tests/test_full.py
+$env:GPU = "1"; python tests/test_full.py
 ```
 
 ## Author and licence
 
-Made by Thanh Tran ([GitHub](https://github.com/thanhtq2701-alt)). © 2026 Trần Quốc Thanh. All rights reserved.
-
-Third-party work: [three.js](https://github.com/mrdoob/three.js) (MIT), [Lucide](https://lucide.dev/) icons (ISC), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Barlow Condensed](https://github.com/jpt/barlow) fonts (SIL OFL 1.1), weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Licence texts for the code, icons and fonts are in [`licenses/`](licenses/).
+Made by Thanh Tran ([GitHub](https://github.com/thanhtq2701-alt)). © 2026 Trần Quốc Thanh. All rights reserved. Third-party work: [three.js](https://github.com/mrdoob/three.js) (MIT), [Lucide](https://lucide.dev/) icons (ISC), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [Barlow Condensed](https://github.com/jpt/barlow) fonts (SIL OFL 1.1), weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Licence texts for the code, icons and fonts are in [`licenses/`](licenses/).

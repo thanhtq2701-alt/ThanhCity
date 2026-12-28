@@ -101,4 +101,4 @@ Những sản phẩm có chung cơ chế (tạo giải đấu, sổ thu chi minh
   6. Đã làm (07/12/2026): mức Vừa khử răng cưa bằng SMAA thay cho MSAA 4 lớp trên bộ đệm half-float. Trên Iris Xe mức Vừa từ 27,5 lên 37,2 hình mỗi giây ở màn hình 100%, từ 14,4 lên 20,7 ở màn hình 150%; hình gần như không đổi.
   7. Đã làm (07/12/2026): ở chế độ Tự động, mức Thấp mà vẫn chậm thì tự giảm độ phân giải 3D (85%, rồi 75%), nhanh lại thì nâng dần. Đo cho thấy ở mức Thấp card nghẽn ở số điểm ảnh, không có phần nào áp đảo: đổi chất liệu mặt đất hay tắt bóng chỉ được khoảng 6%, bỏ ánh sáng môi trường (PMREM) được khoảng 11% nhưng làm cả cảnh xám xỉn nên không làm.
 
-  Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa.
+  Thay đổi về hiệu năng: đề xuất trước, chờ Thanh duyệt rồi mới sửa. Chất lượng hình đi trước tốc độ: ngày 28/12/2026 Thanh bỏ ba cách tăng tốc làm đổi hình (vẽ sẵn hoa văn ruộng lúa thành ảnh, phản chiếu mặt đất đơn giản hơn, tính bóng đổ hai khung một lần ở mức Thấp).

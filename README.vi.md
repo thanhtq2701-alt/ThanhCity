@@ -12,7 +12,7 @@ Một thành phố 3D thu nhỏ của riêng Thanh, chạy trên trình duyệt,
 
 **Trạng thái (21/12/2026):** bản 1.3. Có 29 công trình bấm được, **đã gắn 6 sản phẩm**: Cờ Chill, Science Lab, Combina, Quote Sim, Dual Face, The Oval. Giờ và thời tiết chạy theo thời gian thực. Bản tin tuần đọc từ file `news/today.json`; bản tin thật đầu tiên đăng ngày 20/12/2026.
 
-**Ai làm gì:** Thanh lên ý tưởng, chỉ đạo, đặt lộ trình, viết bản tin tuần và quyết định thay đổi nào được đưa vào. Công cụ AI, trong đó có Claude Code, viết phần lớn mã, bài kiểm thử và tài liệu. The Oval bắt đầu từ một nhóm hackathon 5 người. Chưa có ai ngoài dự án đọc lại mã.
+**Ai làm gì:** Thanh lên ý tưởng, chỉ đạo, chọn phong cách, chủ đề bản tin thời tiết, nền, bố cục và hình minh họa, đặt lộ trình, viết bản tin tuần và quyết định thay đổi nào được đưa vào. Claude Code viết phần lớn mã, bài kiểm thử và tài liệu; Thanh không dùng công cụ AI nào khác ở đây. The Oval bắt đầu từ một nhóm hackathon 5 người. Chưa có ai ngoài dự án đọc lại mã.
 
 ## Ý tưởng
 
